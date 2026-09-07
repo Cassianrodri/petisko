@@ -13,9 +13,6 @@ veterinarios_bp = Blueprint(
 )
 
 
-# ============================================================
-# CADASTRAR VETERINÁRIO
-# ============================================================
 
 @veterinarios_bp.route("", methods=["POST"])
 @jwt_required()
@@ -30,7 +27,6 @@ def cadastrar_veterinario():
             "erro": "Usuário não encontrado"
         }), 404
 
-    # Verifica se o usuário já possui cadastro
     veterinario_existente = Veterinario.query.filter_by(
         usuario_id=usuario_id
     ).first()
@@ -54,7 +50,6 @@ def cadastrar_veterinario():
             "erro": "CRMV é obrigatório"
         }), 400
 
-    # Verifica se o CRMV já está cadastrado
     crmv_existente = Veterinario.query.filter_by(
         crmv=crmv
     ).first()
@@ -97,9 +92,6 @@ def cadastrar_veterinario():
     }), 201
 
 
-# ============================================================
-# LISTAR VETERINÁRIOS
-# ============================================================
 
 @veterinarios_bp.route("", methods=["GET"])
 @jwt_required()
@@ -128,9 +120,6 @@ def listar_veterinarios():
     return jsonify(resultado), 200
 
 
-# ============================================================
-# BUSCAR VETERINÁRIO
-# ============================================================
 
 @veterinarios_bp.route("/<int:veterinario_id>", methods=["GET"])
 @jwt_required()
@@ -158,9 +147,6 @@ def buscar_veterinario(veterinario_id):
     }), 200
 
 
-# ============================================================
-# EDITAR VETERINÁRIO
-# ============================================================
 
 @veterinarios_bp.route("/<int:veterinario_id>", methods=["PUT"])
 @jwt_required()
@@ -175,7 +161,6 @@ def editar_veterinario(veterinario_id):
             "erro": "Veterinário não encontrado"
         }), 404
 
-    # Somente o próprio veterinário pode editar
     if str(veterinario.usuario_id) != str(usuario_id):
         return jsonify({
             "erro": "Você não tem permissão para editar este cadastro"
@@ -243,9 +228,6 @@ def editar_veterinario(veterinario_id):
     }), 200
 
 
-# ============================================================
-# EXCLUIR VETERINÁRIO
-# ============================================================
 
 @veterinarios_bp.route("/<int:veterinario_id>", methods=["DELETE"])
 @jwt_required()
@@ -260,7 +242,6 @@ def excluir_veterinario(veterinario_id):
             "erro": "Veterinário não encontrado"
         }), 404
 
-    # Somente o próprio veterinário pode excluir
     if str(veterinario.usuario_id) != str(usuario_id):
         return jsonify({
             "erro": "Você não tem permissão para excluir este cadastro"
