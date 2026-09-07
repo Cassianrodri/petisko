@@ -1,0 +1,58 @@
+from app.extt import db
+from datetime import datetime
+
+
+class Notificacao(db.Model):
+    __tablename__ = "notificacoes"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    usuario_id = db.Column(
+        db.Integer,
+        db.ForeignKey("usuarios.id"),
+        nullable=False
+    )
+
+    pet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("pets.id"),
+        nullable=True
+    )
+
+    titulo = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    mensagem = db.Column(
+        db.Text,
+        nullable=False
+    )
+
+    tipo = db.Column(
+        db.Enum(
+            "vacina",
+            "consulta",
+            "retorno",
+            "outro"
+        ),
+        nullable=False,
+        default="outro"
+    )
+
+    data_lembrete = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    lida = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False
+    )
+
+    criado_em = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )

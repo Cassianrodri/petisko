@@ -1,0 +1,1 @@
+from app.rota.usuarios import usuario_bp
