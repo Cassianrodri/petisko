@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suporte e Ajuda - PETisko</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Ícones do Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background-color: #fcae49; }
+        .content-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 800px;
+            margin: 30px auto;
+            box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        .form-control, .form-select {
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+        }
+        .btn-custom {
+            background-color: #ffffff;
+            color: #333333;
+            border: 2px solid #000000;
+            border-radius: 20px;
+            padding: 6px 24px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-custom:hover {
+            background-color: #f3f4f6;
+            border-color: #000000;
+        }
+        .contact-card {
+            background-color: #f8fafc;
+            border-radius: 6px;
+            padding: 15px;
+            border: 1px solid #e2e8f0;
+        }
+        .sidebar-menu .list-group-item {
+            border-radius: 0;
+            border-left: none;
+            border-right: none;
+            text-align: center;
+            color: #333;
+            font-size: 1rem;
+            padding: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-white border-bottom py-2 px-3">
+        <div class="container-fluid d-flex align-items-center justify-content-between">
+            <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral">
+                <i class="bi bi-list"></i>
+            </button>
+            <a href="index.html" class="text-decoration-none text-dark fw-bold fs-5">
+                <i class="bi bi-paw-fill me-1 text-warning"></i>PETisko
+            </a>
+            <div class="d-flex align-items-center gap-3 text-secondary">
+                <i class="bi bi-search fs-5"></i>
+                <i class="bi bi-bell-fill fs-5"></i>
+                <a href="login.html" class="text-secondary text-decoration-none">
+                    <i class="bi bi-person-circle fs-4 text-dark"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu Lateral Retrátil -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="menuLateral">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold"><i class="bi bi-paw-fill me-2 text-warning"></i>PETisko</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush sidebar-menu">
+                <a href="login.html" class="list-group-item list-group-item-action">perfil</a>
+                <a href="login.html" class="list-group-item list-group-item-action">vacinas</a>
+                <a href="login.html" class="list-group-item list-group-item-action">consultas</a>
+                <a href="login.html" class="list-group-item list-group-item-action">meus pets</a>
+                <a href="#" class="list-group-item list-group-item-action">mapa</a>
+                <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
+                <a href="#" class="list-group-item list-group-item-action">configurações</a>
+                <a href="suporte.html" class="list-group-item list-group-item-action fw-bold active">suporte</a>
+                <a href="#" class="list-group-item list-group-item-action">mais</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <div class="container px-3">
+        <div class="content-container">
+            <h2 class="text-center fw-bold mb-2 text-dark" style="font-size: 1.8rem;">Central de Suporte</h2>
+            <p class="text-center text-muted mb-4" style="font-size: 0.9rem;">Como podemos te ajudar hoje?</p>
+
+            <!-- Cards de Contato Rápido -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="contact-card text-center">
+                        <i class="bi bi-envelope-at fs-3 text-warning"></i>
+                        <h6 class="fw-bold mt-2 mb-1">E-mail de Atendimento</h6>
+                        <small class="text-muted d-block">suportepetisko@gmail.com</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="contact-card text-center">
+                        <i class="bi bi-whatsapp fs-3 text-success"></i>
+                        <h6 class="fw-bold mt-2 mb-1">WhatsApp de Suporte</h6>
+                        <small class="text-muted d-block">(65) 99329-0444</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ - Perguntas Frequentes -->
+            <h5 class="fw-bold mb-3 text-secondary" style="font-size: 1.1rem;">Dúvidas Frequentes (FAQ)</h5>
+            <div class="accordion mb-5" id="faqAccordion">
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq1">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse1">
+                            Como cadastrar um animal perdido?
+                        </button>
+                    </h2>
+                    <div id="collapse1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted" style="font-size: 0.88rem;">
+                            Para publicar um alerta de animal perdido, acesse a aba "Animais Perdidos" no menu lateral e clique no botão "Novo Alerta". Preencha com as fotos, localização e dados de contato.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq2">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse2">
+                            Preciso pagar para usar o PETisko?
+                        </button>
+                    </h2>
+                    <div id="collapse2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted" style="font-size: 0.88rem;">
+                            Não! O PETisko é uma plataforma 100% gratuita para tutores gerenciarem vacinas, consultas e ajudarem na busca por pets perdidos.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="faq3">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse3">
+                            Como alterar meus dados cadastrais?
+                        </button>
+                    </h2>
+                    <div id="collapse3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body text-muted" style="font-size: 0.88rem;">
+                            Acesse a página "Perfil" pelo menu lateral e clique em "Editar dados". Você poderá atualizar seu e-mail, telefone e senha.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulário de Mensagem -->
+            <form onsubmit="event.preventDefault(); alert('Mensagem enviada com sucesso! Em breve entraremos em contato.');" class="border-top pt-4">
+                <h5 class="fw-bold mb-3 text-secondary" style="font-size: 1.1rem;">Envie uma Mensagem</h5>
+                
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="nomeSuporte" class="form-label">Seu Nome *</label>
+                        <input type="text" class="form-control" id="nomeSuporte" placeholder="Digite seu nome" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="emailSuporte" class="form-label">Seu E-mail *</label>
+                        <input type="email" class="form-control" id="emailSuporte" placeholder="seuemail@exemplo.com" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="assuntoSuporte" class="form-label">Assunto *</label>
+                    <select class="form-select" id="assuntoSuporte" required>
+                        <option value="" selected disabled>Selecione...</option>
+                        <option value="Dúvida">Dúvida geral</option>
+                        <option value="Problema Técnico">Relatar problema no site</option>
+                        <option value="Sugestão">Sugestão de melhoria</option>
+                        <option value="Outro">Outro</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="mensagemSuporte" class="form-label">Mensagem *</label>
+                    <textarea class="form-control" id="mensagemSuporte" rows="4" placeholder="Descreva sua dúvida ou problema..." required></textarea>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-custom">Enviar Mensagem</button>
+                </div>
+            </form>
+
+            <div class="text-center mt-5">
+                <a href="index.html" class="btn btn-outline-secondary btn-sm">Voltar para a Home</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animais Perdidos - PETisko</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Ícones do Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background-color: #fcae49; }
+        .content-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 700px;
+            margin: 30px auto;
+            box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .pet-feed-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .feed-header {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .feed-img {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+        }
+        .feed-body {
+            padding: 15px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-white border-bottom py-2 px-3">
+        <div class="container-fluid d-flex align-items-center justify-content-between">
+            <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral">
+                <i class="bi bi-list"></i>
+            </button>
+            <a href="index.html" class="text-decoration-none text-dark fw-bold fs-5">
+                <i class="bi bi-paw-fill me-1 text-warning"></i>PETisko
+            </a>
+            <div class="d-flex align-items-center gap-3 text-secondary">
+                <i class="bi bi-search fs-5"></i>
+                <i class="bi bi-bell-fill fs-5"></i>
+                <a href="login.html" class="text-secondary text-decoration-none">
+                    <i class="bi bi-person-circle fs-4 text-dark"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu Lateral Retrátil -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="menuLateral">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold"><i class="bi bi-paw-fill me-2 text-warning"></i>PETisko</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush text-center sidebar-menu">
+                <a href="login.html" class="list-group-item list-group-item-action">perfil</a>
+                <a href="vacinas.html" class="list-group-item list-group-item-action">vacinas</a>
+                <a href="consultas.html" class="list-group-item list-group-item-action">consultas</a>
+                <a href="meuspets.html" class="list-group-item list-group-item-action">meus pets</a>
+                <a href="#" class="list-group-item list-group-item-action">mapa</a>
+                <a href="animaisperdidos.html" class="list-group-item list-group-item-action fw-bold active">animais perdidos</a>
+                <a href="#" class="list-group-item list-group-item-action">configurações</a>
+                <a href="#" class="list-group-item list-group-item-action">suporte</a>
+                <a href="#" class="list-group-item list-group-item-action">mais</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <div class="container px-3">
+        <div class="content-container">
+            <h2 class="text-center fw-bold mb-4 text-dark" style="font-size: 1.8rem;">Feed de Animais Perdidos</h2>
+
+            <!-- Post 1 -->
+            <div class="pet-feed-card">
+                <div class="feed-header">
+                    <i class="bi bi-person-circle fs-5"></i> io_petisko
+                </div>
+                <img src="https://images.unsplash.com/photo-1533738363-b7f9aef128ce?auto=format&fit=crop&w=800&q=80" class="feed-img" alt="Pet perdido">
+                <div class="feed-body">
+                    <div class="fw-bold text-danger mb-1">🚨 ANIMAL PERDIDO!</div>
+                    <div><strong>Local:</strong> Região Central (Próximo à praça)</div>
+                    <div><strong>Espécie:</strong> Guaxinim / Pet exótico</div>
+                    <p class="text-muted mt-2 mb-2">Responde pelo nome de Rodolfo. Usa roupinha verde e adora doces. Se vir, por favor mantenha distância e avise imediatamente!</p>
+                    <div class="fw-bold text-dark">📞 (42) 98888-0000 (Marcos)</div>
+                </div>
+            </div>
+
+            <!-- Post 2 -->
+            <div class="pet-feed-card">
+                <div class="feed-header">
+                    <i class="bi bi-person-circle fs-5"></i> io_petisko
+                </div>
+                <img src="https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=800&q=80" class="feed-img" alt="Galinha perdida">
+                <div class="feed-body">
+                    <div class="fw-bold text-danger mb-1">🚨 ANIMAL PERDIDO!</div>
+                    <div><strong>Local:</strong> Bairro Nova Rússia</div>
+                    <div><strong>Espécie:</strong> Galinha / Ave</div>
+                    <p class="text-muted mt-2 mb-2">Perdida com óculos escuros estilosos. Ela é muito mansa e costuma andar de skate nos finais de semana.</p>
+                    <div class="fw-bold text-dark">📞 (42) 99111-2233 (Ana)</div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <a href="index.html" class="btn btn-outline-secondary btn-sm">Voltar para a Home</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
