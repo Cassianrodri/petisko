@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, abort, render_template
 from config import Config
 from .extt import db, migrate, jwt, cors
 
@@ -45,13 +45,15 @@ def create_app():
     app.register_blueprint(vacinas_bp)
 
 
-
-    
     @app.route("/")
     def inicio():
-        return {
-            "sistema": "PETisko",
-            "status": "online"
-        }
+        return render_template("index.html")
+
+    @app.route("/<pagina>.html")
+    def pagina(pagina):
+        template = f"{pagina}.html"
+        if template not in app.jinja_env.list_templates():
+            abort(404)
+        return render_template(template)
 
     return app

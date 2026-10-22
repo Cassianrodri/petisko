@@ -112,24 +112,84 @@
                 <a href="cadastropet.html" class="btn btn-dark btn-sm rounded-pill px-3 text-decoration-none">+ Adicionar Pet</a>
             </div>
 
-            <!-- Pet Fictício: Luna -->
-            <div class="pet-card">
-                <img src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=300&q=80" class="pet-avatar" alt="Luna">
-                <div class="flex-grow-1">
-                    <h5 class="fw-bold text-dark mb-1">Luna <small class="text-muted fw-normal fs-6">(ID: #VET789)</small></h5>
-                    <p class="text-muted mb-2" style="font-size: 0.9rem;">
-                        <strong>Espécie:</strong> Porca | <strong>Raça:</strong> Princesa<br>
-                        <strong>Idade:</strong> 3 anos | <strong>Peso:</strong> 4.2 kg
-                    </p>
-                    <a href="prontuario.html" class="btn-custom"><i class="bi bi-file-medical me-1"></i> Acessar Prontuário Médico</a>
-                </div>
-            </div>
+            <div id="petsFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <div id="listaPets"></div>
 
             <div class="text-center mt-4">
                 <a href="index.html" class="btn btn-outline-secondary btn-sm">Voltar para a Home</a>
             </div>
         </div>
     </div>
+
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        const listaPets = document.getElementById("listaPets");
+        const petsFeedback = document.getElementById("petsFeedback");
+
+        function criarCampoPet(rotulo, valor) {
+            const elemento = document.createElement("span");
+            elemento.textContent = `${rotulo}: ${valor || "Não informado"}`;
+            return elemento;
+        }
+
+        async function carregarPets() {
+            try {
+                const pets = await PETiskoAPI.request("/api/pets");
+                if (pets.length === 0) {
+                    PETiskoAPI.showMessage(petsFeedback, "Você ainda não cadastrou nenhum pet.", "info");
+                    return;
+                }
+
+                pets.forEach((pet) => {
+                    const card = document.createElement("article");
+                    card.className = "pet-card";
+
+                    const avatar = document.createElement("div");
+                    avatar.className = "pet-avatar d-flex align-items-center justify-content-center";
+                    avatar.setAttribute("aria-hidden", "true");
+                    avatar.innerHTML = '<i class="bi bi-paw-fill text-warning fs-2"></i>';
+
+                    const details = document.createElement("div");
+                    details.className = "flex-grow-1";
+
+                    const name = document.createElement("h5");
+                    name.className = "fw-bold text-dark mb-1";
+                    name.textContent = pet.nome;
+
+                    const info = document.createElement("p");
+                    info.className = "text-muted mb-2";
+                    info.style.fontSize = "0.9rem";
+                    info.append(
+                        criarCampoPet("Espécie", pet.especie),
+                        document.createElement("br"),
+                        criarCampoPet("Raça", pet.raca),
+                        document.createTextNode(" | "),
+                        criarCampoPet("Peso", pet.peso ? `${pet.peso} kg` : null)
+                    );
+
+                    const recordLink = document.createElement("a");
+                    recordLink.href = `/prontuario.html?pet_id=${encodeURIComponent(pet.id)}`;
+                    recordLink.className = "btn-custom";
+                    recordLink.innerHTML = '<i class="bi bi-file-medical me-1"></i> Acessar Prontuário Médico';
+
+                    details.append(name, info, recordLink);
+                    card.append(avatar, details);
+                    listaPets.append(card);
+                });
+            } catch (error) {
+                PETiskoAPI.showMessage(petsFeedback, error.message);
+                if (error.status === 401) {
+                    const loginLink = document.createElement("a");
+                    loginLink.href = "/login.html";
+                    loginLink.className = "alert-link ms-1";
+                    loginLink.textContent = "Entre na sua conta.";
+                    petsFeedback.append(loginLink);
+                }
+            }
+        }
+
+        carregarPets();
+    </script>
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

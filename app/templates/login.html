@@ -64,7 +64,8 @@
         <h5 class="fw-bold text-secondary mb-4" style="font-size: 1.1rem;">Acesse sua conta</h5>
 
         <!-- Formulário de Login -->
-        <form onsubmit="event.preventDefault(); window.location.href='index.html';">
+        <div id="loginFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+        <form id="loginForm">
             <div class="text-start mb-3">
                 <label for="emailLogin" class="form-label">E-mail *</label>
                 <input type="email" class="form-control" id="emailLogin" placeholder="seuemail@exemplo.com" required>
@@ -106,6 +107,7 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script>
         function toggleSenha(inputId, iconId) {
             const input = document.getElementById(inputId);
@@ -118,6 +120,31 @@
                 icon.classList.replace('bi-eye-slash', 'bi-eye');
             }
         }
+
+        document.getElementById("loginForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const feedback = document.getElementById("loginFeedback");
+            const submitButton = event.currentTarget.querySelector("button[type='submit']");
+            submitButton.disabled = true;
+            feedback.hidden = true;
+
+            try {
+                const result = await PETiskoAPI.request("/api/auth/login", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        email: document.getElementById("emailLogin").value,
+                        senha: document.getElementById("senhaLogin").value
+                    })
+                });
+                sessionStorage.setItem("access_token", result.access_token);
+                sessionStorage.setItem("usuario", JSON.stringify(result.usuario));
+                window.location.assign("/meuspets.html");
+            } catch (error) {
+                PETiskoAPI.showMessage(feedback, error.message);
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
     </script>
 
     <!-- Bootstrap 5 JS -->

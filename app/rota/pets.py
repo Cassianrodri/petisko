@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
@@ -6,6 +8,18 @@ from app.modelo.pet import Pet
 
 
 pets_bp = Blueprint("pets", __name__, url_prefix="/api/pets")
+
+
+def converter_data_nascimento(valor):
+    if valor is None or valor == "":
+        return None
+
+    try:
+        return datetime.strptime(valor, "%Y-%m-%d").date()
+    except (TypeError, ValueError) as erro:
+        raise ValueError(
+            "data_nascimento deve estar no formato YYYY-MM-DD"
+        ) from erro
 
 
 @pets_bp.route("", methods=["POST"])
@@ -29,13 +43,20 @@ def cadastrar_pet():
             "erro": "Nome e espécie são obrigatórios"
         }), 400
 
+    try:
+        data_nascimento = converter_data_nascimento(
+            dados.get("data_nascimento")
+        )
+    except ValueError as erro:
+        return jsonify({"erro": str(erro)}), 400
+
     pet = Pet(
         usuario_id=usuario_id,
         nome=nome,
         especie=especie,
         raca=dados.get("raca"),
         sexo=dados.get("sexo"),
-        data_nascimento=dados.get("data_nascimento"),
+        data_nascimento=data_nascimento,
         peso=dados.get("peso"),
         cor=dados.get("cor"),
         microchip=dados.get("microchip"),
@@ -164,7 +185,12 @@ def editar_pet(pet_id):
         pet.sexo = dados["sexo"]
 
     if "data_nascimento" in dados:
-        pet.data_nascimento = dados["data_nascimento"]
+        try:
+            pet.data_nascimento = converter_data_nascimento(
+                dados["data_nascimento"]
+            )
+        except ValueError as erro:
+            return jsonify({"erro": str(erro)}), 400
 
     if "peso" in dados:
         pet.peso = dados["peso"]

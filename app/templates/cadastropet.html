@@ -69,7 +69,8 @@
             <p class="text-center text-muted mb-4" style="font-size: 0.9rem;">Preencha os dados do seu animal de estimação</p>
 
             <!-- Formulário de Cadastro de Pet -->
-            <form onsubmit="event.preventDefault(); alert('Pet cadastrado com sucesso!'); window.location.href='meuspets.html';">
+            <div id="petFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <form id="cadastroPetForm">
                 
                 <div class="mb-3">
                     <label for="nomePet" class="form-label">Nome do Pet *</label>
@@ -102,8 +103,8 @@
 
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
-                        <label for="idadePet" class="form-label">Idade (anos)</label>
-                        <input type="number" class="form-control" id="idadePet" min="0" placeholder="Ex: 3">
+                        <label for="dataNascimentoPet" class="form-label">Data de nascimento</label>
+                        <input type="date" class="form-control" id="dataNascimentoPet">
                     </div>
                     <div class="col-md-6">
                         <label for="pesoPet" class="form-label">Peso (kg) *</label>
@@ -132,6 +133,39 @@
                 inputOutro.value = '';
             }
         }
+    </script>
+
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        document.getElementById("cadastroPetForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const feedback = document.getElementById("petFeedback");
+            const submitButton = event.currentTarget.querySelector("button[type='submit']");
+            const especieSelecionada = document.getElementById("especiePet").value;
+            const especie = especieSelecionada === "Outro"
+                ? document.getElementById("outraEspecie").value
+                : especieSelecionada;
+            submitButton.disabled = true;
+            feedback.hidden = true;
+
+            try {
+                await PETiskoAPI.request("/api/pets", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        nome: document.getElementById("nomePet").value,
+                        especie,
+                        raca: document.getElementById("racaPet").value || null,
+                        data_nascimento: document.getElementById("dataNascimentoPet").value || null,
+                        peso: document.getElementById("pesoPet").value || null
+                    })
+                });
+                window.location.assign("/meuspets.html");
+            } catch (error) {
+                PETiskoAPI.showMessage(feedback, error.message);
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
     </script>
 
     <!-- Bootstrap 5 JS -->

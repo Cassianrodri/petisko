@@ -65,7 +65,8 @@
         <h5 class="fw-bold text-secondary mb-4" style="font-size: 1.1rem;">Crie sua conta gratuitamente</h5>
 
         <!-- Formulário de Cadastro -->
-        <form onsubmit="event.preventDefault(); window.location.href='index.html';">
+        <div id="cadastroFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+        <form id="cadastroForm">
             <div class="text-start mb-3">
                 <label for="nome" class="form-label">Nome Completo *</label>
                 <input type="text" class="form-control" id="nome" placeholder="Digite seu nome" required>
@@ -104,6 +105,7 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script>
         function toggleSenha(inputId, iconId) {
             const input = document.getElementById(inputId);
@@ -116,6 +118,31 @@
                 icon.classList.replace('bi-eye-slash', 'bi-eye');
             }
         }
+
+        document.getElementById("cadastroForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const feedback = document.getElementById("cadastroFeedback");
+            const submitButton = event.currentTarget.querySelector("button[type='submit']");
+            submitButton.disabled = true;
+            feedback.hidden = true;
+
+            try {
+                await PETiskoAPI.request("/api/auth/cadastro", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        nome: document.getElementById("nome").value,
+                        email: document.getElementById("emailCadastro").value,
+                        senha: document.getElementById("senhaCadastro").value
+                    })
+                });
+                PETiskoAPI.showMessage(feedback, "Conta criada. Faça login para continuar.", "success");
+                window.setTimeout(() => window.location.assign("/login.html"), 1000);
+            } catch (error) {
+                PETiskoAPI.showMessage(feedback, error.message);
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
     </script>
 
     <!-- Bootstrap 5 JS -->
