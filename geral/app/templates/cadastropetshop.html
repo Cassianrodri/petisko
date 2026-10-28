@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de pet shop - PETisko</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background-color: #fcae49; }
+        .content-container {
+            background: #fff;
+            border-radius: 8px;
+            max-width: 700px;
+            margin: 30px auto;
+            padding: 30px;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+    <header class="bg-white border-bottom py-3 px-3">
+        <div class="container d-flex justify-content-between">
+            <a href="/meuspets.html" class="text-dark text-decoration-none">Voltar</a>
+            <a href="/" class="text-dark text-decoration-none fw-bold"><i class="bi bi-paw-fill text-warning me-1"></i>PETisko</a>
+        </div>
+    </header>
+    <main class="container px-3">
+        <section class="content-container">
+            <h1 class="h3 text-center mb-2">Cadastro de pet shop</h1>
+            <p class="text-center text-muted mb-4">
+                Use uma conta de pet shop. <a href="/cadastro.html">Criar conta</a>
+                ou <a href="/login.html">entrar</a>.
+            </p>
+            <div id="petshopFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <form id="cadastroPetshopForm">
+                <div class="mb-3">
+                    <label class="form-label" for="nomeFantasia">Nome fantasia *</label>
+                    <input class="form-control" id="nomeFantasia" maxlength="150" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="razaoSocial">Razão social</label>
+                    <input class="form-control" id="razaoSocial" maxlength="200">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cnpj">CNPJ</label>
+                    <input class="form-control" id="cnpj" maxlength="18">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="telefone">Telefone</label>
+                        <input class="form-control" id="telefone" maxlength="20">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="email">E-mail</label>
+                        <input class="form-control" id="email" type="email" maxlength="120">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="enderecoPetshop">Endereço *</label>
+                    <input class="form-control" id="enderecoPetshop" maxlength="255" required>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label" for="numero">Número</label>
+                        <input class="form-control" id="numero" maxlength="20">
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label" for="bairro">Bairro</label>
+                        <input class="form-control" id="bairro" maxlength="100">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="cidadePetshop">Cidade *</label>
+                        <input class="form-control" id="cidadePetshop" maxlength="100" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label" for="estadoPetshop">Estado *</label>
+                        <input class="form-control" id="estadoPetshop" maxlength="2" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label" for="cep">CEP</label>
+                        <input class="form-control" id="cep" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000">
+                        <button id="buscarCep" class="btn btn-outline-secondary btn-sm mt-2" type="button">Buscar endereço pelo CEP</button>
+                    </div>
+                </div>
+                <small id="cepFeedback" class="text-muted d-block mb-3" role="status" aria-live="polite">
+                    O CEP ajuda a posicionar seu pet shop no mapa. Você também pode usar a localização do dispositivo.
+                </small>
+                <div class="mb-3">
+                    <label class="form-label" for="descricaoPetshop">Descrição</label>
+                    <textarea class="form-control" id="descricaoPetshop" rows="3"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="horario">Horário de funcionamento</label>
+                    <textarea class="form-control" id="horario" rows="2"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="latitudePetshop">Localização no mapa</label>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <input class="form-control" id="latitudePetshop" type="number" step="any" placeholder="Latitude">
+                        </div>
+                        <div class="col-sm-6">
+                            <input class="form-control" id="longitudePetshop" type="number" step="any" placeholder="Longitude">
+                        </div>
+                    </div>
+                    <button id="obterLocalizacaoPetshop" class="btn btn-outline-secondary btn-sm mt-2" type="button">Usar localização deste dispositivo</button>
+                    <small id="localizacaoPetshopFeedback" class="text-muted d-block">Obrigatória para aparecer no mapa de proximidade.</small>
+                </div>
+                <button class="btn btn-dark w-100 rounded-pill" type="submit">Cadastrar pet shop</button>
+            </form>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        document.getElementById("buscarCep").addEventListener("click", async () => {
+            const cepInput = document.getElementById("cep");
+            const feedback = document.getElementById("cepFeedback");
+            const cep = cepInput.value.replace(/\D/g, "");
+            if (cep.length !== 8) {
+                feedback.textContent = "Informe um CEP válido com 8 números.";
+                return;
+            }
+
+            feedback.textContent = "Consultando CEP e localização...";
+            document.getElementById("latitudePetshop").value = "";
+            document.getElementById("longitudePetshop").value = "";
+            try {
+                const respostaCep = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+                if (!respostaCep.ok) {
+                    throw new Error("Não foi possível consultar o CEP.");
+                }
+                const endereco = await respostaCep.json();
+                if (endereco.erro) {
+                    throw new Error("CEP não encontrado.");
+                }
+
+                document.getElementById("enderecoPetshop").value = endereco.logradouro || "";
+                document.getElementById("bairro").value = endereco.bairro || "";
+                document.getElementById("cidadePetshop").value = endereco.localidade || "";
+                document.getElementById("estadoPetshop").value = (endereco.uf || "").toUpperCase();
+
+                const parametros = new URLSearchParams({
+                    format: "jsonv2",
+                    limit: "1",
+                    countrycodes: "br",
+                    postalcode: cep,
+                    city: endereco.localidade || "",
+                    street: [endereco.logradouro, endereco.bairro].filter(Boolean).join(", ")
+                });
+                const respostaMapa = await fetch(
+                    `https://nominatim.openstreetmap.org/search?${parametros}`
+                );
+                if (!respostaMapa.ok) {
+                    throw new Error("Endereço preenchido, mas não foi possível localizar o CEP no mapa.");
+                }
+                const resultados = await respostaMapa.json();
+                if (!resultados.length) {
+                    feedback.textContent = "Endereço preenchido. Use a localização do dispositivo para posicionar o pet shop no mapa.";
+                    return;
+                }
+
+                document.getElementById("latitudePetshop").value = resultados[0].lat;
+                document.getElementById("longitudePetshop").value = resultados[0].lon;
+                feedback.textContent = "Endereço e localização preenchidos pelo CEP.";
+            } catch (error) {
+                feedback.textContent = error.message || "Não foi possível consultar o CEP.";
+            }
+        });
+
+        document.getElementById("cadastroPetshopForm").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const button = form.querySelector("button[type='submit']");
+            const feedback = document.getElementById("petshopFeedback");
+            button.disabled = true;
+            feedback.hidden = true;
+
+            try {
+                await PETiskoAPI.request("/api/petshops", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        nome_fantasia: document.getElementById("nomeFantasia").value,
+                        razao_social: document.getElementById("razaoSocial").value || null,
+                        cnpj: document.getElementById("cnpj").value || null,
+                        telefone: document.getElementById("telefone").value || null,
+                        email: document.getElementById("email").value || null,
+                        endereco: document.getElementById("enderecoPetshop").value,
+                        numero: document.getElementById("numero").value || null,
+                        bairro: document.getElementById("bairro").value || null,
+                        cidade: document.getElementById("cidadePetshop").value,
+                        estado: document.getElementById("estadoPetshop").value,
+                        cep: document.getElementById("cep").value || null,
+                        descricao: document.getElementById("descricaoPetshop").value || null,
+                        horario_funcionamento: document.getElementById("horario").value || null,
+                        latitude: document.getElementById("latitudePetshop").value || null,
+                        longitude: document.getElementById("longitudePetshop").value || null
+                    })
+                });
+
+                PETiskoAPI.showMessage(feedback, "Cadastro do pet shop realizado com sucesso.", "success");
+                form.reset();
+            } catch (error) {
+                PETiskoAPI.showMessage(feedback, error.message);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        document.getElementById("obterLocalizacaoPetshop").addEventListener("click", () => {
+            const feedback = document.getElementById("localizacaoPetshopFeedback");
+            if (!navigator.geolocation) {
+                feedback.textContent = "Este navegador não oferece localização.";
+                return;
+            }
+            feedback.textContent = "Obtendo localização...";
+            navigator.geolocation.getCurrentPosition(
+                ({ coords }) => {
+                    document.getElementById("latitudePetshop").value = coords.latitude;
+                    document.getElementById("longitudePetshop").value = coords.longitude;
+                    feedback.textContent = "Localização preenchida.";
+                },
+                () => {
+                    feedback.textContent = "Não foi possível obter a localização. Você pode inserir as coordenadas manualmente.";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+    </script>
+</body>
+</html>

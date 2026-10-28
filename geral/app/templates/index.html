@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PETisko</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Ícones do Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <style>
+        body {
+            background-color: #fcae49; /* Fundo principal amarelo/alaranjado */
+        }
+        .sidebar-menu .list-group-item {
+            border-radius: 0;
+            border-left: none;
+            border-right: none;
+            text-align: center;
+            color: #333;
+            font-size: 1rem;
+            padding: 12px;
+        }
+        .widget-title {
+            background-color: #f1f1f1;
+            font-weight: bold;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 6px;
+            margin: 0;
+            border: 1px solid #ccc;
+        }
+        .clickable-icon {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .clickable-icon:hover {
+            color: #0d6efd !important;
+        }
+        /* Estilização do painel de notificações */
+        .notification-dropdown {
+            width: 320px;
+            max-height: 350px;
+            overflow-y: auto;
+            border-radius: 6px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            padding: 0;
+        }
+        /* Bloco do Mapa Quadrado Compacto */
+        .map-container {
+            background-color: #f8fafc;
+            padding: 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        #mapaPetshopsHome {
+            width: 100%;
+            height: 260px;
+        }
+        #listaPetshopsHome {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        /* Estilo da Imagem do Rodapé */
+        .footer-image {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* Container Branco do Feed Extendido e alinhado à Esquerda */
+        .feed-container-box {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+            max-height: 900px;
+            overflow-y: auto;
+            max-width: 640px;
+            margin-left: 0;
+            margin-right: auto;
+        }
+
+        /* Personalização da barra de rolagem */
+        .feed-container-box::-webkit-scrollbar {
+            width: 8px;
+        }
+        .feed-container-box::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        /* Card do Feed Interno */
+        .pet-feed-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .feed-header {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .feed-img {
+            width: 100%;
+            max-height: 380px;
+            object-fit: cover;
+        }
+        .feed-body {
+            padding: 15px;
+            font-size: 0.88rem;
+        }
+
+        /* --- FEED TIPO PINTEREST (MASONRY) --- */
+        .pinterest-grid {
+            column-count: 2; /* Divide em 2 colunas */
+            column-gap: 12px;
+            margin-top: 15px;
+        }
+        .pinterest-card {
+            break-inside: avoid;
+            background: #ffffff;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .pinterest-card:hover {
+            transform: translateY(-3px);
+        }
+        .pinterest-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .pinterest-card-body {
+            padding: 10px 12px;
+        }
+        .pinterest-card-body h6 {
+            margin: 0;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #212529;
+            line-height: 1.2;
+        }
+        .pinterest-card-body small {
+            font-size: 0.72rem;
+            color: #6c757d;
+        }
+
+        /* Botão Flutuante do Chat */
+        .floating-chat-btn {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            width: 60px;
+            height: 60px;
+            background-color: #212529;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            text-decoration: none;
+            z-index: 1050;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .floating-chat-btn:hover {
+            transform: scale(1.08);
+            background-color: #000000;
+            color: #fcae49;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+
+    <!-- Topo / Header -->
+    <header class="bg-white border-bottom">
+        <div class="container-fluid py-2 px-3">
+            <div class="row align-items-center justify-content-between">
+                <div class="col-auto">
+                    <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-controls="menuLateral">
+                        <i class="bi bi-list"></i>
+                    </button>
+                </div>
+
+                <div class="col-auto d-flex align-items-center gap-3 text-secondary" style="font-size: 0.85rem;">
+                    <i class="bi bi-search fs-5 clickable-icon"></i>
+                    
+                    <div class="dropdown">
+                        <span role="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                            <i class="bi bi-bell-fill fs-5 clickable-icon text-secondary"></i>
+                        </span>
+                        <div class="dropdown-menu dropdown-menu-end notification-dropdown p-0">
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-white sticky-top">
+                                <span class="fw-bold text-dark fs-6">Notificações</span>
+                                <div class="d-flex align-items-center gap-2 text-secondary fs-6">
+                                    <i class="bi bi-check2 clickable-icon" title="Marcar como lidas"></i>
+                                    <i class="bi bi-gear clickable-icon" title="Configurações"></i>
+                                    <i class="bi bi-x-lg clickable-icon" title="Fechar" data-bs-toggle="dropdown"></i>
+                                </div>
+                            </div>
+                            <div class="text-center py-4 px-3 text-muted">
+                                <i class="bi bi-bell-slash fs-3 d-block mb-2"></i>
+                                <small>Nenhuma notificação no momento.</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="login.html" class="text-secondary text-decoration-none" title="Meu Perfil / Login">
+                        <i class="bi bi-person-circle fs-4 clickable-icon"></i>
+                    </a>
+                    
+                    <div class="lh-1">
+                        <div><a href="login.html" class="text-decoration-none text-secondary">Entrar</a></div>
+                        <div class="fw-bold"><a href="cadastro.html" class="text-decoration-none text-dark">Cadastre-se</a></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu Lateral Retrátil (Offcanvas) -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="menuLateral" aria-labelledby="menuLateralLabel">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold" id="menuLateralLabel"><i class="bi bi-paw-fill me-2 text-warning"></i>PETisko</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush sidebar-menu">
+                <a href="login.html" class="list-group-item list-group-item-action">perfil</a>
+                <a href="login.html" class="list-group-item list-group-item-action">vacinas</a>
+                <a href="login.html" class="list-group-item list-group-item-action">consultas</a>
+                <a href="login.html" class="list-group-item list-group-item-action">meus pets</a>
+                <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
+                <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
+                <a href="login.html" class="list-group-item list-group-item-action">configurações</a>
+                <a href="suporte.html" class="list-group-item list-group-item-action">suporte</a>
+                <a href="dicas.html" class="list-group-item list-group-item-action">dicas para tutores</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal de 2 Colunas -->
+    <div class="container-fluid mt-3">
+        <div class="row g-3 px-2">
+            
+            <!-- Coluna Esquerda: Feed de Animais Perdidos -->
+            <div class="col-lg-8 ps-lg-4">
+                <div class="feed-container-box">
+                    <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-2">
+                        <h4 class="fw-bold text-dark m-0" style="font-size: 1.3rem;">Feed de Animais Perdidos</h4>
+                        <a href="animaisperdidos.html" class="btn btn-dark btn-sm rounded-pill px-3">Ver Página Completa</a>
+                    </div>
+
+                    <div id="animaisPerdidosHome" class="text-muted" role="status" aria-live="polite">
+                        Carregando animais perdidos...
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Coluna Direita: Mapa + Links + Feed Prévia de Dicas (Pinterest Style) -->
+            <div class="col-lg-4">
+                <div class="bg-white rounded shadow-sm overflow-hidden mb-3">
+                    <div class="d-flex align-items-center justify-content-between gap-2 p-3 pb-2">
+                        <h2 class="h6 fw-bold mb-0">Pet shops próximos</h2>
+                        <button id="localizarPetshopsHome" type="button" class="btn btn-sm btn-outline-dark">
+                            <i class="bi bi-geo-alt"></i> Perto de mim
+                        </button>
+                    </div>
+                    <div class="map-container">
+                        <div id="mapaPetshopsHome" aria-label="Mapa de pet shops próximos"></div>
+                    </div>
+                    <div id="feedbackMapaHome" class="small text-muted px-3 pt-2" role="status" aria-live="polite">
+                        Carregando pet shops...
+                    </div>
+                    <div id="listaPetshopsHome" class="px-3"></div>
+                    <div class="p-3 pt-2">
+                        <a href="mapa.html" class="btn btn-sm btn-outline-primary w-100">Ver mapa completo</a>
+                    </div>
+
+                    <!-- Título e Lista de Dicas com Links para cada Aba Correspondente -->
+                    <div class="widget-title">DICAS PARA TUTORES</div>
+                    <div class="list-group list-group-flush sidebar-menu" style="font-size: 0.85rem;">
+                        <a href="dicas.html#nutricao" class="list-group-item list-group-item-action">nutrição</a>
+                        <a href="dicas.html#higiene" class="list-group-item list-group-item-action">higiene</a>
+                        <a href="dicas.html#vacinacao" class="list-group-item list-group-item-action">vacinação</a>
+                        <a href="dicas.html#posse" class="list-group-item list-group-item-action">posse responsável de pets</a>
+                    </div>
+                </div>
+
+                <!-- Feed Prévia Dicas (Estilo Pinterest) direcionando para dicas.html -->
+                <div class="pinterest-grid">
+                    
+                    <!-- Card Pinterest 1 -->
+                    <a href="dicas.html#nutricao" class="text-decoration-none">
+                        <div class="pinterest-card">
+                            <img src="https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=500&q=80" alt="Alimentação">
+                            <div class="pinterest-card-body">
+                                <h6>Guia de Nutrição canina em dias quentes 🦴</h6>
+                                <small>#nutrição #dicas</small>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Card Pinterest 2 -->
+                    <a href="dicas.html#higiene" class="text-decoration-none">
+                        <div class="pinterest-card">
+                            <img src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=500&q=80" alt="Banho e Higiene">
+                            <div class="pinterest-card-body">
+                                <h6>Higiene bucal do seu gatinho 🐱</h6>
+                                <small>#higiene #saúde</small>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Card Pinterest 3 -->
+                    <a href="dicas.html#vacinacao" class="text-decoration-none">
+                        <div class="pinterest-card">
+                            <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=500&q=80" alt="Vacinas">
+                            <div class="pinterest-card-body">
+                                <h6>Calendário essencial de Vacinação 💉</h6>
+                                <small>#vacinas #cuidados</small>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Card Pinterest 4 -->
+                    <a href="dicas.html#posse" class="text-decoration-none">
+                        <div class="pinterest-card">
+                            <img src="https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=500&q=80" alt="Posse Responsável">
+                            <div class="pinterest-card-body">
+                                <h6>O que saber antes da primeira adoção? 🐾</h6>
+                                <small>#posseresponsavel</small>
+                            </div>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Imagem em Destaque no Rodapé -->
+    <div class="w-100" style="margin-top: 100px;">
+        <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1200&q=80" class="img-fluid footer-image" alt="Cachorros brincando">
+    </div>
+
+    <div style="height: 60px;"></div>
+
+    <!-- Botão Flutuante de Acesso ao Chat -->
+    <a href="chat.html" class="floating-chat-btn" title="Abrir Chat Direct">
+        <i class="bi bi-chat-dots-fill"></i>
+    </a>
+
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script>
+        const mapaHomeFeedback = document.getElementById("feedbackMapaHome");
+        const mapaHomeLista = document.getElementById("listaPetshopsHome");
+        const animaisPerdidosHome = document.getElementById("animaisPerdidosHome");
+        const mapaHomeDisponivel = typeof window.maplibregl !== "undefined";
+        let mapaHome;
+        let mapaHomePronto = false;
+        let petshopsHome = [];
+        let posicaoHome;
+        let marcadoresHome = [];
+
+        function renderizarAnimaisPerdidosHome(animais) {
+            animaisPerdidosHome.replaceChildren();
+            if (animais.length === 0) {
+                const aviso = document.createElement("p");
+                aviso.className = "alert alert-info small";
+                aviso.textContent = "Ainda não há anúncios reais publicados. Os cards abaixo são apenas exemplos.";
+                animaisPerdidosHome.append(aviso);
+                animais = [
+                    {
+                        pet_nome: "Rodolfo",
+                        pet_especie: "Gato",
+                        local_desaparecimento: "Região Central, próximo à praça",
+                        cidade: "Ponta Grossa",
+                        estado: "PR",
+                        descricao: "Exemplo demonstrativo de anúncio de animal perdido.",
+                        foto_url: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80"
+                    },
+                    {
+                        pet_nome: "Gertrudes",
+                        pet_especie: "Galinha",
+                        local_desaparecimento: "Bairro Nova Rússia",
+                        cidade: "Ponta Grossa",
+                        estado: "PR",
+                        descricao: "Exemplo demonstrativo de anúncio de animal perdido.",
+                        foto_url: "https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=800&q=80"
+                    }
+                ].map((animal) => ({ ...animal, demonstracao: true }));
+            }
+
+            animais.slice(0, 3).forEach((animal) => {
+                const card = document.createElement("article");
+                card.className = "pet-feed-card";
+                const header = document.createElement("div");
+                header.className = "feed-header";
+                header.textContent = `${animal.pet_nome || "Animal"} · ${animal.pet_especie || "Espécie não informada"}`;
+                card.append(header);
+
+                if (animal.foto_url) {
+                    const foto = document.createElement("img");
+                    foto.className = "feed-img";
+                    foto.src = animal.foto_url;
+                    foto.alt = `Foto de ${animal.pet_nome || "animal perdido"}`;
+                    foto.addEventListener("error", () => foto.remove(), { once: true });
+                    card.append(foto);
+                }
+
+                const corpo = document.createElement("div");
+                corpo.className = "feed-body";
+                const situacao = document.createElement("div");
+                situacao.className = `fw-bold mb-1 ${animal.demonstracao ? "text-secondary" : "text-danger"}`;
+                situacao.textContent = animal.demonstracao
+                    ? "EXEMPLO · NÃO É ANÚNCIO REAL"
+                    : "ANIMAL PERDIDO";
+                const local = document.createElement("p");
+                local.textContent = `Local: ${animal.local_desaparecimento}, ${animal.cidade}/${animal.estado}`;
+                const descricao = document.createElement("p");
+                descricao.className = "text-muted mb-2";
+                descricao.textContent = animal.descricao || "";
+                corpo.append(situacao, local, descricao);
+
+                if (animal.contato) {
+                    const contato = document.createElement("a");
+                    contato.className = "btn btn-success btn-sm";
+                    contato.href = `tel:${animal.contato.replace(/[^\d+]/g, "")}`;
+                    contato.textContent = `Contato: ${animal.contato}`;
+                    corpo.append(contato);
+                }
+                card.append(corpo);
+                animaisPerdidosHome.append(card);
+            });
+        }
+
+        PETiskoAPI.request("/api/animais-perdidos")
+            .then(renderizarAnimaisPerdidosHome)
+            .catch((error) => {
+                animaisPerdidosHome.textContent =
+                    `Não foi possível carregar os animais perdidos: ${error.message}`;
+            });
+
+        if (mapaHomeDisponivel) {
+            mapaHome = new maplibregl.Map({
+                container: "mapaPetshopsHome",
+                style: "https://tiles.openfreemap.org/styles/liberty",
+                center: [-51.9253, -14.235],
+                zoom: 3.5,
+                attributionControl: false
+            });
+            mapaHome.addControl(new maplibregl.NavigationControl(), "top-right");
+            mapaHome.addControl(new maplibregl.AttributionControl({
+                customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://openmaptiles.org/">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }), "bottom-right");
+            mapaHome.on("load", () => {
+                mapaHomePronto = true;
+                renderizarPetshopsHome();
+            });
+            mapaHome.on("error", () => {
+                if (!mapaHomePronto) {
+                    mapaHomeFeedback.textContent =
+                        "Não foi possível carregar o mapa. A lista de pet shops continua disponível.";
+                }
+            });
+        } else {
+            mapaHomeFeedback.textContent =
+                "O mapa não carregou. A lista de pet shops continua disponível.";
+        }
+
+        function distanciaPetshopHome(origem, petshop) {
+            const radianos = (graus) => graus * Math.PI / 180;
+            const latitude = radianos(petshop.latitude - origem.latitude);
+            const longitude = radianos(petshop.longitude - origem.longitude);
+            const a = Math.sin(latitude / 2) ** 2
+                + Math.cos(radianos(origem.latitude))
+                * Math.cos(radianos(petshop.latitude))
+                * Math.sin(longitude / 2) ** 2;
+            return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function renderizarPetshopsHome() {
+            marcadoresHome.forEach((marcador) => marcador.remove());
+            marcadoresHome = [];
+
+            const localizados = petshopsHome.filter((petshop) =>
+                petshop.ativo
+                && Number.isFinite(petshop.latitude)
+                && Number.isFinite(petshop.longitude)
+            );
+            const ordenados = localizados.map((petshop) => ({
+                ...petshop,
+                distancia: posicaoHome
+                    ? distanciaPetshopHome(posicaoHome, petshop)
+                    : null
+            })).sort((a, b) => {
+                if (a.distancia === null) return 1;
+                if (b.distancia === null) return -1;
+                return a.distancia - b.distancia;
+            });
+
+            mapaHomeLista.replaceChildren();
+            if (ordenados.length === 0) {
+                mapaHomeFeedback.textContent =
+                    "Nenhum pet shop ativo com localização cadastrada.";
+                return;
+            }
+            mapaHomeFeedback.textContent = posicaoHome
+                ? `${ordenados.length} pet shop(s) com localização, ordenados por distância.`
+                : `${ordenados.length} pet shop(s) com localização cadastrada.`;
+
+            ordenados.slice(0, 3).forEach((petshop) => {
+                let marcador;
+                if (mapaHome && mapaHomePronto) {
+                    const conteudo = document.createElement("div");
+                    const nome = document.createElement("strong");
+                    nome.textContent = petshop.nome_fantasia;
+                    const endereco = document.createElement("div");
+                    endereco.textContent = `${petshop.endereco}, ${petshop.cidade}/${petshop.estado}`;
+                    conteudo.append(nome, endereco);
+                    marcador = new maplibregl.Marker()
+                        .setLngLat([petshop.longitude, petshop.latitude])
+                        .setPopup(new maplibregl.Popup().setDOMContent(conteudo))
+                        .addTo(mapaHome);
+                    marcadoresHome.push(marcador);
+                }
+
+                const item = document.createElement("div");
+                item.className = "border-top py-2";
+                const nome = document.createElement("strong");
+                nome.className = "d-block small";
+                nome.textContent = petshop.nome_fantasia;
+                const detalhes = document.createElement("span");
+                detalhes.className = "small text-muted";
+                detalhes.textContent = [
+                    `${petshop.cidade}/${petshop.estado}`,
+                    petshop.distancia === null ? null : `${petshop.distancia.toFixed(1)} km`
+                ].filter(Boolean).join(" · ");
+                item.append(nome, detalhes);
+                if (marcador) {
+                    item.classList.add("cursor-pointer");
+                    item.setAttribute("role", "button");
+                    item.setAttribute("tabindex", "0");
+                    const abrirNoMapa = () => {
+                        mapaHome.flyTo({
+                            center: [petshop.longitude, petshop.latitude],
+                            zoom: 14
+                        });
+                        marcador.togglePopup();
+                    };
+                    item.addEventListener("click", abrirNoMapa);
+                    item.addEventListener("keydown", (evento) => {
+                        if (evento.key === "Enter" || evento.key === " ") {
+                            evento.preventDefault();
+                            abrirNoMapa();
+                        }
+                    });
+                }
+                mapaHomeLista.append(item);
+            });
+
+            if (mapaHome && mapaHomePronto) {
+                const limites = new maplibregl.LngLatBounds();
+                ordenados.slice(0, 3).forEach((petshop) => {
+                    limites.extend([petshop.longitude, petshop.latitude]);
+                });
+                if (posicaoHome) {
+                    const marcadorUsuario = new maplibregl.Marker({ color: "#0d6efd" })
+                        .setLngLat([posicaoHome.longitude, posicaoHome.latitude])
+                        .setPopup(new maplibregl.Popup().setText("Sua localização"))
+                        .addTo(mapaHome);
+                    marcadoresHome.push(marcadorUsuario);
+                    limites.extend([posicaoHome.longitude, posicaoHome.latitude]);
+                }
+                if (!limites.isEmpty()) {
+                    mapaHome.fitBounds(limites, {
+                        padding: 32,
+                        maxZoom: posicaoHome ? 12 : 7
+                    });
+                }
+            }
+        }
+
+        document.getElementById("localizarPetshopsHome").addEventListener("click", () => {
+            if (!navigator.geolocation) {
+                mapaHomeFeedback.textContent = "Este navegador não oferece localização.";
+                return;
+            }
+            mapaHomeFeedback.textContent = "Obtendo sua localização...";
+            navigator.geolocation.getCurrentPosition(
+                ({ coords }) => {
+                    posicaoHome = {
+                        latitude: coords.latitude,
+                        longitude: coords.longitude
+                    };
+                    renderizarPetshopsHome();
+                },
+                () => {
+                    mapaHomeFeedback.textContent =
+                        "Não foi possível obter sua localização. Confira a permissão do navegador.";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        PETiskoAPI.request("/api/petshops/mapa")
+            .then((resultado) => {
+                petshopsHome = resultado;
+                renderizarPetshopsHome();
+            })
+            .catch((error) => {
+                mapaHomeFeedback.textContent = error.message;
+                mapaHomeLista.textContent = "Não foi possível carregar os pet shops.";
+            });
+    </script>
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

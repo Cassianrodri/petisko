@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animais Perdidos e Achados - PETisko</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Ícones do Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            background-color: #fcae49;
+            padding-bottom: 70px; /* Espaço para a barra inferior fixa */
+        }
+        .sidebar-menu .list-group-item {
+            border-radius: 0;
+            border-left: none;
+            border-right: none;
+            text-align: center;
+            color: #333;
+            font-size: 1rem;
+            padding: 12px;
+        }
+        .clickable-icon {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .clickable-icon:hover {
+            color: #0d6efd !important;
+        }
+        /* Container Centralizado do Feed */
+        .feed-container {
+            max-width: 470px;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .feed-publico {
+            order: -1;
+        }
+        /* Card do Feed Estilo Instagram */
+        .pet-feed-card {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #dbdbdb;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .feed-header {
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-bottom: 1px solid #efefef;
+            background-color: #fff;
+        }
+        .feed-img {
+            width: 100%;
+            max-height: 470px;
+            object-fit: cover;
+        }
+        .pet-photo-placeholder {
+            width: 90px;
+            height: 90px;
+            flex: 0 0 90px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+        .pet-photo-placeholder[hidden] {
+            display: none;
+        }
+        .feed-body {
+            padding: 15px;
+            font-size: 0.9rem;
+        }
+        /* Barra de Navegação Inferior Fixa (Estilo Instagram) */
+        .instagram-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #ffffff;
+            border-top: 1px solid #dbdbdb;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 55px;
+            z-index: 1000;
+        }
+        .instagram-nav a {
+            color: #262626;
+            font-size: 1.5rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            height: 100%;
+        }
+        .instagram-nav a:hover {
+            color: #fcae49;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+
+    <!-- Topo / Header minimalista -->
+    <header class="bg-white border-bottom py-2 px-3 sticky-top">
+        <div class="container-fluid d-flex align-items-center justify-content-between">
+            <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral">
+                <i class="bi bi-list"></i>
+            </button>
+            <a href="index.html" class="text-decoration-none text-dark fw-bold fs-5">
+                <i class="bi bi-paw-fill me-1 text-warning"></i>PETisko
+            </a>
+            <div class="d-flex align-items-center gap-3 text-secondary">
+                <a href="chat.html" class="text-dark fs-4" title="Mensagens Direct"><i class="bi bi-chat-dots-fill"></i></a>
+                <a href="perfil.html" class="text-secondary text-decoration-none">
+                    <i class="bi bi-person-circle fs-4 text-dark"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu Lateral Retrátil -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="menuLateral">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold"><i class="bi bi-paw-fill me-2 text-warning"></i>PETisko</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush sidebar-menu">
+                <a href="perfil.html" class="list-group-item list-group-item-action">perfil</a>
+                <a href="vacinas.html" class="list-group-item list-group-item-action">vacinas</a>
+                <a href="consultas.html" class="list-group-item list-group-item-action">consultas</a>
+                <a href="meuspets.html" class="list-group-item list-group-item-action">meus pets</a>
+                <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
+                <a href="animaisperdidos.html" class="list-group-item list-group-item-action fw-bold active">animais perdidos e achados</a>
+                <a href="configuracoes.html" class="list-group-item list-group-item-action">configurações</a>
+                <a href="suporte.html" class="list-group-item list-group-item-action">suporte</a>
+            </div>
+        </div>
+    </div>
+
+    <main class="container feed-container">
+        <section id="feedAnimais" class="mt-4 feed-publico">
+            <h1 class="h4 fw-bold mb-3">Animais perdidos</h1>
+            <p class="text-muted">Consulte os anúncios publicados. Não é necessário entrar na conta nem cadastrar um animal.</p>
+            <button id="abrirCadastroAlerta" type="button" class="btn btn-outline-danger btn-sm mb-3">
+                <i class="bi bi-megaphone me-1"></i>Publicar anúncio
+            </button>
+            <div id="alertasFeed" class="text-muted" role="status" aria-live="polite">Carregando animais perdidos...</div>
+        </section>
+        <section id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden>
+            <h1 class="h4 fw-bold mb-3"><i class="bi bi-megaphone-fill text-danger me-2"></i>Cadastrar animal perdido</h1>
+            <div id="alertaFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <div id="alertaCadastroInfo" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
+            <form id="alertaForm" hidden>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="alertaPet">Meu animal *</label>
+                    <select id="alertaPet" class="form-select" required>
+                        <option value="">Carregando seus animais...</option>
+                    </select>
+                    <small id="semPets" class="text-muted" hidden>Cadastre seu animal primeiro em <a href="cadastropet.html">Meus pets</a>.</small>
+                </div>
+                <section id="detalhesPetAlerta" class="border rounded-3 bg-light p-3 mb-3" hidden aria-live="polite">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div id="petSemFotoAlerta" class="pet-photo-placeholder"><i class="bi bi-paw-fill"></i></div>
+                        <img id="fotoPetAlerta" class="pet-photo-placeholder" alt="" hidden>
+                        <div>
+                            <h2 id="nomePetAlerta" class="h5 fw-bold mb-1"></h2>
+                            <span id="especiePetAlerta" class="text-muted"></span>
+                        </div>
+                    </div>
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-4">Raça</dt><dd id="racaPetAlerta" class="col-sm-8 mb-2"></dd>
+                        <dt class="col-sm-4">Sexo</dt><dd id="sexoPetAlerta" class="col-sm-8 mb-2"></dd>
+                        <dt class="col-sm-4">Nascimento</dt><dd id="nascimentoPetAlerta" class="col-sm-8 mb-2"></dd>
+                        <dt class="col-sm-4">Peso</dt><dd id="pesoPetAlerta" class="col-sm-8 mb-2"></dd>
+                        <dt class="col-sm-4">Cor</dt><dd id="corPetAlerta" class="col-sm-8 mb-2"></dd>
+                        <dt class="col-sm-4">Microchip</dt><dd id="microchipPetAlerta" class="col-sm-8 mb-0"></dd>
+                    </dl>
+                    <small id="fotoPetAlertaFeedback" class="text-danger d-block mt-2" role="status" aria-live="polite"></small>
+                    <small class="text-muted d-block mt-2">Dados e foto são os mesmos do prontuário do pet. <a id="linkProntuarioPetAlerta" href="#">Abrir prontuário</a></small>
+                </section>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="alertaData">Quando desapareceu? *</label>
+                    <input id="alertaData" type="datetime-local" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="alertaLocal">Local ou referência *</label>
+                    <input id="alertaLocal" type="text" class="form-control" maxlength="255" required placeholder="Rua, bairro ou ponto de referência">
+                </div>
+                <div class="row">
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label fw-bold" for="alertaCidade">Cidade *</label>
+                        <input id="alertaCidade" type="text" class="form-control" maxlength="100" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-bold" for="alertaEstado">Estado *</label>
+                        <input id="alertaEstado" type="text" class="form-control" maxlength="2" required placeholder="UF">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="alertaDescricao">Descrição</label>
+                    <textarea id="alertaDescricao" class="form-control" rows="3" maxlength="2000" placeholder="Cor, características e informações importantes"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="alertaContato">Telefone para contato</label>
+                    <input id="alertaContato" type="tel" class="form-control" maxlength="100">
+                </div>
+                <input id="alertaLatitude" type="hidden">
+                <input id="alertaLongitude" type="hidden">
+                <div class="d-flex flex-wrap gap-2">
+                    <button id="alertaLocalizacao" type="button" class="btn btn-outline-secondary"><i class="bi bi-geo-alt me-1"></i>Usar minha localização</button>
+                    <button id="alertaSalvar" type="submit" class="btn btn-dark flex-grow-1">Publicar alerta</button>
+                </div>
+                <small id="alertaGeoFeedback" class="text-muted d-block mt-2">A localização é opcional e só será salva se você autorizar.</small>
+            </form>
+        </section>
+    </main>
+
+    <!-- Barra de Navegação Inferior Fixa (Estilo Instagram) -->
+    <nav class="instagram-nav">
+        <a href="index.html" title="Home"><i class="bi bi-house-door"></i></a>
+        <a href="mapa.html" title="Pet shops próximos"><i class="bi bi-geo-alt"></i></a>
+        <a id="atalhoCadastroAlerta" href="#cadastroAlerta" title="Publicar anúncio"><i class="bi bi-plus-square"></i></a>
+        <a href="chat.html" title="Mensagens Direct"><i class="bi bi-chat-dots"></i></a>
+        <a href="perfil.html" title="Meu Perfil"><i class="bi bi-person"></i></a>
+    </nav>
+
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        const alertaForm = document.getElementById("alertaForm");
+        const alertaFeedback = document.getElementById("alertaFeedback");
+        const alertaCadastroInfo = document.getElementById("alertaCadastroInfo");
+        const alertasFeed = document.getElementById("alertasFeed");
+        const alertaPet = document.getElementById("alertaPet");
+        const detalhesPetAlerta = document.getElementById("detalhesPetAlerta");
+        const fotoPetAlerta = document.getElementById("fotoPetAlerta");
+        const petSemFotoAlerta = document.getElementById("petSemFotoAlerta");
+        const cadastroAlerta = document.getElementById("cadastroAlerta");
+        let petsDisponiveis = [];
+        let fotoPreviewUrl;
+        let cadastroAlertaAberto = false;
+
+        function carregarAnimais(pets) {
+            petsDisponiveis = pets;
+            alertaPet.replaceChildren(new Option("Selecione seu animal", ""));
+            pets.forEach((pet) => alertaPet.add(new Option(`${pet.nome} (${pet.especie})`, pet.id)));
+            if (pets.length === 0) {
+                document.getElementById("semPets").hidden = false;
+                alertaPet.disabled = true;
+            }
+        }
+
+        function formatarDataPet(valor) {
+            if (!valor) {
+                return "Não informado";
+            }
+            const [ano, mes, dia] = valor.split("-").map(Number);
+            return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR");
+        }
+
+        async function atualizarDetalhesPet() {
+            const pet = petsDisponiveis.find((item) => item.id === Number(alertaPet.value));
+            const fotoFeedback = document.getElementById("fotoPetAlertaFeedback");
+            fotoFeedback.textContent = "";
+            if (fotoPreviewUrl) {
+                URL.revokeObjectURL(fotoPreviewUrl);
+                fotoPreviewUrl = undefined;
+            }
+            fotoPetAlerta.hidden = true;
+            petSemFotoAlerta.hidden = false;
+            if (!pet) {
+                detalhesPetAlerta.hidden = true;
+                return;
+            }
+
+            detalhesPetAlerta.hidden = false;
+            document.getElementById("nomePetAlerta").textContent = pet.nome;
+            document.getElementById("especiePetAlerta").textContent = pet.especie || "Espécie não informada";
+            document.getElementById("racaPetAlerta").textContent = pet.raca || "Não informado";
+            document.getElementById("sexoPetAlerta").textContent = pet.sexo || "Não informado";
+            document.getElementById("nascimentoPetAlerta").textContent = formatarDataPet(pet.data_nascimento);
+            document.getElementById("pesoPetAlerta").textContent = pet.peso ? `${pet.peso} kg` : "Não informado";
+            document.getElementById("corPetAlerta").textContent = pet.cor || "Não informado";
+            document.getElementById("microchipPetAlerta").textContent = pet.microchip || "Não informado";
+            document.getElementById("linkProntuarioPetAlerta").href =
+                `/prontuario.html?pet_id=${encodeURIComponent(pet.id)}`;
+
+            if (pet.foto) {
+                try {
+                    const foto = await PETiskoAPI.requestBlob(`/api/pets/${encodeURIComponent(pet.id)}/foto`);
+                    if (alertaPet.value !== String(pet.id)) {
+                        return;
+                    }
+                    fotoPreviewUrl = URL.createObjectURL(foto);
+                    fotoPetAlerta.src = fotoPreviewUrl;
+                    fotoPetAlerta.alt = `Foto de ${pet.nome}`;
+                    fotoPetAlerta.hidden = false;
+                    petSemFotoAlerta.hidden = true;
+                } catch (error) {
+                    if (alertaPet.value !== String(pet.id)) {
+                        return;
+                    }
+                    petSemFotoAlerta.hidden = false;
+                    fotoFeedback.textContent = `Não foi possível carregar a foto: ${error.message}`;
+                }
+            }
+        }
+
+        function renderizarAlertas(alertas) {
+            alertasFeed.replaceChildren();
+            if (alertas.length === 0) {
+                const aviso = document.createElement("p");
+                aviso.className = "alert alert-info small";
+                aviso.textContent = "Ainda não há anúncios reais publicados. Os cards abaixo são apenas exemplos de como os anúncios aparecem.";
+                alertasFeed.append(aviso);
+                alertas = [
+                    {
+                        pet_nome: "Rodolfo",
+                        pet_especie: "Gato",
+                        local_desaparecimento: "Região Central, próximo à praça",
+                        cidade: "Ponta Grossa",
+                        estado: "PR",
+                        descricao: "Exemplo demonstrativo de anúncio de animal perdido.",
+                        foto_url: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80"
+                    },
+                    {
+                        pet_nome: "Gertrudes",
+                        pet_especie: "Galinha",
+                        local_desaparecimento: "Bairro Nova Rússia",
+                        cidade: "Ponta Grossa",
+                        estado: "PR",
+                        descricao: "Exemplo demonstrativo de anúncio de animal perdido.",
+                        foto_url: "https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=800&q=80"
+                    }
+                ].map((animal) => ({ ...animal, demonstracao: true }));
+            }
+
+            alertas.forEach((alerta) => {
+                const card = document.createElement("article");
+                card.className = "pet-feed-card";
+                const header = document.createElement("div");
+                header.className = "feed-header";
+                header.textContent = `${alerta.pet_nome || "Animal"} · ${alerta.pet_especie || "Espécie não informada"}`;
+                card.append(header);
+                if (alerta.foto_url) {
+                    const foto = document.createElement("img");
+                    foto.className = "feed-img";
+                    foto.src = alerta.foto_url;
+                    foto.alt = `Foto de ${alerta.pet_nome || "animal perdido"}`;
+                    foto.addEventListener("error", () => foto.remove(), { once: true });
+                    card.append(foto);
+                }
+                const body = document.createElement("div");
+                body.className = "feed-body";
+                const badge = document.createElement("span");
+                badge.className = `badge ${alerta.demonstracao ? "bg-secondary" : "bg-danger"} mb-2`;
+                badge.textContent = alerta.demonstracao ? "EXEMPLO · NÃO É ANÚNCIO REAL" : "PERDIDO";
+                const location = document.createElement("p");
+                location.textContent = `Local: ${alerta.local_desaparecimento}, ${alerta.cidade}/${alerta.estado}`;
+                const description = document.createElement("p");
+                description.textContent = alerta.descricao || "";
+                const petDetails = document.createElement("p");
+                petDetails.className = "small";
+                petDetails.textContent = [
+                    `Raça: ${alerta.pet_raca || "Não informada"}`,
+                    `Sexo: ${alerta.pet_sexo || "Não informado"}`,
+                    `Nascimento: ${formatarDataPet(alerta.pet_data_nascimento)}`,
+                    `Peso: ${alerta.pet_peso ? `${alerta.pet_peso} kg` : "Não informado"}`,
+                    `Cor: ${alerta.pet_cor || "Não informada"}`
+                ].join(" · ");
+                body.append(badge, location);
+                if (!alerta.demonstracao && alerta.data_desaparecimento) {
+                    const date = document.createElement("p");
+                    date.className = "text-muted";
+                    date.textContent = `Desapareceu em ${new Date(alerta.data_desaparecimento.replace(" ", "T")).toLocaleString("pt-BR")}`;
+                    body.append(date);
+                }
+                if (!alerta.demonstracao) {
+                    body.append(petDetails);
+                }
+                body.append(description);
+                if (!alerta.demonstracao && alerta.contato) {
+                    const contact = document.createElement("a");
+                    contact.className = "btn btn-success btn-sm";
+                    contact.href = `tel:${alerta.contato.replace(/[^\d+]/g, "")}`;
+                    contact.textContent = `Contato: ${alerta.contato}`;
+                    body.append(contact);
+                }
+                card.append(body);
+                alertasFeed.append(card);
+            });
+        }
+
+        alertaPet.addEventListener("change", atualizarDetalhesPet);
+
+        document.getElementById("alertaLocalizacao").addEventListener("click", () => {
+            const mensagem = document.getElementById("alertaGeoFeedback");
+            if (!navigator.geolocation) {
+                mensagem.textContent = "Este navegador não oferece localização.";
+                return;
+            }
+            mensagem.textContent = "Obtendo localização...";
+            navigator.geolocation.getCurrentPosition(
+                ({ coords }) => {
+                    document.getElementById("alertaLatitude").value = coords.latitude;
+                    document.getElementById("alertaLongitude").value = coords.longitude;
+                    mensagem.textContent = "Localização adicionada ao alerta.";
+                },
+                () => {
+                    mensagem.textContent = "Não foi possível obter a localização. Você pode publicar sem ela.";
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        async function carregarPagina() {
+            try {
+                const alertas = await PETiskoAPI.request("/api/animais-perdidos");
+                renderizarAlertas(alertas);
+            } catch (error) {
+                alertasFeed.textContent = `Não foi possível carregar os animais perdidos: ${error.message}`;
+            }
+        }
+
+        async function abrirCadastroAlerta() {
+            cadastroAlertaAberto = !cadastroAlertaAberto;
+            cadastroAlerta.hidden = !cadastroAlertaAberto;
+            if (!cadastroAlertaAberto) {
+                return;
+            }
+            cadastroAlerta.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (!alertaForm.hidden || !alertaCadastroInfo.hidden) {
+                return;
+            }
+            try {
+                const pets = await PETiskoAPI.request("/api/pets");
+                if (pets.length === 0) {
+                    alertaCadastroInfo.replaceChildren(
+                        document.createTextNode("Para publicar um alerta, primeiro cadastre seu pet em "),
+                        Object.assign(document.createElement("a"), {
+                            href: "meuspets.html",
+                            textContent: "Meus Pets"
+                        }),
+                        document.createTextNode(". Você pode consultar os animais perdidos abaixo sem cadastrar um pet.")
+                    );
+                    alertaCadastroInfo.hidden = false;
+                    return;
+                }
+
+                carregarAnimais(pets);
+                alertaForm.hidden = false;
+                alertaCadastroInfo.hidden = true;
+            } catch (error) {
+                if (error.status === 401) {
+                    alertaCadastroInfo.replaceChildren(
+                        document.createTextNode("Entre na sua conta para cadastrar um animal perdido. A lista de animais perdidos pode ser consultada abaixo sem login. "),
+                        Object.assign(document.createElement("a"), {
+                            href: "login.html",
+                            textContent: "Entrar"
+                        })
+                    );
+                    alertaCadastroInfo.hidden = false;
+                    return;
+                }
+                PETiskoAPI.showMessage(alertaFeedback, error.message);
+            }
+        }
+
+        document.getElementById("abrirCadastroAlerta").addEventListener(
+            "click",
+            abrirCadastroAlerta
+        );
+        document.getElementById("atalhoCadastroAlerta").addEventListener(
+            "click",
+            (event) => {
+                event.preventDefault();
+                abrirCadastroAlerta();
+            }
+        );
+
+        alertaForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const botao = document.getElementById("alertaSalvar");
+            botao.disabled = true;
+            const dataHora = document.getElementById("alertaData").value;
+            const latitude = document.getElementById("alertaLatitude").value;
+            const longitude = document.getElementById("alertaLongitude").value;
+            try {
+                await PETiskoAPI.request("/api/animais-perdidos", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        pet_id: Number(alertaPet.value),
+                        data_desaparecimento: dataHora ? `${dataHora.replace("T", " ")}:00` : "",
+                        local_desaparecimento: document.getElementById("alertaLocal").value,
+                        cidade: document.getElementById("alertaCidade").value,
+                        estado: document.getElementById("alertaEstado").value.toUpperCase(),
+                        descricao: document.getElementById("alertaDescricao").value || null,
+                        contato: document.getElementById("alertaContato").value || null,
+                        latitude: latitude ? Number(latitude) : null,
+                        longitude: longitude ? Number(longitude) : null
+                    })
+                });
+                alertaForm.reset();
+                document.getElementById("alertaGeoFeedback").textContent =
+                    "A localização é opcional e só será salva se você autorizar.";
+                PETiskoAPI.showMessage(alertaFeedback, "Alerta publicado com sucesso.", "success");
+                await carregarPagina();
+            } catch (error) {
+                PETiskoAPI.showMessage(alertaFeedback, error.message);
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        carregarPagina();
+    </script>
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,944 @@
+import unittest
+import os
+import runpy
+import tempfile
+from datetime import date, datetime
+from io import BytesIO
+from unittest.mock import patch
+
+from sqlalchemy import inspect
+from sqlalchemy.engine import make_url
+
+from app import create_app
+from app.extt import db
+from app.modelo.consulta import Consulta
+from app.modelo.pet import Pet
+from app.modelo.petshop import PetShop
+from app.modelo.usuario import Usuario
+from app.modelo.vacina import Vacina
+from app.modelo.veterinario import Veterinario
+from config import Config, get_database_uri
+
+
+class WebIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(Config, "SQLALCHEMY_DATABASE_URI", "sqlite://"):
+            cls.app = create_app()
+
+        cls.app.config.update(TESTING=True)
+        cls.client = cls.app.test_client()
+        with cls.app.app_context():
+            db.create_all()
+
+    @classmethod
+    def tearDownClass(cls):
+        with cls.app.app_context():
+            db.drop_all()
+            db.engine.dispose()
+
+    def setUp(self):
+        with self.app.app_context():
+            db.session.remove()
+            db.drop_all()
+            db.create_all()
+
+    def criar_conta(self, email, tipo="tutor"):
+        cadastro = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": email.split("@", maxsplit=1)[0],
+                "email": email,
+                "senha": "senha-segura",
+                "tipo": tipo,
+            },
+        )
+        self.assertEqual(cadastro.status_code, 201)
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": email, "senha": "senha-segura"},
+        )
+        self.assertEqual(login.status_code, 200)
+        return {
+            "Authorization": f"Bearer {login.get_json()['access_token']}"
+        }
+
+    def test_run_script_disables_reloader_for_debugger_compatibility(self):
+        with patch("flask.app.Flask.run") as flask_run:
+            runpy.run_path("run.py", run_name="__main__")
+
+        flask_run.assert_called_once()
+        self.assertEqual(
+            flask_run.call_args.kwargs,
+            {"debug": True, "use_reloader": False},
+        )
+
+    def test_all_html_templates_are_served(self):
+        home_page = self.client.get("/")
+        self.assertEqual(home_page.status_code, 200)
+        self.assertIn(b"mapaPetshopsHome", home_page.data)
+        self.assertIn(b"/api/petshops/mapa", home_page.data)
+        self.assertIn(b'id="animaisPerdidosHome"', home_page.data)
+        self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', home_page.data)
+        self.assertIn(b"EXEMPLO", home_page.data)
+        self.assertIn(b"tiles.openfreemap.org/styles/liberty", home_page.data)
+        with self.client.get("/static/js/api.js") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"PETiskoAPI", response.data)
+        with self.client.get("/static/css/theme.css") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b'data-bs-theme="dark"', response.data)
+        with self.client.get("/static/js/theme.js") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"petisko_theme", response.data)
+
+        with self.client.get("/cadastropetshop.html") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"buscarCep", response.data)
+
+        my_pets_page = self.client.get("/meuspets.html")
+        self.assertIn(b"api/pets/", my_pets_page.data)
+        self.assertIn(b"api/petshops/me", my_pets_page.data)
+        self.assertIn(b"Excluir pet", my_pets_page.data)
+        profile_page = self.client.get("/perfil.html")
+        self.assertIn(b"excluirContaVeterinario", profile_page.data)
+        self.assertIn(b'method: "DELETE"', profile_page.data)
+        lost_animals_page = self.client.get("/animaisperdidos.html")
+        self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', lost_animals_page.data)
+        self.assertIn(b'id="alertaForm" hidden', lost_animals_page.data)
+        self.assertIn(b'id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden', lost_animals_page.data)
+        self.assertIn(b"EXEMPLO", lost_animals_page.data)
+        self.assertLess(
+            lost_animals_page.data.index(b'id="feedAnimais"'),
+            lost_animals_page.data.index(b'id="cadastroAlerta"'),
+        )
+        settings_page = self.client.get("/configuracoes.html")
+        self.assertIn(b'id="modoTelaEscura"', settings_page.data)
+
+        for template in self.app.jinja_env.list_templates():
+            if template.endswith(".html"):
+                with self.subTest(template=template):
+                    response = self.client.get(f"/{template}")
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("text/html", response.content_type)
+                    self.assertIn(b"/static/css/theme.css", response.data)
+                    self.assertIn(b"/static/js/theme.js", response.data)
+
+        self.assertEqual(self.client.get("/pagina-inexistente.html").status_code, 404)
+
+
+    def test_registration_login_and_pet_api_flow(self):
+        registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Pessoa Teste",
+                "email": "pessoa@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": "pessoa@example.com", "senha": "senha-segura"},
+        )
+        self.assertEqual(login.status_code, 200)
+        token = login.get_json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        invalid_date = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={
+                "nome": "Luna",
+                "especie": "Gato",
+                "data_nascimento": "10/05/2022",
+            },
+        )
+        self.assertEqual(invalid_date.status_code, 400)
+
+        create_pet = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={
+                "nome": "Luna",
+                "especie": "Gato",
+                "raca": "SRD",
+                "sexo": "Fêmea",
+                "data_nascimento": "2022-05-10",
+                "peso": 4.2,
+                "cor": "Rajada",
+                "microchip": "BR123456",
+            },
+        )
+        self.assertEqual(create_pet.status_code, 201)
+        self.assertEqual(create_pet.get_json()["pet"]["cor"], "Rajada")
+        self.assertEqual(create_pet.get_json()["pet"]["microchip"], "BR123456")
+
+        pets = self.client.get("/api/pets", headers=headers)
+        self.assertEqual(pets.status_code, 200)
+        self.assertEqual([pet["nome"] for pet in pets.get_json()], ["Luna"])
+
+    def test_pet_details_are_isolated_between_accounts(self):
+        first_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Tutor Um",
+                "email": "tutor1@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(first_registration.status_code, 201)
+        first_login = self.client.post(
+            "/api/auth/login",
+            json={"email": "tutor1@example.com", "senha": "senha-segura"},
+        )
+        first_headers = {
+            "Authorization": f"Bearer {first_login.get_json()['access_token']}"
+        }
+        created_pet = self.client.post(
+            "/api/pets",
+            headers=first_headers,
+            json={"nome": "Pet Privado", "especie": "Gato"},
+        )
+        self.assertEqual(created_pet.status_code, 201)
+        pet_id = created_pet.get_json()["pet"]["id"]
+
+        second_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Tutor Dois",
+                "email": "tutor2@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(second_registration.status_code, 201)
+        second_login = self.client.post(
+            "/api/auth/login",
+            json={"email": "tutor2@example.com", "senha": "senha-segura"},
+        )
+        second_headers = {
+            "Authorization": f"Bearer {second_login.get_json()['access_token']}"
+        }
+
+        owner_response = self.client.get(
+            f"/api/pets/{pet_id}",
+            headers=first_headers,
+        )
+        other_account_response = self.client.get(
+            f"/api/pets/{pet_id}",
+            headers=second_headers,
+        )
+
+        self.assertEqual(owner_response.status_code, 200)
+        self.assertEqual(owner_response.get_json()["nome"], "Pet Privado")
+        self.assertEqual(other_account_response.status_code, 404)
+
+    def test_prontuario_loads_pet_records_instead_of_sample_data(self):
+        response = self.client.get("/prontuario.html")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"/api/pets/", response.data)
+        self.assertIn(b"fotoPetArquivo", response.data)
+        self.assertIn(b"listaVacinas", response.data)
+        self.assertNotIn(b"VET789", response.data)
+        self.assertNotIn(b"Ana Paula Silva", response.data)
+
+    def test_profile_can_be_viewed_and_updated_and_lost_pet_can_be_registered(self):
+        registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Tutor PETisko",
+                "email": "perfil@example.com",
+                "senha": "senha-segura",
+                "telefone": "(42) 99999-0000",
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": "perfil@example.com", "senha": "senha-segura"},
+        )
+        headers = {
+            "Authorization": f"Bearer {login.get_json()['access_token']}"
+        }
+
+        profile = self.client.get("/api/auth/perfil", headers=headers)
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.get_json()["nome"], "Tutor PETisko")
+
+        update = self.client.put(
+            "/api/auth/perfil",
+            headers=headers,
+            json={
+                "nome": "Tutor Atualizado",
+                "email": "perfil@example.com",
+                "telefone": "(42) 98888-1111",
+                "cpf": "123.456.789-00",
+            },
+        )
+        self.assertEqual(update.status_code, 200)
+        self.assertEqual(update.get_json()["usuario"]["telefone"], "(42) 98888-1111")
+
+        created_pet = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={
+                "nome": "Luna",
+                "especie": "Gato",
+                "raca": "SRD",
+                "sexo": "Fêmea",
+                "cor": "Rajada",
+                "microchip": "BR998877",
+            },
+        )
+        self.assertEqual(created_pet.status_code, 201)
+        pet_id = created_pet.get_json()["pet"]["id"]
+        lost_pet = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "pet_id": pet_id,
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Rua das Flores",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "descricao": "Gato rajado",
+                "contato": "(42) 98888-1111",
+                "latitude": -25.095,
+                "longitude": -50.161,
+            },
+        )
+        self.assertEqual(lost_pet.status_code, 201)
+        animal = lost_pet.get_json()["animal_perdido"]
+        self.assertEqual(animal["pet_nome"], "Luna")
+        self.assertEqual(animal["pet_raca"], "SRD")
+        self.assertEqual(animal["pet_sexo"], "Fêmea")
+        self.assertEqual(animal["pet_cor"], "Rajada")
+        self.assertNotIn("pet_microchip", animal)
+
+        page = self.client.get("/mapa.html")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"petshopsMap", page.data)
+        self.assertIn(b"localizarUsuario", page.data)
+
+    def test_lost_animals_are_publicly_visible_without_pet_registration(self):
+        public_page = self.client.get("/animaisperdidos.html")
+        self.assertEqual(public_page.status_code, 200)
+        self.assertIn(b'Consulte os an', public_page.data)
+        empty_public_feed = self.client.get("/api/animais-perdidos")
+        self.assertEqual(empty_public_feed.status_code, 200)
+        self.assertEqual(empty_public_feed.get_json(), [])
+
+        owner_headers = self.criar_conta("tutor-animal-publico@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Bidu", "especie": "Cachorro"},
+        )
+        self.assertEqual(pet_response.status_code, 201)
+        pet_id = pet_response.get_json()["pet"]["id"]
+        alert_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+            json={
+                "pet_id": pet_id,
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "contato": "(42) 99999-0000",
+            },
+        )
+        self.assertEqual(alert_response.status_code, 201)
+
+        public_alerts = self.client.get("/api/animais-perdidos")
+        self.assertEqual(public_alerts.status_code, 200)
+        self.assertEqual(len(public_alerts.get_json()), 1)
+        public_alert = public_alerts.get_json()[0]
+        self.assertEqual(public_alert["pet_nome"], "Bidu")
+        self.assertEqual(public_alert["cidade"], "Ponta Grossa")
+        self.assertNotIn("usuario_id", public_alert)
+        self.assertNotIn("usuario_nome", public_alert)
+        anonymous_post = self.client.post("/api/animais-perdidos", json={})
+        self.assertEqual(anonymous_post.status_code, 401)
+
+        unauthorized_owner_alerts = self.client.get(
+            "/api/animais-perdidos/meus"
+        )
+        self.assertEqual(unauthorized_owner_alerts.status_code, 401)
+        owner_alerts = self.client.get(
+            "/api/animais-perdidos/meus",
+            headers=owner_headers,
+        )
+        self.assertEqual(owner_alerts.status_code, 200)
+        self.assertEqual(len(owner_alerts.get_json()), 1)
+        self.assertEqual(
+            owner_alerts.get_json()[0]["usuario_id"],
+            int(self.client.get(
+                "/api/auth/perfil",
+                headers=owner_headers,
+            ).get_json()["id"]),
+        )
+
+    def test_pet_photo_upload_and_retrieval_are_limited_to_owner(self):
+        registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Tutor da Luna",
+                "email": "tutor-foto@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": "tutor-foto@example.com", "senha": "senha-segura"},
+        )
+        owner_headers = {
+            "Authorization": f"Bearer {login.get_json()['access_token']}"
+        }
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        pet_id = pet_response.get_json()["pet"]["id"]
+
+        other_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Outro tutor",
+                "email": "outro-tutor-foto@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(other_registration.status_code, 201)
+        other_login = self.client.post(
+            "/api/auth/login",
+            json={"email": "outro-tutor-foto@example.com", "senha": "senha-segura"},
+        )
+        other_headers = {
+            "Authorization": f"Bearer {other_login.get_json()['access_token']}"
+        }
+
+        with tempfile.TemporaryDirectory() as upload_folder:
+            self.app.config["PET_UPLOAD_FOLDER"] = upload_folder
+            upload = self.client.post(
+                f"/api/pets/{pet_id}/foto",
+                headers=owner_headers,
+                data={"foto": (BytesIO(b"\x89PNG\r\n\x1a\nimage data"), "luna.png")},
+                content_type="multipart/form-data",
+            )
+            self.assertEqual(upload.status_code, 200)
+            self.assertTrue(upload.get_json()["foto"].endswith(".png"))
+
+            with self.client.get(
+                f"/api/pets/{pet_id}/foto",
+                headers=owner_headers,
+            ) as photo:
+                self.assertEqual(photo.status_code, 200)
+                self.assertEqual(photo.mimetype, "image/png")
+                self.assertEqual(photo.data, b"\x89PNG\r\n\x1a\nimage data")
+
+            unauthorized_photo = self.client.get(
+                f"/api/pets/{pet_id}/foto",
+                headers=other_headers,
+            )
+            self.assertEqual(unauthorized_photo.status_code, 404)
+
+            hidden_photo = self.client.get("/api/animais-perdidos/999/foto")
+            self.assertEqual(hidden_photo.status_code, 404)
+
+            lost_pet = self.client.post(
+                "/api/animais-perdidos",
+                headers=owner_headers,
+                json={
+                    "pet_id": pet_id,
+                    "data_desaparecimento": "2026-10-28 15:30:00",
+                    "local_desaparecimento": "Rua das Flores",
+                    "cidade": "Ponta Grossa",
+                    "estado": "PR",
+                },
+            )
+            self.assertEqual(lost_pet.status_code, 201)
+            animal = lost_pet.get_json()["animal_perdido"]
+            self.assertEqual(animal["pet_nome"], "Luna")
+            self.assertEqual(animal["foto_url"], f"/api/animais-perdidos/{animal['id']}/foto")
+            with self.client.get(animal["foto_url"]) as public_photo:
+                self.assertEqual(public_photo.status_code, 200)
+                self.assertEqual(public_photo.mimetype, "image/png")
+                self.assertEqual(public_photo.data, b"\x89PNG\r\n\x1a\nimage data")
+
+            marked_found = self.client.put(
+                f"/api/animais-perdidos/{animal['id']}",
+                headers=owner_headers,
+                json={"status": "encontrado"},
+            )
+            self.assertEqual(marked_found.status_code, 200)
+            hidden_found_photo = self.client.get(animal["foto_url"])
+            self.assertEqual(hidden_found_photo.status_code, 404)
+
+            invalid_upload = self.client.post(
+                f"/api/pets/{pet_id}/foto",
+                headers=owner_headers,
+                data={"foto": (BytesIO(b"not an image"), "luna.png")},
+                content_type="multipart/form-data",
+            )
+            self.assertEqual(invalid_upload.status_code, 400)
+
+
+    def test_only_tutors_can_change_pet_information(self):
+        registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Clínica Veterinária",
+                "email": "vet@example.com",
+                "senha": "senha-segura",
+                "tipo": "veterinario",
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": "vet@example.com", "senha": "senha-segura"},
+        )
+        token = login.get_json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        create_pet = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        self.assertEqual(create_pet.status_code, 403)
+
+        tutor_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Tutor Teste",
+                "email": "tutor@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(tutor_registration.status_code, 201)
+
+        tutor_login = self.client.post(
+            "/api/auth/login",
+            json={"email": "tutor@example.com", "senha": "senha-segura"},
+        )
+        tutor_headers = {
+            "Authorization": f"Bearer {tutor_login.get_json()['access_token']}"
+        }
+        tutor_pet = self.client.post(
+            "/api/pets",
+            headers=tutor_headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        self.assertEqual(tutor_pet.status_code, 201)
+        pet_id = tutor_pet.get_json()["pet"]["id"]
+
+        edit_pet = self.client.put(
+            f"/api/pets/{pet_id}",
+            headers=headers,
+            json={"nome": "Luna Atualizada"},
+        )
+        self.assertEqual(edit_pet.status_code, 403)
+
+        delete_pet = self.client.delete(
+            f"/api/pets/{pet_id}",
+            headers=headers,
+        )
+        self.assertEqual(delete_pet.status_code, 403)
+
+
+    def test_veterinarian_and_petshop_registration_flows(self):
+        veterinarian_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Dra. Vet",
+                "email": "vet@example.com",
+                "senha": "senha-segura",
+                "tipo": "veterinario",
+            },
+        )
+        self.assertEqual(veterinarian_registration.status_code, 201)
+        veterinarian_login = self.client.post(
+            "/api/auth/login",
+            json={"email": "vet@example.com", "senha": "senha-segura"},
+        )
+        veterinarian_token = veterinarian_login.get_json()["access_token"]
+        veterinarian_headers = {
+            "Authorization": f"Bearer {veterinarian_token}"
+        }
+        veterinarian = self.client.post(
+            "/api/veterinarios",
+            headers=veterinarian_headers,
+            json={"crmv": "CRMV-123", "cidade": "São Paulo", "estado": "SP"},
+        )
+        self.assertEqual(veterinarian.status_code, 201)
+
+        petshop_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Loja Pet",
+                "email": "petshop@example.com",
+                "senha": "senha-segura",
+                "tipo": "petshop",
+            },
+        )
+        self.assertEqual(petshop_registration.status_code, 201)
+        petshop_login = self.client.post(
+            "/api/auth/login",
+            json={"email": "petshop@example.com", "senha": "senha-segura"},
+        )
+        petshop_token = petshop_login.get_json()["access_token"]
+        petshop_headers = {"Authorization": f"Bearer {petshop_token}"}
+        petshop = self.client.post(
+            "/api/petshops",
+            headers=petshop_headers,
+            json={
+                "nome_fantasia": "Pet Shop Central",
+                "endereco": "Rua das Flores, 10",
+                "cidade": "São Paulo",
+                "estado": "SP",
+                "cep": "01001-000",
+                "email": "privado@example.com",
+                "cnpj": "12.345.678/0001-90",
+                "latitude": -23.5505,
+                "longitude": -46.6333,
+            },
+        )
+        self.assertEqual(petshop.status_code, 201)
+        petshops = self.client.get("/api/petshops", headers=petshop_headers)
+        self.assertEqual(petshops.status_code, 200)
+        self.assertEqual(petshops.get_json()[0]["latitude"], -23.5505)
+
+        petshops_map = self.client.get("/api/petshops/mapa")
+        self.assertEqual(petshops_map.status_code, 200)
+        self.assertEqual(petshops_map.get_json()[0]["cep"], "01001-000")
+        self.assertTrue(petshops_map.get_json()[0]["ativo"])
+        self.assertNotIn("email", petshops_map.get_json()[0])
+        self.assertNotIn("cnpj", petshops_map.get_json()[0])
+        map_page = self.client.get("/mapa.html")
+        self.assertIn(b"maplibreDisponivel", map_page.data)
+        self.assertIn(b"carregarPetshops();", map_page.data)
+        self.assertIn(b"tiles.openfreemap.org/styles/liberty", map_page.data)
+        self.assertNotIn(b"{s}.tile.openstreetmap.org", map_page.data)
+
+        invalid_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Admin",
+                "email": "admin@example.com",
+                "senha": "senha-segura",
+                "tipo": "administrador",
+            },
+        )
+        self.assertEqual(invalid_registration.status_code, 400)
+
+    def test_pet_deletion_is_owner_only_and_cleans_related_records(self):
+        owner_headers = self.criar_conta("tutor-dono-pet@example.com")
+        other_headers = self.criar_conta("outro-tutor-pet@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        self.assertEqual(pet_response.status_code, 201)
+        pet_id = pet_response.get_json()["pet"]["id"]
+
+        with self.app.app_context():
+            db.session.add(Vacina(
+                pet_id=pet_id,
+                nome="Antirrábica",
+                data_aplicacao=date(2026, 1, 15),
+            ))
+            db.session.commit()
+
+        unauthorized = self.client.delete(
+            f"/api/pets/{pet_id}",
+            headers=other_headers,
+        )
+        self.assertEqual(unauthorized.status_code, 404)
+
+        deleted = self.client.delete(
+            f"/api/pets/{pet_id}",
+            headers=owner_headers,
+        )
+        self.assertEqual(deleted.status_code, 200)
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(Pet, pet_id))
+            self.assertEqual(
+                Vacina.query.filter_by(pet_id=pet_id).count(),
+                0,
+            )
+
+    def test_pet_with_consultations_cannot_be_deleted(self):
+        tutor_headers = self.criar_conta("tutor-historico@example.com")
+        veterinarian_headers = self.criar_conta(
+            "veterinario-historico@example.com",
+            tipo="veterinario",
+        )
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=tutor_headers,
+            json={"nome": "Nina", "especie": "Cachorro"},
+        )
+        pet_id = pet_response.get_json()["pet"]["id"]
+        veterinarian_response = self.client.post(
+            "/api/veterinarios",
+            headers=veterinarian_headers,
+            json={"crmv": "CRMV-HIST-1"},
+        )
+        veterinarian_id = veterinarian_response.get_json()["veterinario"]["id"]
+
+        with self.app.app_context():
+            db.session.add(Consulta(
+                pet_id=pet_id,
+                veterinario_id=veterinarian_id,
+                data_consulta=datetime(2026, 1, 15, 10, 0),
+            ))
+            db.session.commit()
+
+        response = self.client.delete(
+            f"/api/pets/{pet_id}",
+            headers=tutor_headers,
+        )
+        self.assertEqual(response.status_code, 409)
+        with self.app.app_context():
+            self.assertIsNotNone(db.session.get(Pet, pet_id))
+
+    def test_petshop_deletion_is_limited_to_its_owner(self):
+        owner_headers = self.criar_conta(
+            "petshop-dono@example.com",
+            tipo="petshop",
+        )
+        other_headers = self.criar_conta(
+            "outro-petshop@example.com",
+            tipo="petshop",
+        )
+        tutor_headers = self.criar_conta("tutor-petshop@example.com")
+        petshop_response = self.client.post(
+            "/api/petshops",
+            headers=owner_headers,
+            json={
+                "nome_fantasia": "Pet Shop do Dono",
+                "endereco": "Rua Um, 10",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        self.assertEqual(petshop_response.status_code, 201)
+        petshop_id = petshop_response.get_json()["petshop"]["id"]
+
+        own_petshop = self.client.get(
+            "/api/petshops/me",
+            headers=owner_headers,
+        )
+        self.assertEqual(own_petshop.status_code, 200)
+        self.assertEqual(own_petshop.get_json()["id"], petshop_id)
+
+        other_owner = self.client.delete(
+            f"/api/petshops/{petshop_id}",
+            headers=other_headers,
+        )
+        self.assertEqual(other_owner.status_code, 404)
+        non_petshop = self.client.delete(
+            f"/api/petshops/{petshop_id}",
+            headers=tutor_headers,
+        )
+        self.assertEqual(non_petshop.status_code, 403)
+        self.assertEqual(
+            self.client.get(
+                "/api/petshops/me",
+                headers=other_headers,
+            ).status_code,
+            404,
+        )
+
+        owner_delete = self.client.delete(
+            f"/api/petshops/{petshop_id}",
+            headers=owner_headers,
+        )
+        self.assertEqual(owner_delete.status_code, 200)
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(PetShop, petshop_id))
+
+    def test_veterinarian_can_delete_account_while_preserving_medical_history(self):
+        veterinarian_headers = self.criar_conta(
+            "vet-exclusao@example.com",
+            tipo="veterinario",
+        )
+        tutor_headers = self.criar_conta("tutor-consulta@example.com")
+        veterinarian_profile = self.client.get(
+            "/api/auth/perfil",
+            headers=veterinarian_headers,
+        ).get_json()
+        veterinarian_id_usuario = veterinarian_profile["id"]
+        veterinarian_response = self.client.post(
+            "/api/veterinarios",
+            headers=veterinarian_headers,
+            json={
+                "crmv": "CRMV-EXCLUSAO-1",
+                "telefone_profissional": "999999999",
+                "endereco": "Rua profissional, 10",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "descricao": "Dados particulares",
+            },
+        )
+        veterinarian_id = veterinarian_response.get_json()["veterinario"]["id"]
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=tutor_headers,
+            json={"nome": "Mel", "especie": "Cachorro"},
+        )
+        pet_id = pet_response.get_json()["pet"]["id"]
+
+        with self.app.app_context():
+            db.session.add_all([
+                Consulta(
+                    pet_id=pet_id,
+                    veterinario_id=veterinarian_id,
+                    data_consulta=datetime(2026, 2, 1, 9, 0),
+                ),
+                Vacina(
+                    pet_id=pet_id,
+                    nome="V8",
+                    data_aplicacao=date(2026, 2, 1),
+                    veterinario="Veterinário registrado",
+                ),
+            ])
+            db.session.commit()
+
+        denied = self.client.delete(
+            "/api/auth/perfil",
+            headers=tutor_headers,
+        )
+        self.assertEqual(denied.status_code, 403)
+
+        deleted = self.client.delete(
+            "/api/auth/perfil",
+            headers=veterinarian_headers,
+        )
+        self.assertEqual(deleted.status_code, 200)
+        with self.app.app_context():
+            self.assertIsNone(db.session.get(Usuario, veterinarian_id_usuario))
+            professional_record = db.session.get(Veterinario, veterinarian_id)
+            self.assertIsNotNone(professional_record)
+            self.assertIsNone(professional_record.usuario_id)
+            self.assertEqual(professional_record.crmv, "CRMV-EXCLUSAO-1")
+            self.assertIsNone(professional_record.telefone_profissional)
+            self.assertIsNone(professional_record.endereco)
+            self.assertEqual(Consulta.query.filter_by(
+                veterinario_id=veterinarian_id
+            ).count(), 1)
+            self.assertEqual(Vacina.query.filter_by(pet_id=pet_id).count(), 1)
+
+        old_token_profile = self.client.get(
+            "/api/auth/perfil",
+            headers=veterinarian_headers,
+        )
+        self.assertEqual(old_token_profile.status_code, 404)
+
+    def test_veterinarian_account_deletion_is_blocked_if_it_owns_pets(self):
+        veterinarian_headers = self.criar_conta(
+            "vet-com-pet@example.com",
+            tipo="veterinario",
+        )
+        veterinarian_id_usuario = self.client.get(
+            "/api/auth/perfil",
+            headers=veterinarian_headers,
+        ).get_json()["id"]
+        with self.app.app_context():
+            db.session.add(Pet(
+                usuario_id=veterinarian_id_usuario,
+                nome="Pet vinculado",
+                especie="Gato",
+            ))
+            db.session.commit()
+
+        response = self.client.delete(
+            "/api/auth/perfil",
+            headers=veterinarian_headers,
+        )
+        self.assertEqual(response.status_code, 409)
+        with self.app.app_context():
+            self.assertIsNotNone(db.session.get(
+                Usuario,
+                veterinarian_id_usuario,
+            ))
+
+
+class DatabaseConfigurationTests(unittest.TestCase):
+    def test_database_defaults_to_sqlite_without_configuration(self):
+        with patch.dict(os.environ, {}, clear=True):
+            url = make_url(get_database_uri())
+
+        self.assertEqual(url.drivername, "sqlite")
+        self.assertTrue(url.database.endswith("app/instance/petisko.sqlite3"))
+
+    def test_local_mysql_variables_use_embedded_sqlite_by_default(self):
+        with patch.dict(
+            os.environ,
+            {
+                "DB_HOST": "localhost",
+                "DB_NAME": "petisko",
+                "DB_USER": "root",
+                "DB_PASSWORD": "local-password",
+            },
+            clear=True,
+        ):
+            url = make_url(get_database_uri())
+
+        self.assertEqual(url.drivername, "sqlite")
+
+    def test_sqlite_tables_are_created_when_the_site_starts(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            database_path = os.path.join(temporary_directory, "fresh.sqlite3")
+            with patch.object(
+                Config,
+                "SQLALCHEMY_DATABASE_URI",
+                f"sqlite:///{database_path}",
+            ):
+                app = create_app()
+
+            with app.app_context():
+                tables = set(inspect(db.engine).get_table_names())
+                db.engine.dispose()
+
+        self.assertTrue({"usuarios", "pets", "veterinarios", "petshops"} <= tables)
+
+    def test_database_url_supports_managed_postgresql_urls(self):
+        with patch.dict(
+            os.environ,
+            {"DATABASE_URL": "postgres://db-user:p%40ss@db.example:5432/petisko"},
+            clear=True,
+        ):
+            url = make_url(get_database_uri())
+
+        self.assertEqual(url.drivername, "postgresql+psycopg")
+        self.assertEqual(url.password, "p@ss")
+        self.assertEqual(url.host, "db.example")
+
+    def test_legacy_mysql_variables_escape_credentials(self):
+        with patch.dict(
+            os.environ,
+            {
+                "DB_HOST": "mysql.example",
+                "DB_NAME": "petisko",
+                "DB_USER": "db-user",
+                "DB_PASSWORD": "p@ss:/word",
+            },
+            clear=True,
+        ):
+            url = make_url(get_database_uri())
+
+        self.assertEqual(url.drivername, "mysql+mysqlconnector")
+        self.assertEqual(url.password, "p@ss:/word")
+        self.assertEqual(url.port, 3306)
+
+if __name__ == "__main__":
+    unittest.main()

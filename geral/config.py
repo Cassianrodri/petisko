@@ -1,0 +1,77 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from sqlalchemy.engine import URL, make_url
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+
+def get_database_uri():
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        url = make_url(database_url)
+        driver_names = {
+            "mysql": "mysql+mysqlconnector",
+            "mysql+mysqldb": "mysql+mysqlconnector",
+            "postgres": "postgresql+psycopg",
+            "postgresql": "postgresql+psycopg",
+            "postgresql+psycopg2": "postgresql+psycopg",
+        }
+        if url.drivername in driver_names:
+            url = url.set(drivername=driver_names[url.drivername])
+        return url.render_as_string(hide_password=False)
+
+    required_variables = ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
+    configured_variables = [
+        name for name in required_variables if os.getenv(name)
+    ]
+    missing_variables = [
+        name for name in required_variables if not os.getenv(name)
+    ]
+
+    if configured_variables and missing_variables:
+        raise RuntimeError(
+            "Configure DATABASE_URL or the following variables: "
+            + ", ".join(missing_variables)
+        )
+
+    if not configured_variables or os.getenv("DB_HOST").lower() in {
+        "localhost",
+        "127.0.0.1",
+        "::1",
+    }:
+        database_path = (
+            Path(__file__).resolve().parent
+            / "app"
+            / "instance"
+            / "petisko.sqlite3"
+        )
+        database_path.parent.mkdir(parents=True, exist_ok=True)
+        return URL.create(
+            drivername="sqlite",
+            database=str(database_path),
+        ).render_as_string(hide_password=False)
+
+    url = URL.create(
+        drivername="mysql+mysqlconnector",
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", "3306")),
+        database=os.getenv("DB_NAME"),
+    )
+    return url.render_as_string(hide_password=False)
+
+
+class Config:
+    SECRET_KEY = os.getenv("SECRET_KEY", "chave-desenvolvimento-petisko")
+    SQLALCHEMY_DATABASE_URI = get_database_uri()
+
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+
+    JWT_SECRET_KEY = os.getenv(
+        "JWT_SECRET_KEY",
+        "chave-jwt-desenvolvimento-petisko"
+    )

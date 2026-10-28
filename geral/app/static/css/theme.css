@@ -1,0 +1,117 @@
+html[data-bs-theme="dark"] {
+    color-scheme: dark;
+}
+
+html[data-bs-theme="dark"] body {
+    background-color: #111827 !important;
+    color: #e5e7eb;
+}
+
+html[data-bs-theme="dark"] .bg-white,
+html[data-bs-theme="dark"] .bg-light,
+html[data-bs-theme="dark"] .content-container,
+html[data-bs-theme="dark"] .profile-container,
+html[data-bs-theme="dark"] .feed-container-box,
+html[data-bs-theme="dark"] .pet-feed-card,
+html[data-bs-theme="dark"] .pet-card,
+html[data-bs-theme="dark"] .cadastro-card,
+html[data-bs-theme="dark"] .login-card,
+html[data-bs-theme="dark"] .chat-container,
+html[data-bs-theme="dark"] .chat-sidebar,
+html[data-bs-theme="dark"] .contact-card,
+html[data-bs-theme="dark"] .patient-box,
+html[data-bs-theme="dark"] .recent-card,
+html[data-bs-theme="dark"] .recent-item,
+html[data-bs-theme="dark"] .message-received,
+html[data-bs-theme="dark"] .notification-dropdown,
+html[data-bs-theme="dark"] .map-page > section,
+html[data-bs-theme="dark"] .widget-title,
+html[data-bs-theme="dark"] .map-container,
+html[data-bs-theme="dark"] .tips-nav-tabs .nav-link,
+html[data-bs-theme="dark"] .offcanvas,
+html[data-bs-theme="dark"] .dropdown-menu,
+html[data-bs-theme="dark"] .modal-content,
+html[data-bs-theme="dark"] .card,
+html[data-bs-theme="dark"] .list-group-item {
+    background-color: #1f2937 !important;
+    color: #e5e7eb !important;
+}
+
+html[data-bs-theme="dark"] .text-dark,
+html[data-bs-theme="dark"] .form-label,
+html[data-bs-theme="dark"] .section-title,
+html[data-bs-theme="dark"] .message-received,
+html[data-bs-theme="dark"] .chat-item,
+html[data-bs-theme="dark"] .recent-item,
+html[data-bs-theme="dark"] .btn-custom {
+    color: #e5e7eb !important;
+}
+
+html[data-bs-theme="dark"] .text-muted,
+html[data-bs-theme="dark"] .text-secondary,
+html[data-bs-theme="dark"] .form-text {
+    color: #aeb9c8 !important;
+}
+
+html[data-bs-theme="dark"] .border,
+html[data-bs-theme="dark"] .border-bottom,
+html[data-bs-theme="dark"] .border-top,
+html[data-bs-theme="dark"] .border-start,
+html[data-bs-theme="dark"] .border-end,
+html[data-bs-theme="dark"] .petshop-item,
+html[data-bs-theme="dark"] .chat-sidebar,
+html[data-bs-theme="dark"] .message-received,
+html[data-bs-theme="dark"] .form-control,
+html[data-bs-theme="dark"] .form-select,
+html[data-bs-theme="dark"] .btn-custom {
+    border-color: #475569 !important;
+}
+
+html[data-bs-theme="dark"] .form-control,
+html[data-bs-theme="dark"] .form-select,
+html[data-bs-theme="dark"] .form-control:focus,
+html[data-bs-theme="dark"] .form-select:focus {
+    background-color: #111827;
+    color: #e5e7eb;
+}
+
+html[data-bs-theme="dark"] .form-control::placeholder {
+    color: #94a3b8;
+}
+
+html[data-bs-theme="dark"] .btn-custom,
+html[data-bs-theme="dark"] .tips-nav-tabs .nav-link {
+    background-color: #1f2937 !important;
+}
+
+html[data-bs-theme="dark"] .messages-list,
+html[data-bs-theme="dark"] .chat-item.active {
+    background-color: #111827 !important;
+    color: #e5e7eb;
+}
+
+html[data-bs-theme="dark"] .message-sent {
+    color: #111827 !important;
+}
+
+html[data-bs-theme="dark"] .patient-box,
+html[data-bs-theme="dark"] .recent-item,
+html[data-bs-theme="dark"] .contact-card,
+html[data-bs-theme="dark"] .map-container,
+html[data-bs-theme="dark"] .widget-title {
+    border-color: #475569 !important;
+}
+
+html[data-bs-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+html[data-bs-theme="dark"] .table {
+    --bs-table-color: #e5e7eb;
+    --bs-table-bg: #1f2937;
+    --bs-table-border-color: #475569;
+    --bs-table-striped-bg: #273449;
+    --bs-table-striped-color: #e5e7eb;
+    --bs-table-hover-bg: #334155;
+    --bs-table-hover-color: #ffffff;
+}
