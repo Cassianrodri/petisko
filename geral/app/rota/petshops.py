@@ -79,7 +79,7 @@ def validar_localizacao(dados):
 
 
 @petshops_bp.route("", methods=["POST"])
-@exigir_tipo("petshop")
+@exigir_tipo("tutor", "petshop")
 def cadastrar_petshop():
 
     usuario_id = get_jwt_identity()
@@ -239,7 +239,7 @@ def listar_petshops_para_mapa():
 
 
 @petshops_bp.route("/me", methods=["GET"])
-@exigir_tipo("petshop")
+@exigir_tipo("tutor", "petshop")
 def buscar_meu_petshop():
     usuario_id = get_jwt_identity()
     petshop = PetShop.query.filter_by(usuario_id=usuario_id).first()
@@ -429,7 +429,7 @@ def editar_petshop(petshop_id):
     "/<int:petshop_id>",
     methods=["DELETE"]
 )
-@exigir_tipo("petshop")
+@exigir_tipo("tutor", "petshop")
 def excluir_petshop(petshop_id):
 
     usuario_id = get_jwt_identity()

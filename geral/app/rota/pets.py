@@ -44,7 +44,7 @@ def converter_data_nascimento(valor):
 
 
 @pets_bp.route("/<int:pet_id>/foto", methods=["POST"])
-@exigir_tipo("tutor")
+@exigir_tipo("tutor", "petshop")
 def atualizar_foto_pet(pet_id):
     usuario_id = get_jwt_identity()
     pet = Pet.query.filter_by(
@@ -123,7 +123,7 @@ def obter_foto_pet(pet_id):
 
 
 @pets_bp.route("", methods=["POST"])
-@exigir_tipo("tutor")
+@exigir_tipo("tutor", "petshop")
 def cadastrar_pet():
 
     usuario_id = get_jwt_identity()
@@ -250,7 +250,7 @@ def buscar_pet(pet_id):
 
 
 @pets_bp.route("/<int:pet_id>", methods=["PUT"])
-@exigir_tipo("tutor")
+@exigir_tipo("tutor", "petshop")
 def editar_pet(pet_id):
 
     usuario_id = get_jwt_identity()
@@ -327,7 +327,7 @@ def editar_pet(pet_id):
 
 
 @pets_bp.route("/<int:pet_id>", methods=["DELETE"])
-@exigir_tipo("tutor")
+@exigir_tipo("tutor", "petshop")
 def excluir_pet(pet_id):
 
     usuario_id = get_jwt_identity()

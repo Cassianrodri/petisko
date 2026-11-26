@@ -63,14 +63,18 @@ class WebIntegrationTests(unittest.TestCase):
             "Authorization": f"Bearer {login.get_json()['access_token']}"
         }
 
-    def test_run_script_disables_reloader_for_debugger_compatibility(self):
-        with patch("flask.app.Flask.run") as flask_run:
+    def test_run_script_listens_on_network_interface_and_configured_port(self):
+        with (
+            patch.dict(os.environ, {"PORT": "8080", "FLASK_DEBUG": "0"}),
+            patch("flask.app.Flask.run") as flask_run,
+        ):
             runpy.run_path("run.py", run_name="__main__")
 
-        flask_run.assert_called_once()
-        self.assertEqual(
-            flask_run.call_args.kwargs,
-            {"debug": True, "use_reloader": False},
+        flask_run.assert_called_once_with(
+            host="0.0.0.0",
+            port=8080,
+            debug=False,
+            use_reloader=False,
         )
 
     def test_all_html_templates_are_served(self):
@@ -178,6 +182,46 @@ class WebIntegrationTests(unittest.TestCase):
         pets = self.client.get("/api/pets", headers=headers)
         self.assertEqual(pets.status_code, 200)
         self.assertEqual([pet["nome"] for pet in pets.get_json()], ["Luna"])
+
+    def test_tutors_and_petshop_accounts_can_register_pets_and_stores(self):
+        for account_type in ("tutor", "petshop"):
+            with self.subTest(account_type=account_type):
+                headers = self.criar_conta(
+                    f"{account_type}@example.com",
+                    tipo=account_type,
+                )
+                pet = self.client.post(
+                    "/api/pets",
+                    headers=headers,
+                    json={"nome": "Luna", "especie": "Gato"},
+                )
+                self.assertEqual(pet.status_code, 201)
+
+                petshop = self.client.post(
+                    "/api/petshops",
+                    headers=headers,
+                    json={
+                        "nome_fantasia": f"Loja {account_type}",
+                        "endereco": "Rua Um, 10",
+                        "cidade": "Ponta Grossa",
+                        "estado": "PR",
+                    },
+                )
+                self.assertEqual(petshop.status_code, 201)
+                self.assertEqual(
+                    self.client.get(
+                        "/api/petshops/me",
+                        headers=headers,
+                    ).status_code,
+                    200,
+                )
+                self.assertEqual(
+                    self.client.get(
+                        "/api/pets",
+                        headers=headers,
+                    ).get_json()[0]["nome"],
+                    "Luna",
+                )
 
     def test_pet_details_are_isolated_between_accounts(self):
         first_registration = self.client.post(
@@ -488,7 +532,7 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(invalid_upload.status_code, 400)
 
 
-    def test_only_tutors_can_change_pet_information(self):
+    def test_veterinarians_cannot_change_pet_information(self):
         registration = self.client.post(
             "/api/auth/cadastro",
             json={
@@ -749,7 +793,7 @@ class WebIntegrationTests(unittest.TestCase):
             f"/api/petshops/{petshop_id}",
             headers=tutor_headers,
         )
-        self.assertEqual(non_petshop.status_code, 403)
+        self.assertEqual(non_petshop.status_code, 404)
         self.assertEqual(
             self.client.get(
                 "/api/petshops/me",

@@ -262,29 +262,29 @@
         async function carregarPagina() {
             try {
                 const usuario = await PETiskoAPI.request("/api/auth/perfil");
-                if (usuario.tipo !== "tutor") {
+                if (usuario.tipo === "veterinario") {
                     document.getElementById("adicionarPet").hidden = true;
                     linkCadastrarVeterinario.hidden = true;
                     linkCadastrarPetshop.hidden = true;
-                }
-
-                if (usuario.tipo === "petshop") {
-                    listaPets.textContent = "";
-                    try {
-                        await carregarMeuPetshop();
-                    } catch (error) {
-                        if (error.status !== 404) {
-                            throw error;
-                        }
-                        PETiskoAPI.showMessage(petsFeedback, "Você ainda não cadastrou um pet shop.", "info");
-                    }
-                    return;
-                }
-
-                if (usuario.tipo === "veterinario") {
                     listaPets.textContent = "Sua conta de veterinário pode ser gerenciada na página de perfil.";
                     return;
                 }
+
+                if (usuario.tipo === "petshop") {
+                    linkCadastrarVeterinario.hidden = true;
+                }
+
+                try {
+                    await carregarMeuPetshop();
+                    linkCadastrarPetshop.hidden = true;
+                } catch (error) {
+                    if (error.status !== 404) {
+                        throw error;
+                    }
+                    linkCadastrarPetshop.hidden = false;
+                    PETiskoAPI.showMessage(petsFeedback, "Você ainda não cadastrou um pet shop.", "info");
+                }
+
                 await carregarPets();
             } catch (error) {
                 PETiskoAPI.showMessage(petsFeedback, error.message);

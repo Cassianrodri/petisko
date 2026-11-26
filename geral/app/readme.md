@@ -9,7 +9,24 @@ pip install -r requirements.txt
 python run.py
 ```
 
-O site estará disponível em `http://127.0.0.1:5000`.
+No computador que está executando o servidor, acesse `http://127.0.0.1:5000`.
+Para abrir o site em outro computador conectado à mesma rede Wi-Fi/rede local:
+
+1. Descubra o endereço IP local do computador que executa o servidor
+   (por exemplo, com `ipconfig` no Windows ou `ip addr` no Linux).
+2. No outro computador, acesse `http://IP-DO-SERVIDOR:5000`, substituindo pelo
+   endereço encontrado.
+3. Se a conexão for bloqueada, permita conexões de entrada na porta TCP 5000
+   no firewall do computador que executa o servidor.
+
+O servidor precisa continuar em execução. Essa configuração permite acesso
+somente pela rede local; para disponibilizar o site pela internet, publique-o
+em um serviço de hospedagem. O processo também usa a porta definida pela
+variável de ambiente `PORT` (5000 por padrão). A depuração fica desativada por
+padrão; não habilite `FLASK_DEBUG` em um servidor acessível por outras pessoas.
+
+Contas dos tipos tutor e pet shop podem usar o mesmo login para cadastrar pets
+e um estabelecimento. A conta de veterinário continua com permissões próprias.
 
 Para produção, configure `DATABASE_URL` nas variáveis de ambiente do provedor
 do site e aplique as migrações antes de iniciar o serviço:
