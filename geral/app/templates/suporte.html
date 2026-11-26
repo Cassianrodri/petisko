@@ -98,7 +98,7 @@
                 <a href="login.html" class="list-group-item list-group-item-action">meus pets</a>
                 <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
                 <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
-                <a href="#" class="list-group-item list-group-item-action">configurações</a>
+                <a href="configuracoes.html" class="list-group-item list-group-item-action">configurações</a>
                 <a href="suporte.html" class="list-group-item list-group-item-action fw-bold active">suporte</a>
                 <a href="#" class="list-group-item list-group-item-action">mais</a>
             </div>
@@ -172,39 +172,42 @@
                 </div>
             </div>
 
-            <!-- Formulário de Mensagem -->
-            <form onsubmit="event.preventDefault(); alert('Mensagem enviada com sucesso! Em breve entraremos em contato.');" class="border-top pt-4">
+            <!-- Formulário de Mensagem (FormSubmit sem banco de dados) -->
+            <form id="formSuporte" class="border-top pt-4">
                 <h5 class="fw-bold mb-3 text-secondary" style="font-size: 1.1rem;">Envie uma Mensagem</h5>
                 
+                <!-- Alerta de Feedback -->
+                <div id="alertaSuporte" class="alert d-none" role="alert"></div>
+
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label for="nomeSuporte" class="form-label">Seu Nome *</label>
-                        <input type="text" class="form-control" id="nomeSuporte" placeholder="Digite seu nome" required>
+                        <input type="text" class="form-control" id="nomeSuporte" name="name" placeholder="Digite seu nome" required>
                     </div>
                     <div class="col-md-6">
                         <label for="emailSuporte" class="form-label">Seu E-mail *</label>
-                        <input type="email" class="form-control" id="emailSuporte" placeholder="seuemail@exemplo.com" required>
+                        <input type="email" class="form-control" id="emailSuporte" name="email" placeholder="seuemail@exemplo.com" required>
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label for="assuntoSuporte" class="form-label">Assunto *</label>
-                    <select class="form-select" id="assuntoSuporte" required>
+                    <select class="form-select" id="assuntoSuporte" name="_subject" required>
                         <option value="" selected disabled>Selecione...</option>
-                        <option value="Dúvida">Dúvida geral</option>
-                        <option value="Problema Técnico">Relatar problema no site</option>
-                        <option value="Sugestão">Sugestão de melhoria</option>
-                        <option value="Outro">Outro</option>
+                        <option value="Suporte PETisko - Dúvida Geral">Dúvida geral</option>
+                        <option value="Suporte PETisko - Problema Técnico">Relatar problema no site</option>
+                        <option value="Suporte PETisko - Sugestão">Sugestão de melhoria</option>
+                        <option value="Suporte PETisko - Outro">Outro</option>
                     </select>
                 </div>
 
                 <div class="mb-3">
                     <label for="mensagemSuporte" class="form-label">Mensagem *</label>
-                    <textarea class="form-control" id="mensagemSuporte" rows="4" placeholder="Descreva sua dúvida ou problema..." required></textarea>
+                    <textarea class="form-control" id="mensagemSuporte" name="message" rows="4" placeholder="Descreva sua dúvida ou problema..." required></textarea>
                 </div>
 
                 <div class="text-center mt-4">
-                    <button type="submit" class="btn btn-custom">Enviar Mensagem</button>
+                    <button type="submit" id="btnEnviarSuporte" class="btn btn-custom">Enviar Mensagem</button>
                 </div>
             </form>
 
@@ -216,5 +219,53 @@
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Script de Envio via FormSubmit -->
+    <script>
+        document.getElementById('formSuporte').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('btnEnviarSuporte');
+            const alerta = document.getElementById('alertaSuporte');
+            const form = e.target;
+
+            btn.disabled = true;
+            btn.textContent = 'Enviando...';
+            alerta.className = 'alert d-none';
+
+            const dados = {
+                name: document.getElementById('nomeSuporte').value,
+                email: document.getElementById('emailSuporte').value,
+                _subject: document.getElementById('assuntoSuporte').value,
+                message: document.getElementById('mensagemSuporte').value,
+                _template: 'table'
+            };
+
+            try {
+                const resposta = await fetch('https://formsubmit.co/ajax/suportepetisko@gmail.com', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(dados)
+                });
+
+                if (resposta.ok) {
+                    alerta.className = 'alert alert-success';
+                    alerta.textContent = 'Mensagem enviada com sucesso! Em breve responderemos no seu e-mail.';
+                    form.reset();
+                } else {
+                    throw new Error('Falha no envio');
+                }
+            } catch (erro) {
+                alerta.className = 'alert alert-danger';
+                alerta.textContent = 'Não foi possível enviar agora. Verifique sua conexão ou envie direto para suportepetisko@gmail.com.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Enviar Mensagem';
+            }
+        });
+    </script>
 </body>
 </html>
