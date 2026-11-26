@@ -220,31 +220,76 @@
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Envio Instantâneo via Cliente de E-mail (mailto) -->
+    <!-- Envio via FormSubmit com Timeout e Fallback Amigável -->
     <script>
-        document.getElementById('formSuporte').addEventListener('submit', function(e) {
+        document.getElementById('formSuporte').addEventListener('submit', async function(e) {
             e.preventDefault();
 
+            const btn = document.getElementById('btnEnviarSuporte');
             const alerta = document.getElementById('alertaSuporte');
+            const form = e.target;
+
             const nome = document.getElementById('nomeSuporte').value.trim();
             const email = document.getElementById('emailSuporte').value.trim();
             const assunto = document.getElementById('assuntoSuporte').value;
             const mensagem = document.getElementById('mensagemSuporte').value.trim();
 
-            const corpoMailto = encodeURIComponent(
-                `Olá, equipe PETisko!\n\nNome: ${nome}\nE-mail para retorno: ${email}\n\nMensagem:\n${mensagem}`
-            );
-            const mailtoUrl = `mailto:suportepetisko@gmail.com?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
+            btn.disabled = true;
+            btn.textContent = 'Enviando...';
+            alerta.className = 'alert d-none';
 
-            alerta.className = 'alert alert-success';
-            alerta.innerHTML = `
-                Tudo pronto, <strong>${nome}</strong>! Abrimos seu aplicativo de e-mail com a mensagem preenchida para <strong>suportepetisko@gmail.com</strong>. 🐾
-                <div class="mt-2">
-                    <a href="${mailtoUrl}" class="btn btn-sm btn-dark">Abrir e-mail novamente</a>
-                </div>
-            `;
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-            window.location.href = mailtoUrl;
+            const dados = {
+                name: nome,
+                email: email,
+                _subject: assunto,
+                message: mensagem,
+                _template: 'table',
+                _captcha: 'false'
+            };
+
+            try {
+                const resposta = await fetch('https://formsubmit.co/ajax/suportepetisko@gmail.com', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(dados),
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeoutId);
+
+                if (resposta.ok) {
+                    alerta.className = 'alert alert-success';
+                    alerta.textContent = 'Mensagem enviada com sucesso! Em breve nossa equipe responderá pelo seu e-mail. 🐾';
+                    form.reset();
+                } else {
+                    throw new Error('Falha no envio');
+                }
+            } catch (erro) {
+                clearTimeout(timeoutId);
+
+                const corpoMailto = encodeURIComponent(
+                    `Nome: ${nome}\nE-mail: ${email}\n\nMensagem:\n${mensagem}`
+                );
+                const mailtoUrl = `mailto:suportepetisko@gmail.com?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
+
+                alerta.className = 'alert alert-warning';
+                alerta.innerHTML = `
+                    Ops! Não conseguimos enviar sua mensagem diretamente por aqui no momento. 🐾<br>
+                    Você pode concluir o envio pelo seu e-mail ou escrever para <strong>suportepetisko@gmail.com</strong>:
+                    <div class="mt-2">
+                        <a href="${mailtoUrl}" class="btn btn-sm btn-dark">Enviar pelo meu e-mail</a>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Enviar Mensagem';
+            }
         });
     </script>
 </body>
