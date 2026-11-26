@@ -172,7 +172,7 @@
                 </div>
             </div>
 
-            <!-- Formulário de Mensagem (FormSubmit com fallback mailto) -->
+            <!-- Formulário de Mensagem -->
             <form id="formSuporte" class="border-top pt-4">
                 <h5 class="fw-bold mb-3 text-secondary" style="font-size: 1.1rem;">Envie uma Mensagem</h5>
                 
@@ -220,77 +220,31 @@
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Script de Envio via FormSubmit com Timeout e Fallback Mailto -->
+    <!-- Envio Instantâneo via Cliente de E-mail (mailto) -->
     <script>
-        document.getElementById('formSuporte').addEventListener('submit', async function(e) {
+        document.getElementById('formSuporte').addEventListener('submit', function(e) {
             e.preventDefault();
 
-            const btn = document.getElementById('btnEnviarSuporte');
             const alerta = document.getElementById('alertaSuporte');
-            const form = e.target;
-
             const nome = document.getElementById('nomeSuporte').value.trim();
             const email = document.getElementById('emailSuporte').value.trim();
             const assunto = document.getElementById('assuntoSuporte').value;
             const mensagem = document.getElementById('mensagemSuporte').value.trim();
 
-            btn.disabled = true;
-            btn.textContent = 'Enviando...';
-            alerta.className = 'alert d-none';
+            const corpoMailto = encodeURIComponent(
+                `Olá, equipe PETisko!\n\nNome: ${nome}\nE-mail para retorno: ${email}\n\nMensagem:\n${mensagem}`
+            );
+            const mailtoUrl = `mailto:suportepetisko@gmail.com?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
 
-            // Timeout de 8 segundos para não ficar travado em "Enviando..."
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            alerta.className = 'alert alert-success';
+            alerta.innerHTML = `
+                Tudo pronto, <strong>${nome}</strong>! Abrimos seu aplicativo de e-mail com a mensagem preenchida para <strong>suportepetisko@gmail.com</strong>. 🐾
+                <div class="mt-2">
+                    <a href="${mailtoUrl}" class="btn btn-sm btn-dark">Abrir e-mail novamente</a>
+                </div>
+            `;
 
-            const dados = {
-                name: nome,
-                email: email,
-                _subject: assunto,
-                message: mensagem,
-                _template: 'table',
-                _captcha: 'false'
-            };
-
-            try {
-                const resposta = await fetch('https://formsubmit.co/ajax/suportepetisko@gmail.com', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(dados),
-                    signal: controller.signal
-                });
-
-                clearTimeout(timeoutId);
-
-                if (resposta.ok) {
-                    alerta.className = 'alert alert-success';
-                    alerta.textContent = 'Mensagem enviada com sucesso! Em breve responderemos no seu e-mail.';
-                    form.reset();
-                } else {
-                    throw new Error('Resposta não OK do servidor');
-                }
-            } catch (erro) {
-                clearTimeout(timeoutId);
-
-                // Monta link mailto como alternativa caso o envio direto seja bloqueado
-                const corpoMailto = encodeURIComponent(
-                    `Nome: ${nome}\nE-mail: ${email}\n\nMensagem:\n${mensagem}`
-                );
-                const mailtoUrl = `mailto:suportepetisko@gmail.com?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
-
-                alerta.className = 'alert alert-warning';
-                alerta.innerHTML = `
-                    Não foi possível concluir o envio automático agora (pode ser bloqueio de rede/navegador ou ativação pendente do FormSubmit).
-                    <div class="mt-2">
-                        <a href="${mailtoUrl}" class="btn btn-sm btn-dark">Abrir no meu app de e-mail</a>
-                    </div>
-                `;
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Enviar Mensagem';
-            }
+            window.location.href = mailtoUrl;
         });
     </script>
 </body>
