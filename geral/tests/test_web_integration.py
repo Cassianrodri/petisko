@@ -118,6 +118,9 @@ class WebIntegrationTests(unittest.TestCase):
         )
         settings_page = self.client.get("/configuracoes.html")
         self.assertIn(b'id="modoTelaEscura"', settings_page.data)
+        support_page = self.client.get("/suporte.html")
+        self.assertIn(b'fetch(\'/api/suporte\'', support_page.data)
+        self.assertNotIn(b"formsubmit.co", support_page.data)
 
         for template in self.app.jinja_env.list_templates():
             if template.endswith(".html"):
@@ -129,6 +132,92 @@ class WebIntegrationTests(unittest.TestCase):
                     self.assertIn(b"/static/js/theme.js", response.data)
 
         self.assertEqual(self.client.get("/pagina-inexistente.html").status_code, 404)
+
+    def test_support_message_requires_smtp_configuration(self):
+        smtp_config = {
+            "SMTP_HOST": None,
+            "SMTP_USERNAME": None,
+            "SMTP_PASSWORD": None,
+            "SMTP_FROM_EMAIL": None,
+            "SUPPORT_EMAIL": "suportepetisko@gmail.com",
+        }
+        with patch.dict(self.app.config, smtp_config):
+            response = self.client.post(
+                "/api/suporte",
+                json={
+                    "name": "Pessoa Teste",
+                    "email": "pessoa@example.com",
+                    "_subject": "Dúvida",
+                    "message": "Preciso de ajuda.",
+                },
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("não está configurado", response.get_json()["erro"])
+
+    def test_support_message_is_sent_through_configured_smtp(self):
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "SUPPORT_EMAIL": "suportepetisko@gmail.com",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.rota.suporte.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp = smtp_factory.return_value.__enter__.return_value
+            smtp.send_message.return_value = {}
+            response = self.client.post(
+                "/api/suporte",
+                json={
+                    "name": "Pessoa Teste",
+                    "email": "pessoa@example.com",
+                    "_subject": "Dúvida",
+                    "message": "Preciso de ajuda.",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        smtp_factory.assert_called_once_with(
+            "smtp.example.com",
+            587,
+            timeout=10,
+        )
+        email_enviado = smtp.send_message.call_args.args[0]
+        self.assertEqual(email_enviado["To"], "suportepetisko@gmail.com")
+        self.assertEqual(email_enviado["Reply-To"], "pessoa@example.com")
+        self.assertIn("Preciso de ajuda.", email_enviado.get_content())
+
+    def test_support_message_reports_smtp_failure_without_claiming_success(self):
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "SUPPORT_EMAIL": "suportepetisko@gmail.com",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.rota.suporte.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp = smtp_factory.return_value.__enter__.return_value
+            smtp.send_message.side_effect = OSError("SMTP offline")
+            response = self.client.post(
+                "/api/suporte",
+                json={
+                    "name": "Pessoa Teste",
+                    "email": "pessoa@example.com",
+                    "_subject": "Dúvida",
+                    "message": "Preciso de ajuda.",
+                },
+            )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("Não foi possível enviar", response.get_json()["erro"])
 
 
     def test_registration_login_and_pet_api_flow(self):

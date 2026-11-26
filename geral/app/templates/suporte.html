@@ -206,6 +206,11 @@
                     <textarea class="form-control" id="mensagemSuporte" name="message" rows="4" placeholder="Descreva sua dúvida ou problema..." required></textarea>
                 </div>
 
+                <div class="visually-hidden" aria-hidden="true">
+                    <label for="siteSuporte">Não preencha este campo</label>
+                    <input type="text" id="siteSuporte" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
                 <div class="text-center mt-4">
                     <button type="submit" id="btnEnviarSuporte" class="btn btn-custom">Enviar Mensagem</button>
                 </div>
@@ -220,7 +225,6 @@
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Envio via FormSubmit com Timeout e Fallback Amigável -->
     <script>
         document.getElementById('formSuporte').addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -233,59 +237,50 @@
             const email = document.getElementById('emailSuporte').value.trim();
             const assunto = document.getElementById('assuntoSuporte').value;
             const mensagem = document.getElementById('mensagemSuporte').value.trim();
+            const website = document.getElementById('siteSuporte').value;
 
             btn.disabled = true;
             btn.textContent = 'Enviando...';
             alerta.className = 'alert d-none';
 
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-            const dados = {
-                name: nome,
-                email: email,
-                _subject: assunto,
-                message: mensagem,
-                _template: 'table',
-                _captcha: 'false'
-            };
-
             try {
-                const resposta = await fetch('https://formsubmit.co/ajax/suportepetisko@gmail.com', {
+                const resposta = await fetch('/api/suporte', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify(dados),
-                    signal: controller.signal
+                    body: JSON.stringify({
+                        name: nome,
+                        email,
+                        _subject: assunto,
+                        message: mensagem,
+                        website
+                    })
                 });
-
-                clearTimeout(timeoutId);
-
-                if (resposta.ok) {
-                    alerta.className = 'alert alert-success';
-                    alerta.textContent = 'Mensagem enviada com sucesso! Em breve nossa equipe responderá pelo seu e-mail. 🐾';
-                    form.reset();
-                } else {
-                    throw new Error('Falha no envio');
+                const resultado = await resposta.json().catch(() => ({}));
+                if (!resposta.ok) {
+                    throw new Error(
+                        resultado.erro || 'Não foi possível enviar sua mensagem.'
+                    );
                 }
-            } catch (erro) {
-                clearTimeout(timeoutId);
 
+                alerta.className = 'alert alert-success';
+                alerta.textContent = resultado.mensagem;
+                form.reset();
+            } catch (erro) {
                 const corpoMailto = encodeURIComponent(
                     `Nome: ${nome}\nE-mail: ${email}\n\nMensagem:\n${mensagem}`
                 );
                 const mailtoUrl = `mailto:suportepetisko@gmail.com?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
 
                 alerta.className = 'alert alert-warning';
-                alerta.innerHTML = `
-                    Ops! Não conseguimos enviar sua mensagem diretamente por aqui no momento. 🐾<br>
-                    Você pode concluir o envio pelo seu e-mail ou escrever para <strong>suportepetisko@gmail.com</strong>:
-                    <div class="mt-2">
-                        <a href="${mailtoUrl}" class="btn btn-sm btn-dark">Enviar pelo meu e-mail</a>
-                    </div>
-                `;
+                alerta.textContent = `${erro.message} Você também pode usar o e-mail de suporte: `;
+                const linkEmail = document.createElement('a');
+                linkEmail.href = mailtoUrl;
+                linkEmail.className = 'btn btn-sm btn-dark ms-2';
+                linkEmail.textContent = 'Enviar pelo meu e-mail';
+                alerta.append(linkEmail);
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Enviar Mensagem';

@@ -25,6 +25,7 @@ from app.rota.animais_perdidos import animais_perdidos_bp
 from app.rota.acessos_pets import acessos_pets_bp
 from app.rota.consultas import consultas_bp
 from app.rota.vacinas import vacinas_bp
+from app.rota.suporte import suporte_bp
 
 def create_app():
     app = Flask(__name__)
@@ -53,6 +54,7 @@ def create_app():
     app.register_blueprint(acessos_pets_bp)
     app.register_blueprint(consultas_bp)
     app.register_blueprint(vacinas_bp)
+    app.register_blueprint(suporte_bp)
 
     @app.errorhandler(413)
     def arquivo_muito_grande(_erro):
