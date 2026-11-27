@@ -82,6 +82,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(home_page.status_code, 200)
         self.assertIn(b"mapaPetshopsHome", home_page.data)
         self.assertIn(b"/api/petshops/mapa", home_page.data)
+        self.assertIn(b"buscarCepPetshopsHome", home_page.data)
+        self.assertIn(b"PETiskoLocation.buscarPorCep", home_page.data)
         self.assertIn(b'id="animaisPerdidosHome"', home_page.data)
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', home_page.data)
         self.assertIn(b"EXEMPLO", home_page.data)
@@ -89,6 +91,10 @@ class WebIntegrationTests(unittest.TestCase):
         with self.client.get("/static/js/api.js") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PETiskoAPI", response.data)
+        with self.client.get("/static/js/location.js") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"PETiskoLocation", response.data)
+            self.assertIn(b"viacep.com.br", response.data)
         with self.client.get("/static/css/theme.css") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'data-bs-theme="dark"', response.data)
@@ -99,6 +105,11 @@ class WebIntegrationTests(unittest.TestCase):
         with self.client.get("/cadastropetshop.html") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"buscarCep", response.data)
+
+        with self.client.get("/mapa.html") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"buscarCepPetshops", response.data)
+            self.assertIn(b"PETiskoLocation.buscarPorCep", response.data)
 
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
@@ -350,6 +361,11 @@ class WebIntegrationTests(unittest.TestCase):
             db.session.add(petshop)
             db.session.commit()
             petshop_id = petshop.id
+
+        unlocated = self.client.get("/api/petshops/mapa").get_json()
+        self.assertEqual(len(unlocated), 1)
+        self.assertIsNone(unlocated[0]["latitude"])
+        self.assertIsNone(unlocated[0]["longitude"])
 
         response = self.client.put(
             f"/api/petshops/{petshop_id}",

@@ -30,10 +30,18 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <h1 class="h3 fw-bold mb-1">Pet shops perto de mim</h1>
-                    <p class="text-muted mb-0">Os estabelecimentos aparecem no mapa pela localização informada no cadastro. Ative sua localização para ordenar por distância.</p>
+                    <p class="text-muted mb-0">Busque pelo CEP ou use a localização do dispositivo para encontrar os estabelecimentos mais próximos.</p>
                 </div>
-                <button id="localizarUsuario" class="btn btn-dark"><i class="bi bi-geo-alt me-1"></i>Usar minha localização</button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button id="localizarUsuario" class="btn btn-outline-dark"><i class="bi bi-geo-alt me-1"></i>Usar minha localização</button>
+                    <form id="buscarCepPetshops" class="d-flex gap-2">
+                        <label class="visually-hidden" for="cepPetshops">CEP</label>
+                        <input id="cepPetshops" class="form-control" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="Digite seu CEP">
+                        <button class="btn btn-dark" type="submit">Buscar por CEP</button>
+                    </form>
+                </div>
             </div>
+            <p id="cepFeedback" class="small text-muted" role="status" aria-live="polite"></p>
             <div id="mapaFeedback" class="alert" role="status" aria-live="polite" hidden></div>
             <div id="petshopsMap" aria-label="Mapa de pet shops próximos"></div>
             <h2 class="h5 fw-bold mt-4">Estabelecimentos próximos</h2>
@@ -42,6 +50,7 @@
         </section>
     </main>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/location.js') }}"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         const mapaFeedback = document.getElementById("mapaFeedback");
@@ -95,6 +104,11 @@
                 && Number.isFinite(petshop.latitude)
                 && Number.isFinite(petshop.longitude)
             );
+            const semLocalizacao = petshops.filter((petshop) =>
+                petshop.ativo
+                && (!Number.isFinite(petshop.latitude)
+                    || !Number.isFinite(petshop.longitude))
+            );
             const ordenados = localizacoes.map((petshop) => ({
                 ...petshop,
                 distancia: posicaoUsuario
@@ -107,10 +121,19 @@
             });
 
             listaPetshops.replaceChildren();
-            if (ordenados.length === 0) {
+            if (ordenados.length === 0 && semLocalizacao.length === 0) {
                 listaPetshops.textContent =
-                    "Ainda não há pet shops ativos com localização cadastrada.";
+                    "Ainda não há pet shops ativos cadastrados.";
                 return;
+            }
+            if (semLocalizacao.length > 0) {
+                PETiskoAPI.showMessage(
+                    mapaFeedback,
+                    `${semLocalizacao.length} pet shop(s) ativo(s) sem localização. O responsável precisa atualizar a posição em "Meus Pets", usando o dispositivo no endereço do estabelecimento.`,
+                    "info"
+                );
+            } else {
+                mapaFeedback.hidden = true;
             }
             ordenados.forEach((petshop) => {
                 let marker;
@@ -184,9 +207,30 @@
                 listaPetshops.append(item);
             });
 
+            semLocalizacao.forEach((petshop) => {
+                const item = document.createElement("article");
+                item.className = "petshop-item";
+                const titulo = document.createElement("h3");
+                titulo.className = "h6 fw-bold mb-1";
+                titulo.textContent = petshop.nome_fantasia;
+                const detalhes = document.createElement("p");
+                detalhes.className = "text-muted mb-2";
+                detalhes.textContent = [
+                    [petshop.endereco, petshop.numero].filter(Boolean).join(", "),
+                    petshop.bairro,
+                    `${petshop.cidade}/${petshop.estado}`,
+                    petshop.cep ? `CEP ${petshop.cep}` : null
+                ].filter(Boolean).join(" · ");
+                const aviso = document.createElement("span");
+                aviso.className = "small text-muted";
+                aviso.textContent = "Localização pendente; ainda não aparece como marcador no mapa.";
+                item.append(titulo, detalhes, aviso);
+                listaPetshops.append(item);
+            });
+
             if (mapa && mapaPronto) {
                 const bounds = new maplibregl.LngLatBounds();
-                ordenados.forEach((petshop) => {
+                ordenados.slice(0, posicaoUsuario ? 5 : ordenados.length).forEach((petshop) => {
                     bounds.extend([petshop.longitude, petshop.latitude]);
                 });
                 if (posicaoUsuario) {
@@ -227,6 +271,25 @@
                 ),
                 { enableHighAccuracy: true, timeout: 10000 }
             );
+        });
+
+        document.getElementById("buscarCepPetshops").addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const feedback = document.getElementById("cepFeedback");
+            const botao = evento.currentTarget.querySelector("button[type='submit']");
+            botao.disabled = true;
+            feedback.textContent = "Buscando pet shops próximos ao CEP...";
+            try {
+                posicaoUsuario = await PETiskoLocation.buscarPorCep(
+                    document.getElementById("cepPetshops").value
+                );
+                renderizarPetshops();
+                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${posicaoUsuario.cep}.`;
+            } catch (error) {
+                feedback.textContent = error.message || "Não foi possível localizar esse CEP.";
+            } finally {
+                botao.disabled = false;
+            }
         });
 
         async function carregarPetshops() {

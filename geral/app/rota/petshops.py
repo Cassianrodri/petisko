@@ -217,9 +217,6 @@ def listar_petshops():
 def listar_petshops_para_mapa():
     petshops = PetShop.query.filter_by(
         ativo=True
-    ).filter(
-        PetShop.latitude.isnot(None),
-        PetShop.longitude.isnot(None),
     ).order_by(
         PetShop.nome_fantasia.asc()
     ).all()
@@ -235,8 +232,10 @@ def listar_petshops_para_mapa():
             "cidade": petshop.cidade,
             "estado": petshop.estado,
             "cep": petshop.cep,
-            "latitude": float(petshop.latitude),
-            "longitude": float(petshop.longitude),
+            "latitude": float(petshop.latitude)
+            if petshop.latitude is not None else None,
+            "longitude": float(petshop.longitude)
+            if petshop.longitude is not None else None,
             "ativo": True,
         }
         for petshop in petshops

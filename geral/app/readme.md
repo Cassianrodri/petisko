@@ -82,9 +82,11 @@ Quem já tem um cadastro sem localização pode atualizá-la em "Meus Pets", usa
 o dispositivo no endereço do estabelecimento. O mapa usa tiles vetoriais do
 OpenFreeMap com MapLibre e exibe a atribuição requerida a OpenFreeMap,
 OpenMapTiles e OpenStreetMap.
-Também é possível usar a localização do dispositivo. O mapa mostra os
-estabelecimentos ativos localizados e pode ordenar por proximidade usando a
-localização autorizada pelo visitante.
+Na página inicial e no mapa, também é possível buscar por CEP; isso permite
+ordenar os estabelecimentos ativos pela proximidade mesmo em computadores sem
+GPS. O CEP é consultado no ViaCEP e convertido em localização pelo
+OpenStreetMap/Nominatim. Também é possível usar a localização do dispositivo,
+mediante autorização do visitante.
 
 Em "Configurações", é possível ativar o modo escuro. A preferência fica salva
 no navegador e é aplicada em todas as páginas do PETisko nesse dispositivo.
