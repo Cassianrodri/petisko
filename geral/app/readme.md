@@ -75,9 +75,13 @@ desaparecimento, selecione um pet cadastrado para reutilizar seus dados e sua
 foto. A foto só fica pública enquanto o alerta estiver com status "perdido".
 
 No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
-tenta localizar o estabelecimento no mapa com o Nominatim/OpenStreetMap. O
-mapa usa tiles vetoriais do OpenFreeMap com MapLibre e exibe a atribuição
-requerida a OpenFreeMap, OpenMapTiles e OpenStreetMap.
+tenta localizar o estabelecimento no mapa com o Nominatim/OpenStreetMap. A
+localização é obrigatória para concluir o cadastro; se a busca pelo CEP não
+encontrar o ponto, use a localização do dispositivo ou informe as coordenadas.
+Quem já tem um cadastro sem localização pode atualizá-la em "Meus Pets", usando
+o dispositivo no endereço do estabelecimento. O mapa usa tiles vetoriais do
+OpenFreeMap com MapLibre e exibe a atribuição requerida a OpenFreeMap,
+OpenMapTiles e OpenStreetMap.
 Também é possível usar a localização do dispositivo. O mapa mostra os
 estabelecimentos ativos localizados e pode ordenar por proximidade usando a
 localização autorizada pelo visitante.

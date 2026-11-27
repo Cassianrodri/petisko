@@ -294,6 +294,8 @@ class WebIntegrationTests(unittest.TestCase):
                         "endereco": "Rua Um, 10",
                         "cidade": "Ponta Grossa",
                         "estado": "PR",
+                        "latitude": -25.095,
+                        "longitude": -50.161,
                     },
                 )
                 self.assertEqual(petshop.status_code, 201)
@@ -311,6 +313,53 @@ class WebIntegrationTests(unittest.TestCase):
                     ).get_json()[0]["nome"],
                     "Luna",
                 )
+
+    def test_petshop_registration_requires_map_location(self):
+        headers = self.criar_conta("petshop-sem-localizacao@example.com")
+        response = self.client.post(
+            "/api/petshops",
+            headers=headers,
+            json={
+                "nome_fantasia": "Pet Shop sem localização",
+                "endereco": "Rua Um, 10",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("localização", response.get_json()["erro"])
+        self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
+
+    def test_existing_petshop_can_add_location_and_appear_on_map(self):
+        headers = self.criar_conta(
+            "petshop-localizacao-antiga@example.com",
+            tipo="petshop",
+        )
+        with self.app.app_context():
+            usuario = Usuario.query.filter_by(
+                email="petshop-localizacao-antiga@example.com"
+            ).first()
+            petshop = PetShop(
+                usuario_id=usuario.id,
+                nome_fantasia="Pet Shop antigo",
+                endereco="Rua Um, 10",
+                cidade="Ponta Grossa",
+                estado="PR",
+            )
+            db.session.add(petshop)
+            db.session.commit()
+            petshop_id = petshop.id
+
+        response = self.client.put(
+            f"/api/petshops/{petshop_id}",
+            headers=headers,
+            json={"latitude": -25.095, "longitude": -50.161},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        map_petshops = self.client.get("/api/petshops/mapa").get_json()
+        self.assertEqual([shop["id"] for shop in map_petshops], [petshop_id])
 
     def test_pet_details_are_isolated_between_accounts(self):
         first_registration = self.client.post(
@@ -759,6 +808,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"carregarPetshops();", map_page.data)
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", map_page.data)
         self.assertNotIn(b"{s}.tile.openstreetmap.org", map_page.data)
+        my_pets_page = self.client.get("/meuspets.html")
+        self.assertIn(b"Atualizar localiza\xc3\xa7\xc3\xa3o no mapa", my_pets_page.data)
 
         invalid_registration = self.client.post(
             "/api/auth/cadastro",
@@ -861,6 +912,8 @@ class WebIntegrationTests(unittest.TestCase):
                 "endereco": "Rua Um, 10",
                 "cidade": "Ponta Grossa",
                 "estado": "PR",
+                "latitude": -25.095,
+                "longitude": -50.161,
             },
         )
         self.assertEqual(petshop_response.status_code, 201)

@@ -160,6 +160,11 @@ def cadastrar_petshop():
             "erro": erro_localizacao
         }), 400
 
+    if latitude is None:
+        return jsonify({
+            "erro": "Informe a localização do pet shop para que ele apareça no mapa"
+        }), 400
+
     
     petshop = PetShop(
         usuario_id=usuario_id,
