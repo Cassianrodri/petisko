@@ -73,7 +73,11 @@ def cadastrar_vacina():
             }), 403
         pet_id = acesso.pet_id
     else:
-        if not isinstance(pet_id, int) or pet_id <= 0:
+        if (
+            not isinstance(pet_id, int)
+            or isinstance(pet_id, bool)
+            or pet_id <= 0
+        ):
             return jsonify({
                 "erro": "Código de acesso ou pet_id é obrigatório"
             }), 400
@@ -84,7 +88,10 @@ def cadastrar_vacina():
             return jsonify({"erro": "Pet não encontrado"}), 404
         if str(pet.usuario_id) != str(get_jwt_identity()):
             return jsonify({
-                "erro": "Você não possui autorização para cadastrar vacinas deste pet."
+                "erro": (
+                    "Você não possui autorização para cadastrar vacinas "
+                    "deste pet."
+                )
             }), 403
 
     try:

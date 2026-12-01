@@ -32,7 +32,7 @@ def cadastrar_alergia():
 
     pet_id = dados.get("pet_id")
     nome = dados.get("nome")
-    if not isinstance(pet_id, int) or pet_id <= 0:
+    if not isinstance(pet_id, int) or isinstance(pet_id, bool) or pet_id <= 0:
         return jsonify({"erro": "Pet inválido"}), 400
     if not isinstance(nome, str) or not nome.strip():
         return jsonify({"erro": "Nome da alergia é obrigatório"}), 400
@@ -41,7 +41,9 @@ def cadastrar_alergia():
     if not pet:
         return jsonify({"erro": "Pet não encontrado"}), 404
     if str(pet.usuario_id) != str(get_jwt_identity()):
-        return jsonify({"erro": "Você não possui autorização para alterar este pet"}), 403
+        return jsonify({
+            "erro": "Você não possui autorização para alterar este pet"
+        }), 403
 
     observacoes = dados.get("observacoes")
     if observacoes is not None and not isinstance(observacoes, str):
@@ -68,7 +70,12 @@ def listar_alergias(pet_id):
     if not pet:
         return jsonify({"erro": "Pet não encontrado"}), 404
     if str(pet.usuario_id) != str(get_jwt_identity()):
-        return jsonify({"erro": "Você não possui autorização para visualizar as alergias deste pet"}), 403
+        return jsonify({
+            "erro": (
+                "Você não possui autorização para visualizar as alergias "
+                "deste pet"
+            )
+        }), 403
 
     alergias = Alergia.query.filter_by(pet_id=pet.id).order_by(
         Alergia.nome.asc()

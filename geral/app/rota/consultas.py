@@ -115,13 +115,22 @@ def cadastrar_consulta():
             criado_em=datetime.utcnow()
         )
     else:
-        if not isinstance(pet_id, int) or pet_id <= 0:
+        if (
+            not isinstance(pet_id, int)
+            or isinstance(pet_id, bool)
+            or pet_id <= 0
+        ):
             return jsonify({
                 "erro": "Código de acesso ou pet_id é obrigatório"
             }), 400
         veterinario_nome = dados.get("veterinario")
-        if not isinstance(veterinario_nome, str) or not veterinario_nome.strip():
-            return jsonify({"erro": "Veterinário ou clínica é obrigatório"}), 400
+        if (
+            not isinstance(veterinario_nome, str)
+            or not veterinario_nome.strip()
+        ):
+            return jsonify({
+                "erro": "Veterinário ou clínica é obrigatório"
+            }), 400
         if not isinstance(data_consulta, str):
             return jsonify({
                 "erro": "data_consulta deve ser uma data ou data e hora válidas"
@@ -133,7 +142,10 @@ def cadastrar_consulta():
             return jsonify({"erro": "Pet não encontrado"}), 404
         if str(pet.usuario_id) != str(get_jwt_identity()):
             return jsonify({
-                "erro": "Você não possui autorização para cadastrar consultas deste pet."
+                "erro": (
+                    "Você não possui autorização para cadastrar consultas "
+                    "deste pet."
+                )
             }), 403
 
         try:

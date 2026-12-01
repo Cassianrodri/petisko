@@ -716,8 +716,39 @@ class WebIntegrationTests(unittest.TestCase):
             ).get_json()[0]["nome"],
             "Dipirona",
         )
+        self.assertEqual(
+            self.client.delete(
+                f"/api/pets/{pet_id}",
+                headers=headers,
+            ).status_code,
+            409,
+        )
 
         other_headers = self.criar_conta("outra-conta-prontuario@example.com")
+        self.assertEqual(
+            self.client.post(
+                "/api/consultas/cadastrar",
+                headers=other_headers,
+                json={
+                    "pet_id": pet_id,
+                    "data_consulta": "2026-12-01T10:30",
+                    "veterinario": "Dra. Silva",
+                },
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/vacinas/cadastrar",
+                headers=other_headers,
+                json={
+                    "pet_id": pet_id,
+                    "nome": "Antirrábica",
+                    "data_aplicacao": "2026-12-01",
+                },
+            ).status_code,
+            403,
+        )
         self.assertEqual(
             self.client.get(
                 f"/api/alergias/pet/{pet_id}",
