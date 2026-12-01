@@ -84,6 +84,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"/api/petshops/mapa", home_page.data)
         self.assertIn(b"buscarCepPetshopsHome", home_page.data)
         self.assertIn(b"PETiskoLocation.buscarPorCep", home_page.data)
+        self.assertNotIn(b"navigator.geolocation", home_page.data)
         self.assertIn(b'id="animaisPerdidosHome"', home_page.data)
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', home_page.data)
         self.assertIn(b"EXEMPLO", home_page.data)
@@ -105,11 +106,14 @@ class WebIntegrationTests(unittest.TestCase):
         with self.client.get("/cadastropetshop.html") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"buscarCep", response.data)
+            self.assertNotIn(b"obterLocalizacaoPetshop", response.data)
+            self.assertNotIn(b"navigator.geolocation", response.data)
 
         with self.client.get("/mapa.html") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"buscarCepPetshops", response.data)
             self.assertIn(b"PETiskoLocation.buscarPorCep", response.data)
+            self.assertNotIn(b"navigator.geolocation", response.data)
 
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
@@ -518,7 +522,8 @@ class WebIntegrationTests(unittest.TestCase):
         page = self.client.get("/mapa.html")
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"petshopsMap", page.data)
-        self.assertIn(b"localizarUsuario", page.data)
+        self.assertIn(b"buscarCepPetshops", page.data)
+        self.assertNotIn(b"localizarUsuario", page.data)
 
     def test_lost_animals_are_publicly_visible_without_pet_registration(self):
         public_page = self.client.get("/animaisperdidos.html")
@@ -824,8 +829,10 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"carregarPetshops();", map_page.data)
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", map_page.data)
         self.assertNotIn(b"{s}.tile.openstreetmap.org", map_page.data)
+        self.assertNotIn(b"navigator.geolocation", map_page.data)
         my_pets_page = self.client.get("/meuspets.html")
-        self.assertIn(b"Atualizar localiza\xc3\xa7\xc3\xa3o no mapa", my_pets_page.data)
+        self.assertIn(b"PETiskoLocation.buscarPorCep", my_pets_page.data)
+        self.assertNotIn(b"navigator.geolocation", my_pets_page.data)
 
         invalid_registration = self.client.post(
             "/api/auth/cadastro",

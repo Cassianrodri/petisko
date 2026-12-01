@@ -77,16 +77,14 @@ foto. A foto só fica pública enquanto o alerta estiver com status "perdido".
 No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
 tenta localizar o estabelecimento no mapa com o Nominatim/OpenStreetMap. A
 localização é obrigatória para concluir o cadastro; se a busca pelo CEP não
-encontrar o ponto, use a localização do dispositivo ou informe as coordenadas.
-Quem já tem um cadastro sem localização pode atualizá-la em "Meus Pets", usando
-o dispositivo no endereço do estabelecimento. O mapa usa tiles vetoriais do
-OpenFreeMap com MapLibre e exibe a atribuição requerida a OpenFreeMap,
-OpenMapTiles e OpenStreetMap.
+encontrar o ponto, informe as coordenadas manualmente. Quem já tem um cadastro
+sem localização pode atualizá-la em "Meus Pets" pelo CEP. O mapa usa tiles
+vetoriais do OpenFreeMap com MapLibre e exibe a atribuição requerida a
+OpenFreeMap, OpenMapTiles e OpenStreetMap.
 Na página inicial e no mapa, também é possível buscar por CEP; isso permite
 ordenar os estabelecimentos ativos pela proximidade mesmo em computadores sem
 GPS. O CEP é consultado no ViaCEP e convertido em localização pelo
-OpenStreetMap/Nominatim. Também é possível usar a localização do dispositivo,
-mediante autorização do visitante.
+OpenStreetMap/Nominatim.
 
 Em "Configurações", é possível ativar o modo escuro. A preferência fica salva
 no navegador e é aplicada em todas as páginas do PETisko nesse dispositivo.

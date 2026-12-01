@@ -279,9 +279,6 @@
                 <div class="bg-white rounded shadow-sm overflow-hidden mb-3">
                     <div class="d-flex align-items-center justify-content-between gap-2 p-3 pb-2">
                         <h2 class="h6 fw-bold mb-0">Pet shops próximos</h2>
-                        <button id="localizarPetshopsHome" type="button" class="btn btn-sm btn-outline-dark">
-                            <i class="bi bi-geo-alt"></i> Perto de mim
-                        </button>
                     </div>
                     <form id="buscarCepPetshopsHome" class="px-3 pb-2">
                         <label for="cepPetshopsHome" class="form-label small mb-1">Buscar por CEP</label>
@@ -388,7 +385,7 @@
         let mapaHome;
         let mapaHomePronto = false;
         let petshopsHome = [];
-        let posicaoHome;
+        let referenciaBuscaHome;
         let marcadoresHome = [];
 
         function renderizarAnimaisPerdidosHome(animais) {
@@ -524,8 +521,8 @@
             );
             const ordenados = localizados.map((petshop) => ({
                 ...petshop,
-                distancia: posicaoHome
-                    ? distanciaPetshopHome(posicaoHome, petshop)
+                distancia: referenciaBuscaHome
+                    ? distanciaPetshopHome(referenciaBuscaHome, petshop)
                     : null
             })).sort((a, b) => {
                 if (a.distancia === null) return 1;
@@ -541,7 +538,7 @@
                         : "Nenhum pet shop ativo cadastrado.";
                 return;
             }
-            mapaHomeFeedback.textContent = posicaoHome
+            mapaHomeFeedback.textContent = referenciaBuscaHome
                 ? `${ordenados.length} pet shop(s) com localização, ordenados por distância.${semLocalizacao.length ? ` ${semLocalizacao.length} sem localização.` : ""}`
                 : `${ordenados.length} pet shop(s) com localização cadastrada.${semLocalizacao.length ? ` ${semLocalizacao.length} sem localização.` : ""}`;
 
@@ -600,44 +597,22 @@
                 ordenados.slice(0, 3).forEach((petshop) => {
                     limites.extend([petshop.longitude, petshop.latitude]);
                 });
-                if (posicaoHome) {
-                    const marcadorUsuario = new maplibregl.Marker({ color: "#0d6efd" })
-                        .setLngLat([posicaoHome.longitude, posicaoHome.latitude])
-                        .setPopup(new maplibregl.Popup().setText("Sua localização"))
+                if (referenciaBuscaHome) {
+                    const marcadorCep = new maplibregl.Marker({ color: "#0d6efd" })
+                        .setLngLat([referenciaBuscaHome.longitude, referenciaBuscaHome.latitude])
+                        .setPopup(new maplibregl.Popup().setText(`CEP ${referenciaBuscaHome.cep}`))
                         .addTo(mapaHome);
-                    marcadoresHome.push(marcadorUsuario);
-                    limites.extend([posicaoHome.longitude, posicaoHome.latitude]);
+                    marcadoresHome.push(marcadorCep);
+                    limites.extend([referenciaBuscaHome.longitude, referenciaBuscaHome.latitude]);
                 }
                 if (!limites.isEmpty()) {
                     mapaHome.fitBounds(limites, {
                         padding: 32,
-                        maxZoom: posicaoHome ? 12 : 7
+                        maxZoom: referenciaBuscaHome ? 12 : 7
                     });
                 }
             }
         }
-
-        document.getElementById("localizarPetshopsHome").addEventListener("click", () => {
-            if (!navigator.geolocation) {
-                mapaHomeFeedback.textContent = "Este navegador não oferece localização.";
-                return;
-            }
-            mapaHomeFeedback.textContent = "Obtendo sua localização...";
-            navigator.geolocation.getCurrentPosition(
-                ({ coords }) => {
-                    posicaoHome = {
-                        latitude: coords.latitude,
-                        longitude: coords.longitude
-                    };
-                    renderizarPetshopsHome();
-                },
-                () => {
-                    mapaHomeFeedback.textContent =
-                        "Não foi possível obter sua localização. Confira a permissão do navegador.";
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
-        });
 
         document.getElementById("buscarCepPetshopsHome").addEventListener("submit", async (evento) => {
             evento.preventDefault();
@@ -646,11 +621,11 @@
             botao.disabled = true;
             feedback.textContent = "Buscando pet shops próximos ao CEP...";
             try {
-                posicaoHome = await PETiskoLocation.buscarPorCep(
+                referenciaBuscaHome = await PETiskoLocation.buscarPorCep(
                     document.getElementById("cepPetshopsHome").value
                 );
                 renderizarPetshopsHome();
-                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${posicaoHome.cep}.`;
+                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${referenciaBuscaHome.cep}.`;
             } catch (error) {
                 feedback.textContent = error.message || "Não foi possível localizar esse CEP.";
             } finally {

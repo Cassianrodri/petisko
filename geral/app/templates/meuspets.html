@@ -130,6 +130,7 @@
     </div>
 
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/location.js') }}"></script>
     <script>
         const listaPets = document.getElementById("listaPets");
         const petsFeedback = document.getElementById("petsFeedback");
@@ -253,53 +254,51 @@
                     : "Sem localização cadastrada: este pet shop não aparece no mapa.";
             };
             atualizarStatusLocalizacao();
-            const atualizarLocalizacao = document.createElement("button");
-            atualizarLocalizacao.type = "button";
-            atualizarLocalizacao.className = "btn btn-outline-primary btn-sm me-2 mb-2";
-            atualizarLocalizacao.textContent = "Atualizar localização no mapa";
-            atualizarLocalizacao.addEventListener("click", () => {
-                if (!navigator.geolocation) {
-                    PETiskoAPI.showMessage(petsFeedback, "Este navegador não oferece localização.");
-                    return;
-                }
-                atualizarLocalizacao.disabled = true;
-                navigator.geolocation.getCurrentPosition(
-                    async ({ coords }) => {
-                        try {
-                            await PETiskoAPI.request(
-                                `/api/petshops/${encodeURIComponent(petshop.id)}`,
-                                {
-                                    method: "PUT",
-                                    body: JSON.stringify({
-                                        latitude: coords.latitude,
-                                        longitude: coords.longitude
-                                    })
-                                }
-                            );
-                            petshop.latitude = coords.latitude;
-                            petshop.longitude = coords.longitude;
-                            atualizarStatusLocalizacao();
-                            PETiskoAPI.showMessage(
-                                petsFeedback,
-                                "Localização do pet shop atualizada no mapa.",
-                                "success"
-                            );
-                        } catch (error) {
-                            PETiskoAPI.showMessage(petsFeedback, error.message);
-                        } finally {
-                            atualizarLocalizacao.disabled = false;
+            const buscarCep = document.createElement("form");
+            buscarCep.className = "d-flex flex-wrap gap-2 mb-2";
+            const cepInput = document.createElement("input");
+            cepInput.className = "form-control form-control-sm";
+            cepInput.inputMode = "numeric";
+            cepInput.autocomplete = "postal-code";
+            cepInput.maxLength = 9;
+            cepInput.placeholder = "CEP do pet shop";
+            cepInput.setAttribute("aria-label", "CEP do pet shop");
+            const botaoCep = document.createElement("button");
+            botaoCep.type = "submit";
+            botaoCep.className = "btn btn-outline-primary btn-sm";
+            botaoCep.textContent = "Atualizar pelo CEP";
+            buscarCep.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                botaoCep.disabled = true;
+                try {
+                    const localizacao = await PETiskoLocation.buscarPorCep(cepInput.value);
+                    await PETiskoAPI.request(
+                        `/api/petshops/${encodeURIComponent(petshop.id)}`,
+                        {
+                            method: "PUT",
+                            body: JSON.stringify({
+                                cep: localizacao.cep,
+                                latitude: localizacao.latitude,
+                                longitude: localizacao.longitude
+                            })
                         }
-                    },
-                    () => {
-                        PETiskoAPI.showMessage(
-                            petsFeedback,
-                            "Não foi possível obter a localização. Confira a permissão do navegador."
-                        );
-                        atualizarLocalizacao.disabled = false;
-                    },
-                    { enableHighAccuracy: true, timeout: 10000 }
-                );
+                    );
+                    petshop.cep = localizacao.cep;
+                    petshop.latitude = localizacao.latitude;
+                    petshop.longitude = localizacao.longitude;
+                    atualizarStatusLocalizacao();
+                    PETiskoAPI.showMessage(
+                        petsFeedback,
+                        "Localização do pet shop atualizada pelo CEP.",
+                        "success"
+                    );
+                } catch (error) {
+                    PETiskoAPI.showMessage(petsFeedback, error.message);
+                } finally {
+                    botaoCep.disabled = false;
+                }
             });
+            buscarCep.append(cepInput, botaoCep);
             const excluir = criarBotaoExcluir(
                 "Excluir meu cadastro de pet shop",
                 `Excluir o cadastro de ${petshop.nome_fantasia}? O estabelecimento deixará de aparecer no mapa.`,
@@ -311,7 +310,7 @@
                     PETiskoAPI.showMessage(petsFeedback, "Cadastro de pet shop excluído.", "success");
                 }
             );
-            details.append(name, address, locationStatus, atualizarLocalizacao, excluir);
+            details.append(name, address, locationStatus, buscarCep, excluir);
             meuPetshop.append(details);
         }
 

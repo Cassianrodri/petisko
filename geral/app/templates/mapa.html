@@ -29,17 +29,14 @@
         <section class="bg-white rounded-3 shadow-sm p-3 p-md-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h1 class="h3 fw-bold mb-1">Pet shops perto de mim</h1>
-                    <p class="text-muted mb-0">Busque pelo CEP ou use a localização do dispositivo para encontrar os estabelecimentos mais próximos.</p>
+                    <h1 class="h3 fw-bold mb-1">Pet shops próximos</h1>
+                    <p class="text-muted mb-0">Informe seu CEP para ordenar os estabelecimentos pela proximidade.</p>
                 </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <button id="localizarUsuario" class="btn btn-outline-dark"><i class="bi bi-geo-alt me-1"></i>Usar minha localização</button>
-                    <form id="buscarCepPetshops" class="d-flex gap-2">
-                        <label class="visually-hidden" for="cepPetshops">CEP</label>
-                        <input id="cepPetshops" class="form-control" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="Digite seu CEP">
-                        <button class="btn btn-dark" type="submit">Buscar por CEP</button>
-                    </form>
-                </div>
+                <form id="buscarCepPetshops" class="d-flex gap-2">
+                    <label class="visually-hidden" for="cepPetshops">CEP</label>
+                    <input id="cepPetshops" class="form-control" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="Digite seu CEP">
+                    <button class="btn btn-dark" type="submit">Buscar por CEP</button>
+                </form>
             </div>
             <p id="cepFeedback" class="small text-muted" role="status" aria-live="polite"></p>
             <div id="mapaFeedback" class="alert" role="status" aria-live="polite" hidden></div>
@@ -60,7 +57,7 @@
         let mapaPronto = false;
         let marcadores = [];
         let petshops = [];
-        let posicaoUsuario;
+        let referenciaBusca;
 
         if (maplibreDisponivel) {
             mapa = new maplibregl.Map({
@@ -111,8 +108,8 @@
             );
             const ordenados = localizacoes.map((petshop) => ({
                 ...petshop,
-                distancia: posicaoUsuario
-                    ? distanciaKm(posicaoUsuario, petshop)
+                distancia: referenciaBusca
+                    ? distanciaKm(referenciaBusca, petshop)
                     : null
             })).sort((a, b) => {
                 if (a.distancia === null) return 1;
@@ -230,48 +227,26 @@
 
             if (mapa && mapaPronto) {
                 const bounds = new maplibregl.LngLatBounds();
-                ordenados.slice(0, posicaoUsuario ? 5 : ordenados.length).forEach((petshop) => {
+                ordenados.slice(0, referenciaBusca ? 5 : ordenados.length).forEach((petshop) => {
                     bounds.extend([petshop.longitude, petshop.latitude]);
                 });
-                if (posicaoUsuario) {
-                    const usuarioMarker = new maplibregl.Marker({ color: "#0d6efd" })
-                        .setLngLat([posicaoUsuario.longitude, posicaoUsuario.latitude])
-                        .setPopup(new maplibregl.Popup().setText("Sua localização"))
+                if (referenciaBusca) {
+                    const cepMarker = new maplibregl.Marker({ color: "#0d6efd" })
+                        .setLngLat([referenciaBusca.longitude, referenciaBusca.latitude])
+                        .setPopup(new maplibregl.Popup().setText(`CEP ${referenciaBusca.cep}`))
                         .addTo(mapa);
-                    marcadores.push(usuarioMarker);
-                    bounds.extend([posicaoUsuario.longitude, posicaoUsuario.latitude]);
-                    usuarioMarker.togglePopup();
+                    marcadores.push(cepMarker);
+                    bounds.extend([referenciaBusca.longitude, referenciaBusca.latitude]);
+                    cepMarker.togglePopup();
                 }
                 if (!bounds.isEmpty()) {
                     mapa.fitBounds(bounds, {
                         padding: 30,
-                        maxZoom: posicaoUsuario ? 14 : 12
+                        maxZoom: referenciaBusca ? 14 : 12
                     });
                 }
             }
         }
-
-        document.getElementById("localizarUsuario").addEventListener("click", () => {
-            if (!navigator.geolocation) {
-                PETiskoAPI.showMessage(mapaFeedback, "Este navegador não oferece localização.");
-                return;
-            }
-            mapaFeedback.hidden = true;
-            navigator.geolocation.getCurrentPosition(
-                ({ coords }) => {
-                    posicaoUsuario = {
-                        latitude: coords.latitude,
-                        longitude: coords.longitude
-                    };
-                    renderizarPetshops();
-                },
-                () => PETiskoAPI.showMessage(
-                    mapaFeedback,
-                    "Não foi possível obter sua localização. Confira a permissão do navegador."
-                ),
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
-        });
 
         document.getElementById("buscarCepPetshops").addEventListener("submit", async (evento) => {
             evento.preventDefault();
@@ -280,11 +255,11 @@
             botao.disabled = true;
             feedback.textContent = "Buscando pet shops próximos ao CEP...";
             try {
-                posicaoUsuario = await PETiskoLocation.buscarPorCep(
+                referenciaBusca = await PETiskoLocation.buscarPorCep(
                     document.getElementById("cepPetshops").value
                 );
                 renderizarPetshops();
-                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${posicaoUsuario.cep}.`;
+                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${referenciaBusca.cep}.`;
             } catch (error) {
                 feedback.textContent = error.message || "Não foi possível localizar esse CEP.";
             } finally {

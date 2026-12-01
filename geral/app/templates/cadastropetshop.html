@@ -88,7 +88,7 @@
                     </div>
                 </div>
                 <small id="cepFeedback" class="text-muted d-block mb-3" role="status" aria-live="polite">
-                    O CEP ajuda a posicionar seu pet shop no mapa. Você também pode usar a localização do dispositivo.
+                    O CEP ajuda a posicionar seu pet shop no mapa. Se não encontrar o ponto, informe as coordenadas manualmente.
                 </small>
                 <div class="mb-3">
                     <label class="form-label" for="descricaoPetshop">Descrição</label>
@@ -108,8 +108,7 @@
                             <input class="form-control" id="longitudePetshop" type="number" step="any" placeholder="Longitude">
                         </div>
                     </div>
-                    <button id="obterLocalizacaoPetshop" class="btn btn-outline-secondary btn-sm mt-2" type="button">Usar localização deste dispositivo</button>
-                    <small id="localizacaoPetshopFeedback" class="text-muted d-block">Obrigatória para cadastrar e aparecer no mapa. Busque o CEP ou use a localização deste dispositivo.</small>
+                    <small id="localizacaoPetshopFeedback" class="text-muted d-block">Obrigatória para cadastrar e aparecer no mapa. Busque o CEP ou informe as coordenadas manualmente.</small>
                 </div>
                 <button class="btn btn-dark w-100 rounded-pill" type="submit">Cadastrar pet shop</button>
             </form>
@@ -160,7 +159,7 @@
                 }
                 const resultados = await respostaMapa.json();
                 if (!resultados.length) {
-                    feedback.textContent = "Endereço preenchido. Use a localização do dispositivo para posicionar o pet shop no mapa.";
+                    feedback.textContent = "Endereço preenchido. Informe as coordenadas manualmente para posicionar o pet shop no mapa.";
                     return;
                 }
 
@@ -211,25 +210,6 @@
             }
         });
 
-        document.getElementById("obterLocalizacaoPetshop").addEventListener("click", () => {
-            const feedback = document.getElementById("localizacaoPetshopFeedback");
-            if (!navigator.geolocation) {
-                feedback.textContent = "Este navegador não oferece localização.";
-                return;
-            }
-            feedback.textContent = "Obtendo localização...";
-            navigator.geolocation.getCurrentPosition(
-                ({ coords }) => {
-                    document.getElementById("latitudePetshop").value = coords.latitude;
-                    document.getElementById("longitudePetshop").value = coords.longitude;
-                    feedback.textContent = "Localização preenchida.";
-                },
-                () => {
-                    feedback.textContent = "Não foi possível obter a localização. Você pode inserir as coordenadas manualmente.";
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
-        });
     </script>
 </body>
 </html>
