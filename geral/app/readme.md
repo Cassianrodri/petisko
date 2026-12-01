@@ -24,6 +24,11 @@ somente pela rede local; para disponibilizar o site pela internet, publique-o
 em um serviço de hospedagem. O processo também usa a porta definida pela
 variável de ambiente `PORT` (5000 por padrão). A depuração fica desativada por
 padrão; não habilite `FLASK_DEBUG` em um servidor acessível por outras pessoas.
+Todos os computadores precisam acessar o mesmo endereço do servidor. Assim, os
+cadastros ficam no banco desse servidor; executar o site separadamente em cada
+computador cria bancos locais que não se sincronizam. O mapa de pet shops e o
+feed de animais perdidos atualizam automaticamente a cada 30 segundos enquanto
+a página estiver aberta.
 
 Contas dos tipos tutor e pet shop podem usar o mesmo login para cadastrar pets
 e um estabelecimento. A conta de veterinário continua com permissões próprias.
