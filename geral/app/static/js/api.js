@@ -50,9 +50,36 @@ window.PETiskoAPI = {
         return response.blob();
     },
 
+    logout() {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("usuario");
+        sessionStorage.removeItem("access_token");
+        sessionStorage.removeItem("usuario");
+        window.location.assign("/login.html");
+    },
+
     showMessage(element, message, type = "danger") {
         element.textContent = message;
         element.className = `alert alert-${type}`;
         element.hidden = false;
     }
 };
+
+const logoutLinks = document.querySelectorAll("[data-logout]");
+const hasSavedToken = localStorage.getItem("access_token")
+    || sessionStorage.getItem("access_token");
+
+logoutLinks.forEach((link) => {
+    link.hidden = !hasSavedToken;
+});
+
+document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    if (event.target.closest("[data-logout]")) {
+        event.preventDefault();
+        window.PETiskoAPI.logout();
+    }
+});

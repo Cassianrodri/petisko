@@ -221,13 +221,14 @@
                         </div>
                     </div>
 
-                    <a href="login.html" class="text-secondary text-decoration-none" title="Meu Perfil / Login">
+                    <a href="perfil.html" class="text-secondary text-decoration-none" title="Meu Perfil">
                         <i class="bi bi-person-circle fs-4 clickable-icon"></i>
                     </a>
                     
                     <div class="lh-1">
-                        <div><a href="login.html" class="text-decoration-none text-secondary">Entrar</a></div>
-                        <div class="fw-bold"><a href="cadastro.html" class="text-decoration-none text-dark">Cadastre-se</a></div>
+                        <div><a id="linkLoginHome" href="login.html" class="text-decoration-none text-secondary">Entrar</a></div>
+                        <div><a href="/login.html" data-logout class="text-decoration-none text-secondary" hidden>Sair</a></div>
+                        <div id="linkCadastroHome" class="fw-bold"><a href="cadastro.html" class="text-decoration-none text-dark">Cadastre-se</a></div>
                     </div>
                 </div>
             </div>
@@ -242,15 +243,16 @@
         </div>
         <div class="offcanvas-body p-0">
             <div class="list-group list-group-flush sidebar-menu">
-                <a href="login.html" class="list-group-item list-group-item-action">perfil</a>
-                <a href="login.html" class="list-group-item list-group-item-action">vacinas</a>
-                <a href="login.html" class="list-group-item list-group-item-action">consultas</a>
-                <a href="login.html" class="list-group-item list-group-item-action">meus pets</a>
+                <a href="perfil.html" class="list-group-item list-group-item-action">perfil</a>
+                <a href="vacinas.html" class="list-group-item list-group-item-action">vacinas</a>
+                <a href="consultas.html" class="list-group-item list-group-item-action">consultas</a>
+                <a href="meuspets.html" class="list-group-item list-group-item-action">meus pets</a>
                 <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
                 <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
-                <a href="login.html" class="list-group-item list-group-item-action">configurações</a>
+                <a href="configuracoes.html" class="list-group-item list-group-item-action">configurações</a>
                 <a href="suporte.html" class="list-group-item list-group-item-action">suporte</a>
                 <a href="dicas.html" class="list-group-item list-group-item-action">dicas para tutores</a>
+                <a href="/login.html" data-logout class="list-group-item list-group-item-action" hidden>Sair</a>
             </div>
         </div>
     </div>
@@ -378,6 +380,15 @@
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
+        const tokenSalvo = localStorage.getItem("access_token")
+            || sessionStorage.getItem("access_token");
+        if (tokenSalvo) {
+            const linkLoginHome = document.getElementById("linkLoginHome");
+            linkLoginHome.href = "perfil.html";
+            linkLoginHome.textContent = "Minha conta";
+            document.getElementById("linkCadastroHome").hidden = true;
+        }
+
         const mapaHomeFeedback = document.getElementById("feedbackMapaHome");
         const mapaHomeLista = document.getElementById("listaPetshopsHome");
         const animaisPerdidosHome = document.getElementById("animaisPerdidosHome");

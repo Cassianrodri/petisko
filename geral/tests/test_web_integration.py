@@ -88,6 +88,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="animaisPerdidosHome"', home_page.data)
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', home_page.data)
         self.assertIn(b"EXEMPLO", home_page.data)
+
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", home_page.data)
         with self.client.get("/static/js/api.js") as response:
             self.assertEqual(response.status_code, 200)
@@ -99,6 +100,7 @@ class WebIntegrationTests(unittest.TestCase):
         with self.client.get("/static/css/theme.css") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'data-bs-theme="dark"', response.data)
+            self.assertIn(b".instagram-nav", response.data)
         with self.client.get("/static/js/theme.js") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"petisko_theme", response.data)
@@ -147,6 +149,46 @@ class WebIntegrationTests(unittest.TestCase):
                     self.assertIn(b"/static/js/theme.js", response.data)
 
         self.assertEqual(self.client.get("/pagina-inexistente.html").status_code, 404)
+
+    def test_navigation_menu_links_to_pages_instead_of_login(self):
+        pages = {
+            "/": (
+                b'href="perfil.html"',
+                b'href="vacinas.html"',
+                b'href="consultas.html"',
+                b'href="meuspets.html"',
+                b'href="configuracoes.html"',
+                b'id="linkLoginHome"',
+                b'Minha conta',
+                b'data-logout',
+            ),
+            "/meuspets.html": (
+                b'href="perfil.html"',
+                b'href="vacinas.html"',
+                b'href="consultas.html"',
+                b'data-logout',
+            ),
+            "/configuracoes.html": (
+                b'href="perfil.html"',
+                b'href="vacinas.html"',
+                b'href="consultas.html"',
+            ),
+            "/suporte.html": (
+                b'href="perfil.html"',
+                b'href="vacinas.html"',
+                b'href="consultas.html"',
+                b'href="meuspets.html"',
+            ),
+            "/vacinas.html": (b'href="perfil.html"',),
+            "/consultas.html": (b'href="perfil.html"',),
+        }
+
+        for path, expected_links in pages.items():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                for link in expected_links:
+                    self.assertIn(link, response.data)
 
     def test_support_message_requires_smtp_configuration(self):
         smtp_config = {
@@ -346,6 +388,19 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn("localização", response.get_json()["erro"])
         self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
 
+    def test_petshop_registration_automatically_locates_completed_cep(self):
+        response = self.client.get("/cadastropetshop.html")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"cepInput.addEventListener", response.data)
+        self.assertIn(b"window.setTimeout(buscarEnderecoPorCep, 500)", response.data)
+        self.assertIn(b"latitudePetshop", response.data)
+        self.assertIn(b"longitudePetshop", response.data)
+        self.assertIn(
+            b"const localizacaoEncontrada = await buscarEnderecoPorCep()",
+            response.data,
+        )
+
     def test_existing_petshop_can_add_location_and_appear_on_map(self):
         headers = self.criar_conta(
             "petshop-localizacao-antiga@example.com",
@@ -529,6 +584,8 @@ class WebIntegrationTests(unittest.TestCase):
         public_page = self.client.get("/animaisperdidos.html")
         self.assertEqual(public_page.status_code, 200)
         self.assertIn(b'Consulte os an', public_page.data)
+        self.assertIn(b'id="alertaPetModo"', public_page.data)
+        self.assertIn(b'id="alertaNovoPetNome"', public_page.data)
         empty_public_feed = self.client.get("/api/animais-perdidos")
         self.assertEqual(empty_public_feed.status_code, 200)
         self.assertEqual(empty_public_feed.get_json(), [])
@@ -583,6 +640,68 @@ class WebIntegrationTests(unittest.TestCase):
                 headers=owner_headers,
             ).get_json()["id"]),
         )
+
+    def test_lost_animal_alert_can_create_pet_and_alert_together(self):
+        headers = self.criar_conta("cadastro-direto-animal@example.com")
+
+        response = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "pet": {
+                    "nome": "Pipoca",
+                    "especie": "Gato",
+                    "raca": "SRD",
+                    "sexo": "Fêmea",
+                    "cor": "Branca",
+                },
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Rua das Flores",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        animal = response.get_json()["animal_perdido"]
+        self.assertEqual(animal["pet_nome"], "Pipoca")
+        self.assertEqual(animal["pet_especie"], "Gato")
+        self.assertEqual(animal["pet_cor"], "Branca")
+        with self.app.app_context():
+            self.assertEqual(Pet.query.count(), 1)
+
+        invalid_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "pet": {"nome": "Frajola", "especie": "Gato"},
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Rua das Flores",
+                "estado": "PR",
+            },
+        )
+        self.assertEqual(invalid_response.status_code, 400)
+        with self.app.app_context():
+            self.assertEqual(Pet.query.count(), 1)
+
+        veterinarian_headers = self.criar_conta(
+            "veterinario-cadastro-direto@example.com",
+            tipo="veterinario",
+        )
+        forbidden_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=veterinarian_headers,
+            json={
+                "pet": {"nome": "Frajola", "especie": "Gato"},
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Rua das Flores",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        self.assertEqual(forbidden_response.status_code, 403)
+        with self.app.app_context():
+            self.assertEqual(Pet.query.count(), 1)
 
     def test_pet_photo_upload_and_retrieval_are_limited_to_owner(self):
         registration = self.client.post(

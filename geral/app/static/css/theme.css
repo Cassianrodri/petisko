@@ -27,6 +27,8 @@ html[data-bs-theme="dark"] .notification-dropdown,
 html[data-bs-theme="dark"] .map-page > section,
 html[data-bs-theme="dark"] .widget-title,
 html[data-bs-theme="dark"] .map-container,
+html[data-bs-theme="dark"] .feed-header,
+html[data-bs-theme="dark"] .instagram-nav,
 html[data-bs-theme="dark"] .tips-nav-tabs .nav-link,
 html[data-bs-theme="dark"] .offcanvas,
 html[data-bs-theme="dark"] .dropdown-menu,
@@ -59,6 +61,9 @@ html[data-bs-theme="dark"] .border-top,
 html[data-bs-theme="dark"] .border-start,
 html[data-bs-theme="dark"] .border-end,
 html[data-bs-theme="dark"] .petshop-item,
+html[data-bs-theme="dark"] .pet-feed-card,
+html[data-bs-theme="dark"] .feed-header,
+html[data-bs-theme="dark"] .instagram-nav,
 html[data-bs-theme="dark"] .chat-sidebar,
 html[data-bs-theme="dark"] .message-received,
 html[data-bs-theme="dark"] .form-control,
@@ -77,6 +82,19 @@ html[data-bs-theme="dark"] .form-select:focus {
 
 html[data-bs-theme="dark"] .form-control::placeholder {
     color: #94a3b8;
+}
+
+html[data-bs-theme="dark"] .instagram-nav a {
+    color: #e5e7eb;
+}
+
+html[data-bs-theme="dark"] .instagram-nav a:hover {
+    color: #fcae49;
+}
+
+html[data-bs-theme="dark"] .pet-photo-placeholder {
+    background-color: #334155 !important;
+    color: #cbd5e1;
 }
 
 html[data-bs-theme="dark"] .btn-custom,

@@ -72,7 +72,8 @@ disponíveis na página "Meus Pets".
 O perfil do pet aceita sexo, cor e microchip; a foto pode ser enviada no
 prontuário, em JPG, PNG ou WEBP, com limite de 5 MB. Ao publicar um alerta de
 desaparecimento, selecione um pet cadastrado para reutilizar seus dados e sua
-foto. A foto só fica pública enquanto o alerta estiver com status "perdido".
+foto ou informe um novo pet no próprio formulário. A foto só fica pública
+enquanto o alerta estiver com status "perdido".
 
 No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
 tenta localizar o estabelecimento no mapa com o Nominatim/OpenStreetMap. A
@@ -86,12 +87,14 @@ ordenar os estabelecimentos ativos pela proximidade mesmo em computadores sem
 GPS. O CEP é consultado no ViaCEP e convertido em localização pelo
 OpenStreetMap/Nominatim.
 
-Em "Configurações", é possível ativar o modo escuro. A preferência fica salva
-no navegador e é aplicada em todas as páginas do PETisko nesse dispositivo.
+Em "Configurações", é possível alternar entre os modos claro e escuro. A
+preferência fica salva no navegador e é aplicada nas páginas do PETisko nesse
+dispositivo.
 
 O feed de animais perdidos pode ser consultado sem login e sem cadastrar um
-pet. Para publicar um alerta, é necessário entrar na conta e selecionar um pet
-que pertença ao usuário.
+pet. Para publicar um alerta, entre na conta e escolha um pet já cadastrado ou
+informe os dados do animal diretamente no formulário. Nesse segundo caso, o pet
+e o alerta são cadastrados juntos e o pet também fica disponível em "Meus Pets".
 
 Na página "Meus Pets", o tutor pode excluir somente os próprios pets. A
 exclusão é bloqueada quando há consultas vinculadas, para preservar o

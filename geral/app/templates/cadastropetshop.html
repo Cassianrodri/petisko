@@ -108,7 +108,7 @@
                             <input class="form-control" id="longitudePetshop" type="number" step="any" placeholder="Longitude">
                         </div>
                     </div>
-                    <small id="localizacaoPetshopFeedback" class="text-muted d-block">Obrigatória para cadastrar e aparecer no mapa. Busque o CEP ou informe as coordenadas manualmente.</small>
+                    <small id="localizacaoPetshopFeedback" class="text-muted d-block">Obrigatória para cadastrar e aparecer no mapa. As coordenadas serão preenchidas automaticamente ao informar um CEP válido; você também pode buscá-lo manualmente.</small>
                 </div>
                 <button class="btn btn-dark w-100 rounded-pill" type="submit">Cadastrar pet shop</button>
             </form>
@@ -116,60 +116,108 @@
     </main>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script>
-        document.getElementById("buscarCep").addEventListener("click", async () => {
-            const cepInput = document.getElementById("cep");
+        const cepInput = document.getElementById("cep");
+        const buscarCepBotao = document.getElementById("buscarCep");
+        let temporizadorBuscaCep;
+        let buscaCepEmAndamento = null;
+        let cepComLocalizacao = "";
+
+        async function buscarEnderecoPorCep() {
+            window.clearTimeout(temporizadorBuscaCep);
             const feedback = document.getElementById("cepFeedback");
             const cep = cepInput.value.replace(/\D/g, "");
             if (cep.length !== 8) {
                 feedback.textContent = "Informe um CEP válido com 8 números.";
-                return;
+                return false;
+            }
+            if (cep === cepComLocalizacao) {
+                return true;
+            }
+            if (buscaCepEmAndamento) {
+                return buscaCepEmAndamento;
             }
 
-            feedback.textContent = "Consultando CEP e localização...";
-            document.getElementById("latitudePetshop").value = "";
-            document.getElementById("longitudePetshop").value = "";
+            const consulta = (async () => {
+                try {
+                    feedback.textContent = "Consultando CEP e localização...";
+                    document.getElementById("latitudePetshop").value = "";
+                    document.getElementById("longitudePetshop").value = "";
+                    const respostaCep = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+                    if (!respostaCep.ok) {
+                        throw new Error("Não foi possível consultar o CEP.");
+                    }
+                    const endereco = await respostaCep.json();
+                    if (endereco.erro) {
+                        throw new Error("CEP não encontrado.");
+                    }
+
+                    document.getElementById("enderecoPetshop").value = endereco.logradouro || "";
+                    document.getElementById("bairro").value = endereco.bairro || "";
+                    document.getElementById("cidadePetshop").value = endereco.localidade || "";
+                    document.getElementById("estadoPetshop").value = (endereco.uf || "").toUpperCase();
+
+                    const parametros = new URLSearchParams({
+                        format: "jsonv2",
+                        limit: "1",
+                        countrycodes: "br",
+                        postalcode: cep,
+                        city: endereco.localidade || "",
+                        state: endereco.uf || ""
+                    });
+                    const respostaMapa = await fetch(
+                        `https://nominatim.openstreetmap.org/search?${parametros}`
+                    );
+                    if (!respostaMapa.ok) {
+                        throw new Error("Endereço preenchido, mas não foi possível localizar o CEP no mapa.");
+                    }
+                    const resultados = await respostaMapa.json();
+                    if (!resultados.length) {
+                        feedback.textContent = "Endereço preenchido, mas o CEP não foi localizado no mapa. Informe as coordenadas manualmente.";
+                        return false;
+                    }
+
+                    document.getElementById("latitudePetshop").value = resultados[0].lat;
+                    document.getElementById("longitudePetshop").value = resultados[0].lon;
+                    cepComLocalizacao = cep;
+                    feedback.textContent = "Endereço e localização preenchidos pelo CEP.";
+                    return true;
+                } catch (error) {
+                    feedback.textContent = error.message || "Não foi possível consultar o CEP.";
+                    return false;
+                }
+            })();
+
+            buscaCepEmAndamento = consulta;
+            buscarCepBotao.disabled = true;
+            cepInput.disabled = true;
             try {
-                const respostaCep = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
-                if (!respostaCep.ok) {
-                    throw new Error("Não foi possível consultar o CEP.");
+                return await consulta;
+            } finally {
+                if (buscaCepEmAndamento === consulta) {
+                    buscaCepEmAndamento = null;
                 }
-                const endereco = await respostaCep.json();
-                if (endereco.erro) {
-                    throw new Error("CEP não encontrado.");
-                }
+                buscarCepBotao.disabled = false;
+                cepInput.disabled = false;
+            }
+        }
 
-                document.getElementById("enderecoPetshop").value = endereco.logradouro || "";
-                document.getElementById("bairro").value = endereco.bairro || "";
-                document.getElementById("cidadePetshop").value = endereco.localidade || "";
-                document.getElementById("estadoPetshop").value = (endereco.uf || "").toUpperCase();
-
-                const parametros = new URLSearchParams({
-                    format: "jsonv2",
-                    limit: "1",
-                    countrycodes: "br",
-                    postalcode: cep,
-                    city: endereco.localidade || "",
-                    street: [endereco.logradouro, endereco.bairro].filter(Boolean).join(", ")
-                });
-                const respostaMapa = await fetch(
-                    `https://nominatim.openstreetmap.org/search?${parametros}`
-                );
-                if (!respostaMapa.ok) {
-                    throw new Error("Endereço preenchido, mas não foi possível localizar o CEP no mapa.");
-                }
-                const resultados = await respostaMapa.json();
-                if (!resultados.length) {
-                    feedback.textContent = "Endereço preenchido. Informe as coordenadas manualmente para posicionar o pet shop no mapa.";
-                    return;
-                }
-
-                document.getElementById("latitudePetshop").value = resultados[0].lat;
-                document.getElementById("longitudePetshop").value = resultados[0].lon;
-                feedback.textContent = "Endereço e localização preenchidos pelo CEP.";
-            } catch (error) {
-                feedback.textContent = error.message || "Não foi possível consultar o CEP.";
+        buscarCepBotao.addEventListener("click", buscarEnderecoPorCep);
+        cepInput.addEventListener("input", () => {
+            const cep = cepInput.value.replace(/\D/g, "");
+            if (cep !== cepComLocalizacao) {
+                cepComLocalizacao = "";
+                document.getElementById("latitudePetshop").value = "";
+                document.getElementById("longitudePetshop").value = "";
+            }
+            window.clearTimeout(temporizadorBuscaCep);
+            if (cep.length === 8) {
+                temporizadorBuscaCep = window.setTimeout(buscarEnderecoPorCep, 500);
             }
         });
+
+        if (cepInput.value.replace(/\D/g, "").length === 8) {
+            buscarEnderecoPorCep();
+        }
 
         document.getElementById("cadastroPetshopForm").addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -180,6 +228,18 @@
             feedback.hidden = true;
 
             try {
+                const latitude = document.getElementById("latitudePetshop");
+                const longitude = document.getElementById("longitudePetshop");
+                const cep = cepInput.value.replace(/\D/g, "");
+                if (cep.length === 8 && (!latitude.value || !longitude.value)) {
+                    const localizacaoEncontrada = await buscarEnderecoPorCep();
+                    if (!localizacaoEncontrada) {
+                        throw new Error(
+                            "Não foi possível localizar o pet shop pelo CEP. Confira o CEP ou informe as coordenadas."
+                        );
+                    }
+                }
+
                 await PETiskoAPI.request("/api/petshops", {
                     method: "POST",
                     body: JSON.stringify({
@@ -196,8 +256,8 @@
                         cep: document.getElementById("cep").value || null,
                         descricao: document.getElementById("descricaoPetshop").value || null,
                         horario_funcionamento: document.getElementById("horario").value || null,
-                        latitude: document.getElementById("latitudePetshop").value || null,
-                        longitude: document.getElementById("longitudePetshop").value || null
+                        latitude: latitude.value || null,
+                        longitude: longitude.value || null
                     })
                 });
 

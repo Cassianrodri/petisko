@@ -168,32 +168,70 @@
             <div id="alertaCadastroInfo" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
             <form id="alertaForm" hidden>
                 <div class="mb-3">
-                    <label class="form-label fw-bold" for="alertaPet">Meu animal *</label>
-                    <select id="alertaPet" class="form-select" required>
-                        <option value="">Carregando seus animais...</option>
+                    <label class="form-label fw-bold" for="alertaPetModo">Como deseja cadastrar o pet?</label>
+                    <select id="alertaPetModo" class="form-select">
+                        <option value="existente">Escolher um pet já cadastrado</option>
+                        <option value="novo">Cadastrar um novo pet</option>
                     </select>
-                    <small id="semPets" class="text-muted" hidden>Cadastre seu animal primeiro em <a href="cadastropet.html">Meus pets</a>.</small>
                 </div>
-                <section id="detalhesPetAlerta" class="border rounded-3 bg-light p-3 mb-3" hidden aria-live="polite">
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <div id="petSemFotoAlerta" class="pet-photo-placeholder"><i class="bi bi-paw-fill"></i></div>
-                        <img id="fotoPetAlerta" class="pet-photo-placeholder" alt="" hidden>
-                        <div>
-                            <h2 id="nomePetAlerta" class="h5 fw-bold mb-1"></h2>
-                            <span id="especiePetAlerta" class="text-muted"></span>
+                <div id="petExistenteCampos">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="alertaPet">Meu animal *</label>
+                        <select id="alertaPet" class="form-select">
+                            <option value="">Carregando seus animais...</option>
+                        </select>
+                        <small id="semPets" class="text-muted" hidden>Você ainda não cadastrou pets. Escolha “Cadastrar um novo pet” acima.</small>
+                    </div>
+                    <section id="detalhesPetAlerta" class="border rounded-3 bg-light p-3 mb-3" hidden aria-live="polite">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div id="petSemFotoAlerta" class="pet-photo-placeholder"><i class="bi bi-paw-fill"></i></div>
+                            <img id="fotoPetAlerta" class="pet-photo-placeholder" alt="" hidden>
+                            <div>
+                                <h2 id="nomePetAlerta" class="h5 fw-bold mb-1"></h2>
+                                <span id="especiePetAlerta" class="text-muted"></span>
+                            </div>
+                        </div>
+                        <dl class="row small mb-0">
+                            <dt class="col-sm-4">Raça</dt><dd id="racaPetAlerta" class="col-sm-8 mb-2"></dd>
+                            <dt class="col-sm-4">Sexo</dt><dd id="sexoPetAlerta" class="col-sm-8 mb-2"></dd>
+                            <dt class="col-sm-4">Nascimento</dt><dd id="nascimentoPetAlerta" class="col-sm-8 mb-2"></dd>
+                            <dt class="col-sm-4">Peso</dt><dd id="pesoPetAlerta" class="col-sm-8 mb-2"></dd>
+                            <dt class="col-sm-4">Cor</dt><dd id="corPetAlerta" class="col-sm-8 mb-2"></dd>
+                            <dt class="col-sm-4">Microchip</dt><dd id="microchipPetAlerta" class="col-sm-8 mb-0"></dd>
+                        </dl>
+                        <small id="fotoPetAlertaFeedback" class="text-danger d-block mt-2" role="status" aria-live="polite"></small>
+                        <small class="text-muted d-block mt-2">Dados e foto são os mesmos do prontuário do pet. <a id="linkProntuarioPetAlerta" href="#">Abrir prontuário</a></small>
+                    </section>
+                </div>
+                <fieldset id="novoPetCampos" class="border rounded-3 p-3 mb-3" hidden>
+                    <legend class="float-none w-auto px-2 fs-6 fw-bold">Dados do animal perdido</legend>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="alertaNovoPetNome">Nome *</label>
+                        <input id="alertaNovoPetNome" type="text" class="form-control" maxlength="100">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="alertaNovoPetEspecie">Espécie *</label>
+                        <input id="alertaNovoPetEspecie" type="text" class="form-control" maxlength="50" placeholder="Ex.: cachorro, gato, ave">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold" for="alertaNovoPetRaca">Raça</label>
+                            <input id="alertaNovoPetRaca" type="text" class="form-control" maxlength="100">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold" for="alertaNovoPetSexo">Sexo</label>
+                            <select id="alertaNovoPetSexo" class="form-select">
+                                <option value="">Não informado</option>
+                                <option value="Macho">Macho</option>
+                                <option value="Fêmea">Fêmea</option>
+                            </select>
                         </div>
                     </div>
-                    <dl class="row small mb-0">
-                        <dt class="col-sm-4">Raça</dt><dd id="racaPetAlerta" class="col-sm-8 mb-2"></dd>
-                        <dt class="col-sm-4">Sexo</dt><dd id="sexoPetAlerta" class="col-sm-8 mb-2"></dd>
-                        <dt class="col-sm-4">Nascimento</dt><dd id="nascimentoPetAlerta" class="col-sm-8 mb-2"></dd>
-                        <dt class="col-sm-4">Peso</dt><dd id="pesoPetAlerta" class="col-sm-8 mb-2"></dd>
-                        <dt class="col-sm-4">Cor</dt><dd id="corPetAlerta" class="col-sm-8 mb-2"></dd>
-                        <dt class="col-sm-4">Microchip</dt><dd id="microchipPetAlerta" class="col-sm-8 mb-0"></dd>
-                    </dl>
-                    <small id="fotoPetAlertaFeedback" class="text-danger d-block mt-2" role="status" aria-live="polite"></small>
-                    <small class="text-muted d-block mt-2">Dados e foto são os mesmos do prontuário do pet. <a id="linkProntuarioPetAlerta" href="#">Abrir prontuário</a></small>
-                </section>
+                    <div>
+                        <label class="form-label fw-bold" for="alertaNovoPetCor">Cor</label>
+                        <input id="alertaNovoPetCor" type="text" class="form-control" maxlength="100">
+                    </div>
+                </fieldset>
                 <div class="mb-3">
                     <label class="form-label fw-bold" for="alertaData">Quando desapareceu? *</label>
                     <input id="alertaData" type="datetime-local" class="form-control" required>
@@ -247,6 +285,9 @@
         const alertaCadastroInfo = document.getElementById("alertaCadastroInfo");
         const alertasFeed = document.getElementById("alertasFeed");
         const alertaPet = document.getElementById("alertaPet");
+        const alertaPetModo = document.getElementById("alertaPetModo");
+        const petExistenteCampos = document.getElementById("petExistenteCampos");
+        const novoPetCampos = document.getElementById("novoPetCampos");
         const detalhesPetAlerta = document.getElementById("detalhesPetAlerta");
         const fotoPetAlerta = document.getElementById("fotoPetAlerta");
         const petSemFotoAlerta = document.getElementById("petSemFotoAlerta");
@@ -259,10 +300,22 @@
             petsDisponiveis = pets;
             alertaPet.replaceChildren(new Option("Selecione seu animal", ""));
             pets.forEach((pet) => alertaPet.add(new Option(`${pet.nome} (${pet.especie})`, pet.id)));
+            alertaPetModo.querySelector("option[value='existente']").disabled = pets.length === 0;
             if (pets.length === 0) {
                 document.getElementById("semPets").hidden = false;
-                alertaPet.disabled = true;
+                alertaPetModo.value = "novo";
             }
+            atualizarModoCadastroPet();
+        }
+
+        function atualizarModoCadastroPet() {
+            const cadastrarNovoPet = alertaPetModo.value === "novo";
+            petExistenteCampos.hidden = cadastrarNovoPet;
+            novoPetCampos.hidden = !cadastrarNovoPet;
+            alertaPet.disabled = cadastrarNovoPet || petsDisponiveis.length === 0;
+            alertaPet.required = !cadastrarNovoPet && petsDisponiveis.length > 0;
+            document.getElementById("alertaNovoPetNome").required = cadastrarNovoPet;
+            document.getElementById("alertaNovoPetEspecie").required = cadastrarNovoPet;
         }
 
         function formatarDataPet(valor) {
@@ -407,6 +460,7 @@
         }
 
         alertaPet.addEventListener("change", atualizarDetalhesPet);
+        alertaPetModo.addEventListener("change", atualizarModoCadastroPet);
 
         document.getElementById("alertaLocalizacao").addEventListener("click", () => {
             const mensagem = document.getElementById("alertaGeoFeedback");
@@ -449,22 +503,15 @@
             }
             try {
                 const pets = await PETiskoAPI.request("/api/pets");
-                if (pets.length === 0) {
-                    alertaCadastroInfo.replaceChildren(
-                        document.createTextNode("Para publicar um alerta, primeiro cadastre seu pet em "),
-                        Object.assign(document.createElement("a"), {
-                            href: "meuspets.html",
-                            textContent: "Meus Pets"
-                        }),
-                        document.createTextNode(". Você pode consultar os animais perdidos abaixo sem cadastrar um pet.")
-                    );
-                    alertaCadastroInfo.hidden = false;
-                    return;
-                }
-
                 carregarAnimais(pets);
                 alertaForm.hidden = false;
-                alertaCadastroInfo.hidden = true;
+                if (pets.length === 0) {
+                    alertaCadastroInfo.textContent =
+                        "Você pode informar os dados do animal diretamente neste anúncio. Ele também ficará cadastrado em Meus Pets.";
+                    alertaCadastroInfo.hidden = false;
+                } else {
+                    alertaCadastroInfo.hidden = true;
+                }
             } catch (error) {
                 if (error.status === 401) {
                     alertaCadastroInfo.replaceChildren(
@@ -497,25 +544,41 @@
             event.preventDefault();
             const botao = document.getElementById("alertaSalvar");
             botao.disabled = true;
+            const cadastrarNovoPet = alertaPetModo.value === "novo";
             const dataHora = document.getElementById("alertaData").value;
             const latitude = document.getElementById("alertaLatitude").value;
             const longitude = document.getElementById("alertaLongitude").value;
+            const dadosAlerta = {
+                data_desaparecimento: dataHora ? `${dataHora.replace("T", " ")}:00` : "",
+                local_desaparecimento: document.getElementById("alertaLocal").value,
+                cidade: document.getElementById("alertaCidade").value,
+                estado: document.getElementById("alertaEstado").value.toUpperCase(),
+                descricao: document.getElementById("alertaDescricao").value || null,
+                contato: document.getElementById("alertaContato").value || null,
+                latitude: latitude ? Number(latitude) : null,
+                longitude: longitude ? Number(longitude) : null
+            };
+            if (cadastrarNovoPet) {
+                dadosAlerta.pet = {
+                    nome: document.getElementById("alertaNovoPetNome").value,
+                    especie: document.getElementById("alertaNovoPetEspecie").value,
+                    raca: document.getElementById("alertaNovoPetRaca").value || null,
+                    sexo: document.getElementById("alertaNovoPetSexo").value || null,
+                    cor: document.getElementById("alertaNovoPetCor").value || null
+                };
+            } else {
+                dadosAlerta.pet_id = Number(alertaPet.value);
+            }
             try {
                 await PETiskoAPI.request("/api/animais-perdidos", {
                     method: "POST",
-                    body: JSON.stringify({
-                        pet_id: Number(alertaPet.value),
-                        data_desaparecimento: dataHora ? `${dataHora.replace("T", " ")}:00` : "",
-                        local_desaparecimento: document.getElementById("alertaLocal").value,
-                        cidade: document.getElementById("alertaCidade").value,
-                        estado: document.getElementById("alertaEstado").value.toUpperCase(),
-                        descricao: document.getElementById("alertaDescricao").value || null,
-                        contato: document.getElementById("alertaContato").value || null,
-                        latitude: latitude ? Number(latitude) : null,
-                        longitude: longitude ? Number(longitude) : null
-                    })
+                    body: JSON.stringify(dadosAlerta)
                 });
                 alertaForm.reset();
+                if (cadastrarNovoPet) {
+                    alertaPetModo.value = "novo";
+                }
+                atualizarModoCadastroPet();
                 document.getElementById("alertaGeoFeedback").textContent =
                     "A localização é opcional e só será salva se você autorizar.";
                 PETiskoAPI.showMessage(alertaFeedback, "Alerta publicado com sucesso.", "success");
