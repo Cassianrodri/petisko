@@ -16,6 +16,12 @@ class AcessoPet(db.Model):
         nullable=False
     )
 
+    veterinario_id = db.Column(
+        db.Integer,
+        db.ForeignKey("veterinarios.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
     codigo = db.Column(
         db.String(20),
         unique=True,
@@ -26,7 +32,8 @@ class AcessoPet(db.Model):
         db.Enum(
             "pendente",
             "aceito",
-            "recusado"
+            "recusado",
+            name="acessopetstatus",
         ),
         nullable=False,
         default="pendente"
