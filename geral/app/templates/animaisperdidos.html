@@ -156,11 +156,12 @@
     <main class="container feed-container">
         <section id="feedAnimais" class="mt-4 feed-publico">
             <h1 class="h4 fw-bold mb-3">Animais perdidos</h1>
-            <p class="text-muted">Consulte os anúncios publicados. Não é necessário entrar na conta nem cadastrar um animal.</p>
+            <p class="text-muted">Consulte os anúncios publicados. Não é necessário entrar na conta nem cadastrar um animal. Novos anúncios aparecem automaticamente em até 30 segundos.</p>
             <button id="abrirCadastroAlerta" type="button" class="btn btn-outline-danger btn-sm mb-3">
                 <i class="bi bi-megaphone me-1"></i>Publicar anúncio
             </button>
             <div id="alertasFeed" class="text-muted" role="status" aria-live="polite">Carregando animais perdidos...</div>
+            <p id="alertasAtualizacaoFeedback" class="small text-danger mt-2" role="status" aria-live="polite" hidden></p>
         </section>
         <section id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden>
             <h1 class="h4 fw-bold mb-3"><i class="bi bi-megaphone-fill text-danger me-2"></i>Cadastrar animal perdido</h1>
@@ -482,12 +483,32 @@
             );
         });
 
+        let assinaturaAlertas;
+        let carregandoAlertas = false;
+
         async function carregarPagina() {
+            if (carregandoAlertas) {
+                return;
+            }
+            carregandoAlertas = true;
             try {
                 const alertas = await PETiskoAPI.request("/api/animais-perdidos");
-                renderizarAlertas(alertas);
+                const assinatura = JSON.stringify(alertas);
+                document.getElementById("alertasAtualizacaoFeedback").hidden = true;
+                if (assinatura !== assinaturaAlertas) {
+                    assinaturaAlertas = assinatura;
+                    renderizarAlertas(alertas);
+                }
             } catch (error) {
-                alertasFeed.textContent = `Não foi possível carregar os animais perdidos: ${error.message}`;
+                if (assinaturaAlertas === undefined) {
+                    alertasFeed.textContent = `Não foi possível carregar os animais perdidos: ${error.message}`;
+                } else {
+                    const feedback = document.getElementById("alertasAtualizacaoFeedback");
+                    feedback.textContent = "Não foi possível atualizar os anúncios. Os dados já carregados continuam visíveis.";
+                    feedback.hidden = false;
+                }
+            } finally {
+                carregandoAlertas = false;
             }
         }
 
@@ -591,6 +612,16 @@
         });
 
         carregarPagina();
+        window.setInterval(() => {
+            if (!document.hidden) {
+                carregarPagina();
+            }
+        }, 30000);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                carregarPagina();
+            }
+        });
     </script>
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

@@ -24,6 +24,11 @@ somente pela rede local; para disponibilizar o site pela internet, publique-o
 em um serviço de hospedagem. O processo também usa a porta definida pela
 variável de ambiente `PORT` (5000 por padrão). A depuração fica desativada por
 padrão; não habilite `FLASK_DEBUG` em um servidor acessível por outras pessoas.
+Todos os computadores precisam acessar o mesmo endereço do servidor. Assim, os
+cadastros ficam no banco desse servidor; executar o site separadamente em cada
+computador cria bancos locais que não se sincronizam. O mapa de pet shops e o
+feed de animais perdidos atualizam automaticamente a cada 30 segundos enquanto
+a página estiver aberta.
 
 Contas dos tipos tutor e pet shop podem usar o mesmo login para cadastrar pets
 e um estabelecimento. A conta de veterinário continua com permissões próprias.
@@ -81,12 +86,12 @@ foto ou informe um novo pet no próprio formulário. A foto só fica pública
 enquanto o alerta estiver com status "perdido".
 
 No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
-tenta localizar o estabelecimento no mapa com o Nominatim/OpenStreetMap. A
-localização é obrigatória para concluir o cadastro; se a busca pelo CEP não
-encontrar o ponto, informe as coordenadas manualmente. Quem já tem um cadastro
-sem localização pode atualizá-la em "Meus Pets" pelo CEP. O mapa usa tiles
-vetoriais do OpenFreeMap com MapLibre e exibe a atribuição requerida a
-OpenFreeMap, OpenMapTiles e OpenStreetMap.
+tenta localizar o endereço completo com o Nominatim/OpenStreetMap. O CEP e o
+geocodificador podem apontar apenas para uma posição aproximada: informe o
+número e clique no mapa ou arraste o marcador para ajustar a posição exata.
+Quem já tem um cadastro pode atualizar pelo CEP e corrigir o ponto em "Meus
+Pets". O mapa usa tiles vetoriais do OpenFreeMap com MapLibre e exibe a
+atribuição requerida a OpenFreeMap, OpenMapTiles e OpenStreetMap.
 Na página inicial e no mapa, também é possível buscar por CEP; isso permite
 ordenar os estabelecimentos ativos pela proximidade mesmo em computadores sem
 GPS. O CEP é consultado no ViaCEP e convertido em localização pelo

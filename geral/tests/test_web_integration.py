@@ -80,6 +80,7 @@ class WebIntegrationTests(unittest.TestCase):
     def test_all_html_templates_are_served(self):
         home_page = self.client.get("/")
         self.assertEqual(home_page.status_code, 200)
+        self.assertIn(b"30000", home_page.data)
         self.assertIn(b"mapaPetshopsHome", home_page.data)
         self.assertIn(b"/api/petshops/mapa", home_page.data)
         self.assertIn(b"buscarCepPetshopsHome", home_page.data)
@@ -97,6 +98,7 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PETiskoLocation", response.data)
             self.assertIn(b"viacep.com.br", response.data)
+            self.assertIn(b"buscarPorEndereco", response.data)
         with self.client.get("/static/css/theme.css") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'data-bs-theme="dark"', response.data)
@@ -113,6 +115,7 @@ class WebIntegrationTests(unittest.TestCase):
 
         with self.client.get("/mapa.html") as response:
             self.assertEqual(response.status_code, 200)
+            self.assertIn(b"30000", response.data)
             self.assertIn(b"buscarCepPetshops", response.data)
             self.assertIn(b"PETiskoLocation.buscarPorCep", response.data)
             self.assertNotIn(b"navigator.geolocation", response.data)
@@ -407,9 +410,11 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"latitudePetshop", response.data)
         self.assertIn(b"longitudePetshop", response.data)
         self.assertIn(
-            b"const localizacaoEncontrada = await buscarEnderecoPorCep()",
+            b"PETiskoLocation.buscarPorEndereco",
             response.data,
         )
+        self.assertIn(b'id="petshopLocationMap"', response.data)
+        self.assertIn(b"new maplibregl.Marker({ draggable: true })", response.data)
 
     def test_existing_petshop_can_add_location_and_appear_on_map(self):
         headers = self.criar_conta(
@@ -445,6 +450,53 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         map_petshops = self.client.get("/api/petshops/mapa").get_json()
         self.assertEqual([shop["id"] for shop in map_petshops], [petshop_id])
+
+    def test_public_registrations_are_shared_with_other_clients(self):
+        public_client = self.app.test_client()
+        petshop_headers = self.criar_conta(
+            "petshop-compartilhado@example.com",
+            tipo="petshop",
+        )
+        petshop_response = self.client.post(
+            "/api/petshops",
+            headers=petshop_headers,
+            json={
+                "nome_fantasia": "Pet Shop Compartilhado",
+                "endereco": "Rua Um, 10",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "latitude": -25.095,
+                "longitude": -50.161,
+            },
+        )
+        self.assertEqual(petshop_response.status_code, 201)
+        petshops = public_client.get("/api/petshops/mapa").get_json()
+        self.assertEqual(
+            [petshop["nome_fantasia"] for petshop in petshops],
+            ["Pet Shop Compartilhado"],
+        )
+
+        owner_headers = self.criar_conta("animal-compartilhado@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Bidu", "especie": "Cachorro"},
+        )
+        self.assertEqual(pet_response.status_code, 201)
+        alert_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+            json={
+                "pet_id": pet_response.get_json()["pet"]["id"],
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        self.assertEqual(alert_response.status_code, 201)
+        alerts = public_client.get("/api/animais-perdidos").get_json()
+        self.assertEqual([alert["pet_nome"] for alert in alerts], ["Bidu"])
 
     def test_pet_details_are_isolated_between_accounts(self):
         first_registration = self.client.post(
@@ -677,6 +729,7 @@ class WebIntegrationTests(unittest.TestCase):
     def test_lost_animals_are_publicly_visible_without_pet_registration(self):
         public_page = self.client.get("/animaisperdidos.html")
         self.assertEqual(public_page.status_code, 200)
+        self.assertIn(b"30000", public_page.data)
         self.assertIn(b'Consulte os an', public_page.data)
         self.assertIn(b'id="alertaPetModo"', public_page.data)
         self.assertIn(b'id="alertaNovoPetNome"', public_page.data)
@@ -1045,6 +1098,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotIn(b"navigator.geolocation", map_page.data)
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"PETiskoLocation.buscarPorCep", my_pets_page.data)
+        self.assertIn(b"Ajustar ponto no mapa", my_pets_page.data)
         self.assertNotIn(b"navigator.geolocation", my_pets_page.data)
 
         invalid_registration = self.client.post(

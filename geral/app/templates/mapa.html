@@ -30,7 +30,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <h1 class="h3 fw-bold mb-1">Pet shops próximos</h1>
-                    <p class="text-muted mb-0">Informe seu CEP para ordenar os estabelecimentos pela proximidade.</p>
+                    <p class="text-muted mb-0">Informe seu CEP para ordenar os estabelecimentos pela proximidade. Novos cadastros aparecem automaticamente em até 30 segundos.</p>
                 </div>
                 <form id="buscarCepPetshops" class="d-flex gap-2">
                     <label class="visually-hidden" for="cepPetshops">CEP</label>
@@ -40,6 +40,7 @@
             </div>
             <p id="cepFeedback" class="small text-muted" role="status" aria-live="polite"></p>
             <div id="mapaFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <p id="atualizacaoPetshopsFeedback" class="small text-danger" role="status" aria-live="polite" hidden></p>
             <div id="petshopsMap" aria-label="Mapa de pet shops próximos"></div>
             <h2 class="h5 fw-bold mt-4">Estabelecimentos próximos</h2>
             <div id="listaPetshops" class="text-muted">Carregando pet shops...</div>
@@ -58,6 +59,8 @@
         let marcadores = [];
         let petshops = [];
         let referenciaBusca;
+        let assinaturaPetshops;
+        let carregandoPetshops = false;
 
         if (maplibreDisponivel) {
             mapa = new maplibregl.Map({
@@ -93,7 +96,7 @@
             return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
-        function renderizarPetshops() {
+        function renderizarPetshops(ajustarEnquadramento = true) {
             marcadores.forEach((marcador) => marcador.remove());
             marcadores = [];
             const localizacoes = petshops.filter((petshop) =>
@@ -134,7 +137,7 @@
             }
             ordenados.forEach((petshop) => {
                 let marker;
-                if (mapa && mapaPronto) {
+                if (ajustarEnquadramento && mapa && mapaPronto) {
                     const popup = document.createElement("div");
                     const nome = document.createElement("strong");
                     nome.textContent = petshop.nome_fantasia;
@@ -267,17 +270,46 @@
             }
         });
 
-        async function carregarPetshops() {
+        async function carregarPetshops(manterVisualizacao = false) {
+            if (carregandoPetshops) {
+                return;
+            }
+            carregandoPetshops = true;
             try {
-                petshops = await PETiskoAPI.request("/api/petshops/mapa");
-                renderizarPetshops();
+                const resultado = await PETiskoAPI.request("/api/petshops/mapa");
+                const assinatura = JSON.stringify(resultado);
+                document.getElementById("atualizacaoPetshopsFeedback").hidden = true;
+                if (assinatura !== assinaturaPetshops) {
+                    const primeiraCarga = assinaturaPetshops === undefined;
+                    petshops = resultado;
+                    assinaturaPetshops = assinatura;
+                    renderizarPetshops(primeiraCarga || !manterVisualizacao);
+                }
             } catch (error) {
-                PETiskoAPI.showMessage(mapaFeedback, error.message);
-                listaPetshops.textContent = "Não foi possível carregar os pet shops.";
+                if (assinaturaPetshops === undefined) {
+                    PETiskoAPI.showMessage(mapaFeedback, error.message);
+                    listaPetshops.textContent = "Não foi possível carregar os pet shops.";
+                } else {
+                    const feedback = document.getElementById("atualizacaoPetshopsFeedback");
+                    feedback.textContent = "Não foi possível atualizar os pet shops. Os dados já carregados continuam visíveis.";
+                    feedback.hidden = false;
+                }
+            } finally {
+                carregandoPetshops = false;
             }
         }
 
         carregarPetshops();
+        window.setInterval(() => {
+            if (!document.hidden) {
+                carregarPetshops(true);
+            }
+        }, 30000);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) {
+                carregarPetshops(true);
+            }
+        });
     </script>
 </body>
 </html>
