@@ -11,8 +11,84 @@
         body { background: #fcae49; min-height: 100vh; }
         .map-page { max-width: 1100px; }
         #petshopsMap { height: min(60vh, 560px); min-height: 340px; border-radius: 10px; }
+        .map-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+        }
+        .map-layout.has-selection {
+            grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+        }
+        .petshop-details {
+            height: min(60vh, 560px);
+            min-height: 340px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #fff;
+        }
+        .petshop-details-photo {
+            position: relative;
+            height: 190px;
+            background: #fff1d6;
+        }
+        .petshop-details-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .petshop-photo-placeholder {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            color: #b7791f;
+            font-size: 4rem;
+        }
+        .petshop-details-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #fff;
+        }
+        .petshop-detail-content { padding: 18px; }
+        .petshop-detail-tabs { border-bottom: 1px solid #dee2e6; }
+        .petshop-detail-tabs button {
+            border: 0;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: #64748b;
+            padding: 10px 12px;
+        }
+        .petshop-detail-tabs button[aria-selected="true"] {
+            border-bottom-color: #0d9488;
+            color: #0f766e;
+            font-weight: 700;
+        }
+        .petshop-detail-row {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .petshop-detail-row i {
+            color: #0d9488;
+            font-size: 1.15rem;
+        }
+        .petshop-detail-row p { margin: 0; white-space: pre-line; }
+        .petshop-popup-photo {
+            width: 100%;
+            max-height: 120px;
+            object-fit: cover;
+            border-radius: 8px 8px 0 0;
+        }
         .petshop-item { border-bottom: 1px solid #e2e8f0; padding: 14px 0; }
         .petshop-item:last-child { border-bottom: 0; }
+        @media (max-width: 767.98px) {
+            .map-layout.has-selection { grid-template-columns: minmax(0, 1fr); }
+            .petshop-details { height: 360px; min-height: 0; }
+            #petshopsMap { height: min(55vh, 480px); min-height: 300px; }
+        }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
@@ -41,7 +117,57 @@
             <p id="cepFeedback" class="small text-muted" role="status" aria-live="polite"></p>
             <div id="mapaFeedback" class="alert" role="status" aria-live="polite" hidden></div>
             <p id="atualizacaoPetshopsFeedback" class="small text-danger" role="status" aria-live="polite" hidden></p>
-            <div id="petshopsMap" aria-label="Mapa de pet shops próximos"></div>
+            <div id="mapaLayout" class="map-layout">
+                <aside id="petshopDetalhes" class="petshop-details" aria-label="Detalhes do pet shop" hidden>
+                    <div class="petshop-details-photo">
+                        <img id="petshopDetalheFoto" alt="" hidden>
+                        <div id="petshopFotoPlaceholder" class="petshop-photo-placeholder" aria-hidden="true">
+                            <i class="bi bi-shop"></i>
+                        </div>
+                        <button id="fecharPetshopDetalhes" class="btn btn-light btn-sm rounded-circle petshop-details-close" type="button" aria-label="Fechar detalhes">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <div class="petshop-detail-content">
+                        <span class="small text-muted">Pet shop</span>
+                        <h2 id="petshopDetalheNome" class="h4 fw-bold mb-1"></h2>
+                        <p id="petshopDetalheResumo" class="small text-muted mb-2"></p>
+                        <div class="petshop-detail-tabs d-flex" role="tablist" aria-label="Informações do pet shop">
+                            <button id="petshopVisaoGeralTab" type="button" role="tab" aria-selected="true" aria-controls="petshopVisaoGeral">Visão geral</button>
+                            <button id="petshopSobreTab" type="button" role="tab" aria-selected="false" aria-controls="petshopSobre">Sobre</button>
+                        </div>
+                        <section id="petshopVisaoGeral" role="tabpanel" aria-labelledby="petshopVisaoGeralTab" class="pt-3">
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <button id="verPetshopNoMapa" class="btn btn-sm btn-outline-primary" type="button">
+                                    <i class="bi bi-geo-alt me-1"></i>Ver no mapa
+                                </button>
+                                <a id="ligarPetshopDetalhes" class="btn btn-sm btn-outline-success" hidden>
+                                    <i class="bi bi-telephone me-1"></i>Ligar
+                                </a>
+                                <a id="rotaPetshopDetalhes" class="btn btn-sm btn-dark" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-sign-turn-right me-1"></i>Como chegar
+                                </a>
+                            </div>
+                            <div id="enderecoPetshopDetalhes" class="petshop-detail-row" hidden>
+                                <i class="bi bi-geo-alt"></i><p></p>
+                            </div>
+                            <div id="horarioPetshopDetalhes" class="petshop-detail-row" hidden>
+                                <i class="bi bi-clock"></i><p></p>
+                            </div>
+                            <div id="telefonePetshopDetalhes" class="petshop-detail-row" hidden>
+                                <i class="bi bi-telephone"></i><p></p>
+                            </div>
+                            <div id="emailPetshopDetalhes" class="petshop-detail-row" hidden>
+                                <i class="bi bi-envelope"></i><p></p>
+                            </div>
+                        </section>
+                        <section id="petshopSobre" role="tabpanel" aria-labelledby="petshopSobreTab" class="pt-3" hidden>
+                            <p id="descricaoPetshopDetalhes" class="text-muted mb-0"></p>
+                        </section>
+                    </div>
+                </aside>
+                <div id="petshopsMap" aria-label="Mapa de pet shops próximos"></div>
+            </div>
             <h2 class="h5 fw-bold mt-4">Estabelecimentos próximos</h2>
             <div id="listaPetshops" class="text-muted">Carregando pet shops...</div>
             <a href="cadastropetshop.html" class="btn btn-outline-dark btn-sm mt-3">Cadastrar meu pet shop</a>
@@ -53,14 +179,19 @@
     <script>
         const mapaFeedback = document.getElementById("mapaFeedback");
         const listaPetshops = document.getElementById("listaPetshops");
+        const mapaLayout = document.getElementById("mapaLayout");
+        const detalhesPetshop = document.getElementById("petshopDetalhes");
         const maplibreDisponivel = typeof window.maplibregl !== "undefined";
         let mapa;
         let mapaPronto = false;
         let marcadores = [];
+        let marcadoresPorPetshop = new Map();
+        let marcadorSelecionado;
         let petshops = [];
         let referenciaBusca;
         let assinaturaPetshops;
         let carregandoPetshops = false;
+        let petshopSelecionadoId = null;
 
         if (maplibreDisponivel) {
             mapa = new maplibregl.Map({
@@ -96,9 +227,164 @@
             return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
+        function enderecoPetshop(petshop) {
+            return [
+                [petshop.endereco, petshop.numero].filter(Boolean).join(", "),
+                petshop.bairro,
+                `${petshop.cidade}/${petshop.estado}`,
+                petshop.cep ? `CEP ${petshop.cep}` : null
+            ].filter(Boolean).join(" · ");
+        }
+
+        function preencherLinhaDetalhe(id, valor) {
+            const linha = document.getElementById(id);
+            linha.hidden = !valor;
+            if (valor) {
+                linha.querySelector("p").textContent = valor;
+            }
+        }
+
+        function selecionarPetshop(petshop, centralizar = false) {
+            const marcador = marcadoresPorPetshop.get(petshop.id);
+            if (
+                marcadorSelecionado
+                && marcadorSelecionado !== marcador
+                && marcadorSelecionado.getPopup()
+                && marcadorSelecionado.getPopup().isOpen()
+            ) {
+                marcadorSelecionado.togglePopup();
+            }
+            marcadorSelecionado = marcador;
+            petshopSelecionadoId = petshop.id;
+            mapaLayout.classList.add("has-selection");
+            detalhesPetshop.hidden = false;
+            document.getElementById("petshopDetalheNome").textContent =
+                petshop.nome_fantasia;
+            document.getElementById("petshopDetalheResumo").textContent =
+                [petshop.cidade, petshop.estado].filter(Boolean).join(" · ");
+
+            const foto = document.getElementById("petshopDetalheFoto");
+            const placeholder = document.getElementById("petshopFotoPlaceholder");
+            const fotoValida = typeof petshop.foto === "string"
+                && /^https?:\/\//i.test(petshop.foto);
+            foto.hidden = !fotoValida;
+            placeholder.hidden = fotoValida;
+            if (fotoValida) {
+                foto.src = petshop.foto;
+            } else {
+                foto.removeAttribute("src");
+            }
+
+            preencherLinhaDetalhe(
+                "enderecoPetshopDetalhes",
+                enderecoPetshop(petshop)
+            );
+            preencherLinhaDetalhe(
+                "horarioPetshopDetalhes",
+                petshop.horario_funcionamento
+            );
+            preencherLinhaDetalhe(
+                "telefonePetshopDetalhes",
+                petshop.telefone
+            );
+            preencherLinhaDetalhe(
+                "emailPetshopDetalhes",
+                petshop.email
+            );
+            document.getElementById("descricaoPetshopDetalhes").textContent =
+                petshop.descricao || "Descrição não informada.";
+
+            const telefoneLink = document.getElementById("ligarPetshopDetalhes");
+            telefoneLink.hidden = !petshop.telefone;
+            telefoneLink.href = petshop.telefone
+                ? `tel:${petshop.telefone.replace(/[^\d+]/g, "")}`
+                : "";
+            document.getElementById("rotaPetshopDetalhes").href =
+                `https://www.google.com/maps/dir/?api=1&destination=${petshop.latitude},${petshop.longitude}`;
+
+            if (centralizar && mapa && mapaPronto) {
+                mapa.flyTo({
+                    center: [petshop.longitude, petshop.latitude],
+                    zoom: 15
+                });
+                if (
+                    marcador
+                    && marcador.getPopup()
+                    && !marcador.getPopup().isOpen()
+                ) {
+                    marcador.togglePopup();
+                }
+            }
+            window.requestAnimationFrame(() => {
+                if (mapa && mapaPronto) {
+                    mapa.resize();
+                }
+            });
+        }
+
+        function fecharDetalhesPetshop() {
+            detalhesPetshop.hidden = true;
+            mapaLayout.classList.remove("has-selection");
+            petshopSelecionadoId = null;
+            if (
+                marcadorSelecionado
+                && marcadorSelecionado.getPopup()
+                && marcadorSelecionado.getPopup().isOpen()
+            ) {
+                marcadorSelecionado.togglePopup();
+            }
+            marcadorSelecionado = undefined;
+            window.requestAnimationFrame(() => {
+                if (mapa && mapaPronto) {
+                    mapa.resize();
+                }
+            });
+        }
+
+        document.getElementById("fecharPetshopDetalhes").addEventListener(
+            "click",
+            fecharDetalhesPetshop
+        );
+        document.getElementById("verPetshopNoMapa").addEventListener(
+            "click",
+            () => {
+                const selecionado = petshops.find(
+                    (petshop) => petshop.id === petshopSelecionadoId
+                );
+                if (selecionado) {
+                    selecionarPetshop(selecionado, true);
+                }
+            }
+        );
+
+        const abasDetalhesPetshop = [
+            {
+                botao: document.getElementById("petshopVisaoGeralTab"),
+                painel: document.getElementById("petshopVisaoGeral")
+            },
+            {
+                botao: document.getElementById("petshopSobreTab"),
+                painel: document.getElementById("petshopSobre")
+            }
+        ];
+        abasDetalhesPetshop.forEach((aba) => {
+            aba.botao.addEventListener("click", () => {
+                abasDetalhesPetshop.forEach((outraAba) => {
+                    const selecionada = outraAba === aba;
+                    outraAba.botao.setAttribute(
+                        "aria-selected",
+                        String(selecionada)
+                    );
+                    outraAba.painel.hidden = !selecionada;
+                });
+            });
+        });
+
         function renderizarPetshops(ajustarEnquadramento = true) {
             marcadores.forEach((marcador) => marcador.remove());
             marcadores = [];
+            marcadoresPorPetshop.clear();
+            marcadorSelecionado = undefined;
             const localizacoes = petshops.filter((petshop) =>
                 petshop.ativo
                 && Number.isFinite(petshop.latitude)
@@ -122,6 +408,9 @@
 
             listaPetshops.replaceChildren();
             if (ordenados.length === 0 && semLocalizacao.length === 0) {
+                if (petshopSelecionadoId !== null) {
+                    fecharDetalhesPetshop();
+                }
                 listaPetshops.textContent =
                     "Ainda não há pet shops ativos cadastrados.";
                 return;
@@ -137,43 +426,60 @@
             }
             ordenados.forEach((petshop) => {
                 let marker;
-                if (ajustarEnquadramento && mapa && mapaPronto) {
+                if (mapa && mapaPronto) {
                     const popup = document.createElement("div");
+                    popup.className = "petshop-map-popup";
+                    if (
+                        typeof petshop.foto === "string"
+                        && /^https?:\/\//i.test(petshop.foto)
+                    ) {
+                        const foto = document.createElement("img");
+                        foto.className = "petshop-popup-photo";
+                        foto.src = petshop.foto;
+                        foto.alt = "";
+                        popup.append(foto);
+                    }
                     const nome = document.createElement("strong");
                     nome.textContent = petshop.nome_fantasia;
                     const endereco = document.createElement("div");
-                    endereco.textContent = [
-                        [petshop.endereco, petshop.numero].filter(Boolean).join(", "),
-                        petshop.bairro,
-                        `${petshop.cidade}/${petshop.estado}`,
-                        petshop.cep ? `CEP ${petshop.cep}` : null
-                    ].filter(Boolean).join(" · ");
-                    popup.append(nome, endereco);
-                    if (petshop.telefone) {
-                        const telefone = document.createElement("div");
-                        telefone.textContent = `Telefone: ${petshop.telefone}`;
-                        popup.append(telefone);
-                    }
+                    endereco.className = "small text-muted";
+                    endereco.textContent = enderecoPetshop(petshop);
+                    const abrirDetalhes = document.createElement("button");
+                    abrirDetalhes.type = "button";
+                    abrirDetalhes.className = "btn btn-sm btn-outline-primary mt-2";
+                    abrirDetalhes.textContent = "Ver detalhes";
+                    abrirDetalhes.addEventListener("click", (evento) => {
+                        evento.stopPropagation();
+                        selecionarPetshop(petshop);
+                    });
+                    popup.append(nome, endereco, abrirDetalhes);
                     marker = new maplibregl.Marker()
                         .setLngLat([petshop.longitude, petshop.latitude])
                         .setPopup(new maplibregl.Popup().setDOMContent(popup))
                         .addTo(mapa);
+                    marker.getElement().addEventListener("click", () => {
+                        selecionarPetshop(petshop);
+                    });
                     marcadores.push(marker);
+                    marcadoresPorPetshop.set(petshop.id, marker);
                 }
 
                 const item = document.createElement("article");
                 item.className = "petshop-item";
                 const titulo = document.createElement("h3");
                 titulo.className = "h6 fw-bold mb-1";
-                titulo.textContent = petshop.nome_fantasia;
+                const abrirDetalhesLista = document.createElement("button");
+                abrirDetalhesLista.type = "button";
+                abrirDetalhesLista.className =
+                    "btn btn-link link-dark text-start text-decoration-none p-0 fw-bold";
+                abrirDetalhesLista.textContent = petshop.nome_fantasia;
+                abrirDetalhesLista.addEventListener("click", () => {
+                    selecionarPetshop(petshop, true);
+                });
+                titulo.append(abrirDetalhesLista);
                 const detalhes = document.createElement("p");
                 detalhes.className = "text-muted mb-2";
-                detalhes.textContent = [
-                    [petshop.endereco, petshop.numero].filter(Boolean).join(", "),
-                    petshop.bairro,
-                    `${petshop.cidade}/${petshop.estado}`,
-                    petshop.cep ? `CEP ${petshop.cep}` : null
-                ].filter(Boolean).join(" · ");
+                detalhes.textContent = enderecoPetshop(petshop);
                 const acoes = document.createElement("div");
                 acoes.className = "d-flex flex-wrap gap-2";
                 if (mapa && mapaPronto) {
@@ -182,11 +488,7 @@
                     mostrar.className = "btn btn-sm btn-outline-primary";
                     mostrar.textContent = "Ver no mapa";
                     mostrar.addEventListener("click", () => {
-                        mapa.flyTo({
-                            center: [petshop.longitude, petshop.latitude],
-                            zoom: 15
-                        });
-                        marker.togglePopup();
+                        selecionarPetshop(petshop, true);
                     });
                     acoes.append(mostrar);
                 }
@@ -228,7 +530,7 @@
                 listaPetshops.append(item);
             });
 
-            if (mapa && mapaPronto) {
+            if (mapa && mapaPronto && ajustarEnquadramento) {
                 const bounds = new maplibregl.LngLatBounds();
                 ordenados.slice(0, referenciaBusca ? 5 : ordenados.length).forEach((petshop) => {
                     bounds.extend([petshop.longitude, petshop.latitude]);
@@ -247,6 +549,21 @@
                         padding: 30,
                         maxZoom: referenciaBusca ? 14 : 12
                     });
+                }
+            }
+
+            if (petshopSelecionadoId !== null) {
+                const selecionado = petshops.find(
+                    (petshop) => petshop.id === petshopSelecionadoId
+                );
+                if (
+                    selecionado
+                    && Number.isFinite(selecionado.latitude)
+                    && Number.isFinite(selecionado.longitude)
+                ) {
+                    selecionarPetshop(selecionado);
+                } else {
+                    fecharDetalhesPetshop();
                 }
             }
         }

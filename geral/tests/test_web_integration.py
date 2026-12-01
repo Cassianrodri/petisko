@@ -203,6 +203,24 @@ class WebIntegrationTests(unittest.TestCase):
                 for link in expected_links:
                     self.assertIn(link, response.data)
 
+    def test_sidebar_menus_link_to_home_and_do_not_show_more(self):
+        pages = (
+            "animaisperdidos.html",
+            "configuracoes.html",
+            "consultas.html",
+            "index.html",
+            "meuspets.html",
+            "perfil.html",
+            "suporte.html",
+            "vacinas.html",
+        )
+        for page in pages:
+            with self.subTest(page=page):
+                response = self.client.get(f"/{page}")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b">p\xc3\xa1gina inicial</a>", response.data)
+                self.assertNotIn(b">mais</a>", response.data.lower())
+
     def test_support_message_requires_smtp_configuration(self):
         smtp_config = {
             "SMTP_HOST": None,
@@ -1124,6 +1142,9 @@ class WebIntegrationTests(unittest.TestCase):
         map_page = self.client.get("/mapa.html")
         self.assertIn(b"maplibreDisponivel", map_page.data)
         self.assertIn(b"carregarPetshops();", map_page.data)
+        self.assertIn(b'id="petshopDetalhes"', map_page.data)
+        self.assertIn(b"selecionarPetshop(petshop)", map_page.data)
+        self.assertIn(b"marcadoresPorPetshop.set(petshop.id, marker)", map_page.data)
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", map_page.data)
         self.assertNotIn(b"{s}.tile.openstreetmap.org", map_page.data)
         self.assertNotIn(b"navigator.geolocation", map_page.data)
