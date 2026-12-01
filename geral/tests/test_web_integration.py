@@ -117,6 +117,16 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertIn(b"PETiskoLocation.buscarPorCep", response.data)
             self.assertNotIn(b"navigator.geolocation", response.data)
 
+        with self.client.get("/consultas.html") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b'id="consultaForm"', response.data)
+            self.assertIn(b"/api/consultas/cadastrar", response.data)
+
+        with self.client.get("/vacinas.html") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b'id="vacinaForm"', response.data)
+            self.assertIn(b"/api/vacinas/cadastrar", response.data)
+
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
         self.assertIn(b"api/petshops/me", my_pets_page.data)
@@ -498,6 +508,10 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"/api/pets/", response.data)
         self.assertIn(b"fotoPetArquivo", response.data)
         self.assertIn(b"listaVacinas", response.data)
+        self.assertIn(b"/api/alergias/pet/", response.data)
+        self.assertIn(b'id="formConsultaProntuario"', response.data)
+        self.assertIn(b'id="formVacinaProntuario"', response.data)
+        self.assertIn(b'id="formAlergiaProntuario"', response.data)
         self.assertNotIn(b"VET789", response.data)
         self.assertNotIn(b"Ana Paula Silva", response.data)
 
@@ -579,6 +593,86 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"petshopsMap", page.data)
         self.assertIn(b"buscarCepPetshops", page.data)
         self.assertNotIn(b"localizarUsuario", page.data)
+
+    def test_pet_owner_can_save_consultations_vaccines_and_allergies(self):
+        headers = self.criar_conta("prontuario@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        self.assertEqual(pet_response.status_code, 201)
+        pet_id = pet_response.get_json()["pet"]["id"]
+
+        consultation = self.client.post(
+            "/api/consultas/cadastrar",
+            headers=headers,
+            json={
+                "pet_id": pet_id,
+                "data_consulta": "2026-12-01T10:30",
+                "veterinario": "Dra. Silva",
+                "motivo": "Consulta de rotina",
+            },
+        )
+        self.assertEqual(consultation.status_code, 201)
+        self.assertEqual(
+            consultation.get_json()["consulta"]["veterinario"],
+            "Dra. Silva",
+        )
+
+        vaccine = self.client.post(
+            "/api/vacinas/cadastrar",
+            headers=headers,
+            json={
+                "pet_id": pet_id,
+                "nome": "Antirrábica",
+                "data_aplicacao": "2026-12-01",
+                "proxima_dose": "2027-12-01",
+            },
+        )
+        self.assertEqual(vaccine.status_code, 201)
+
+        allergy = self.client.post(
+            "/api/alergias",
+            headers=headers,
+            json={
+                "pet_id": pet_id,
+                "nome": "Dipirona",
+                "observacoes": "Reação cutânea",
+            },
+        )
+        self.assertEqual(allergy.status_code, 201)
+
+        self.assertEqual(
+            len(self.client.get(
+                f"/api/consultas/pet/{pet_id}",
+                headers=headers,
+            ).get_json()),
+            1,
+        )
+        self.assertEqual(
+            len(self.client.get(
+                f"/api/vacinas/pet/{pet_id}",
+                headers=headers,
+            ).get_json()),
+            1,
+        )
+        self.assertEqual(
+            self.client.get(
+                f"/api/alergias/pet/{pet_id}",
+                headers=headers,
+            ).get_json()[0]["nome"],
+            "Dipirona",
+        )
+
+        other_headers = self.criar_conta("outra-conta-prontuario@example.com")
+        self.assertEqual(
+            self.client.get(
+                f"/api/alergias/pet/{pet_id}",
+                headers=other_headers,
+            ).status_code,
+            403,
+        )
 
     def test_lost_animals_are_publicly_visible_without_pet_registration(self):
         public_page = self.client.get("/animaisperdidos.html")

@@ -91,7 +91,8 @@
             <h2 class="text-center fw-bold mb-4 text-dark" style="font-size: 1.8rem;">Controle de Vacinas</h2>
 
             <!-- Formulário para Registar Vacina -->
-            <form onsubmit="event.preventDefault();" class="mb-5 pb-4 border-bottom">
+            <div id="vacinasFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <form id="vacinaForm" class="mb-5 pb-4 border-bottom">
                 <h5 class="fw-bold mb-3 text-secondary" style="font-size: 1.1rem;">Registar Nova Vacina</h5>
                 
                 <div class="row g-3 mb-3">
@@ -133,10 +134,10 @@
                             <th>Vacina</th>
                             <th>Aplicada em</th>
                             <th>Próxima Dose</th>
-                            <th>Ações</th>
+                            <th>Veterinário</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="listaVacinas">
                         <!-- Tabela vazia sem dados fictícios -->
                         <tr>
                             <td colspan="5" class="text-center text-muted py-4">Nenhuma vacina registada até o momento.</td>
@@ -151,6 +152,125 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        const vacinaForm = document.getElementById("vacinaForm");
+        const vacinaPetSelect = document.getElementById("petVacina");
+        const vacinasFeedback = document.getElementById("vacinasFeedback");
+        const vacinasBody = document.getElementById("listaVacinas");
+        let petsDoUsuario = [];
+
+        function exibirVacinasVazias(mensagem) {
+            const linha = document.createElement("tr");
+            const celula = document.createElement("td");
+            celula.colSpan = 5;
+            celula.className = "text-center text-muted py-4";
+            celula.textContent = mensagem;
+            linha.append(celula);
+            vacinasBody.replaceChildren(linha);
+        }
+
+        async function carregarVacinas(petId) {
+            if (!petId) {
+                exibirVacinasVazias("Selecione um pet para ver as vacinas.");
+                return;
+            }
+            try {
+                const vacinas = await PETiskoAPI.request(
+                    `/api/vacinas/pet/${encodeURIComponent(petId)}`
+                );
+                vacinasBody.replaceChildren();
+                if (vacinas.length === 0) {
+                    exibirVacinasVazias("Nenhuma vacina cadastrada para este pet.");
+                    return;
+                }
+                vacinas.forEach((vacina) => {
+                    const linha = document.createElement("tr");
+                    const pet = petsDoUsuario.find(
+                        (item) => item.id === vacina.pet_id
+                    );
+                    const formatarData = (valor) => {
+                        if (!valor) return "—";
+                        const [ano, mes, dia] = valor.split("-");
+                        return `${dia}/${mes}/${ano}`;
+                    };
+                    [
+                        pet ? pet.nome : "Pet",
+                        vacina.nome,
+                        formatarData(vacina.data_aplicacao),
+                        formatarData(vacina.proxima_dose),
+                        vacina.veterinario || "—"
+                    ].forEach((valor) => {
+                        const celula = document.createElement("td");
+                        celula.textContent = valor;
+                        linha.append(celula);
+                    });
+                    vacinasBody.append(linha);
+                });
+            } catch (error) {
+                PETiskoAPI.showMessage(vacinasFeedback, error.message);
+                exibirVacinasVazias("Não foi possível carregar as vacinas.");
+            }
+        }
+
+        async function carregarPets() {
+            try {
+                petsDoUsuario = await PETiskoAPI.request("/api/pets");
+                petsDoUsuario.forEach((pet) => {
+                    const opcao = document.createElement("option");
+                    opcao.value = pet.id;
+                    opcao.textContent = `${pet.nome} (${pet.especie})`;
+                    vacinaPetSelect.append(opcao);
+                });
+                if (petsDoUsuario.length === 0) {
+                    PETiskoAPI.showMessage(
+                        vacinasFeedback,
+                        "Cadastre um pet antes de registrar uma vacina."
+                    );
+                }
+                await carregarVacinas(vacinaPetSelect.value);
+            } catch (error) {
+                PETiskoAPI.showMessage(vacinasFeedback, error.message);
+                exibirVacinasVazias("Entre na sua conta para carregar seus pets.");
+            }
+        }
+
+        vacinaPetSelect.addEventListener("change", () => {
+            carregarVacinas(vacinaPetSelect.value);
+        });
+
+        vacinaForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const botao = vacinaForm.querySelector("button[type='submit']");
+            botao.disabled = true;
+            try {
+                await PETiskoAPI.request("/api/vacinas/cadastrar", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        pet_id: Number(vacinaPetSelect.value),
+                        nome: document.getElementById("nomeVacina").value,
+                        data_aplicacao: document.getElementById("dataAplicacao").value,
+                        proxima_dose: document.getElementById("proximaDose").value || null
+                    })
+                });
+                PETiskoAPI.showMessage(
+                    vacinasFeedback,
+                    "Vacina salva com sucesso.",
+                    "success"
+                );
+                const petId = vacinaPetSelect.value;
+                vacinaForm.reset();
+                vacinaPetSelect.value = petId;
+                await carregarVacinas(petId);
+            } catch (error) {
+                PETiskoAPI.showMessage(vacinasFeedback, error.message);
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        carregarPets();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

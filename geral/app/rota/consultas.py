@@ -5,6 +5,7 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 
 from app.extt import db
 from app.modelo.consulta import Consulta
+from app.modelo.consulta_responsavel import ConsultaResponsavel
 from app.modelo.pet import Pet
 from app.modelo.acesso_pet import AcessoPet
 from app.modelo.veterinario import Veterinario
@@ -24,6 +25,7 @@ def transformar_consulta(consulta):
         "id": consulta.id,
         "pet_id": consulta.pet_id,
         "veterinario_id": consulta.veterinario_id,
+        "veterinario": None,
         "data_consulta": str(consulta.data_consulta),
         "motivo": consulta.motivo,
         "diagnostico": consulta.diagnostico,
@@ -32,6 +34,23 @@ def transformar_consulta(consulta):
         "retorno": str(consulta.retorno)
         if consulta.retorno else None,
         "criado_em": str(consulta.criado_em)
+    }
+
+
+def transformar_consulta_responsavel(consulta):
+    return {
+        "id": consulta.id,
+        "pet_id": consulta.pet_id,
+        "veterinario_id": None,
+        "veterinario": consulta.veterinario,
+        "data_consulta": str(consulta.data_consulta),
+        "motivo": consulta.motivo,
+        "diagnostico": None,
+        "tratamento": None,
+        "observacoes": consulta.observacoes,
+        "retorno": None,
+        "criado_em": str(consulta.criado_em),
+        "origem": "responsavel",
     }
 
 
@@ -48,57 +67,96 @@ def cadastrar_consulta():
 
     codigo = dados.get("codigo")
     veterinario_id = dados.get("veterinario_id")
+    pet_id = dados.get("pet_id")
     data_consulta = dados.get("data_consulta")
-
-    if not codigo:
-        return jsonify({
-            "erro": "Código de acesso é obrigatório"
-        }), 400
-
-    if not veterinario_id:
-        return jsonify({
-            "erro": "veterinario_id é obrigatório"
-        }), 400
 
     if not data_consulta:
         return jsonify({
             "erro": "data_consulta é obrigatória"
         }), 400
 
-    acesso = AcessoPet.query.filter_by(
-        codigo=codigo
-    ).first()
+    if codigo:
+        if not veterinario_id:
+            return jsonify({
+                "erro": "veterinario_id é obrigatório"
+            }), 400
 
-    if not acesso:
-        return jsonify({
-            "erro": "Código de acesso inválido"
-        }), 404
+        acesso = AcessoPet.query.filter_by(codigo=codigo).first()
+        if not acesso:
+            return jsonify({"erro": "Código de acesso inválido"}), 404
+        if acesso.status != "aceito":
+            return jsonify({
+                "erro": "O acesso ao pet ainda não foi autorizado"
+            }), 403
 
-    if acesso.status != "aceito":
-        return jsonify({
-            "erro": "O acesso ao pet ainda não foi autorizado"
-        }), 403
+        veterinario = db.session.get(Veterinario, veterinario_id)
+        if not veterinario:
+            return jsonify({"erro": "Veterinário não encontrado"}), 404
 
-    veterinario = Veterinario.query.get(veterinario_id)
+        try:
+            data_consulta_obj = datetime.strptime(
+                data_consulta,
+                "%Y-%m-%d %H:%M:%S"
+            )
+        except ValueError:
+            return jsonify({
+                "erro": "data_consulta deve estar no formato YYYY-MM-DD HH:MM:SS"
+            }), 400
 
-    if not veterinario:
-        return jsonify({
-            "erro": "Veterinário não encontrado"
-        }), 404
-
-    try:
-        data_consulta_obj = datetime.strptime(
-            data_consulta,
-            "%Y-%m-%d %H:%M:%S"
+        consulta = Consulta(
+            pet_id=acesso.pet_id,
+            veterinario_id=veterinario_id,
+            data_consulta=data_consulta_obj,
+            motivo=dados.get("motivo"),
+            diagnostico=dados.get("diagnostico"),
+            tratamento=dados.get("tratamento"),
+            observacoes=dados.get("observacoes"),
+            retorno=None,
+            criado_em=datetime.utcnow()
         )
-    except ValueError:
-        return jsonify({
-            "erro": "data_consulta deve estar no formato YYYY-MM-DD HH:MM:SS"
-        }), 400
+    else:
+        if not isinstance(pet_id, int) or pet_id <= 0:
+            return jsonify({
+                "erro": "Código de acesso ou pet_id é obrigatório"
+            }), 400
+        veterinario_nome = dados.get("veterinario")
+        if not isinstance(veterinario_nome, str) or not veterinario_nome.strip():
+            return jsonify({"erro": "Veterinário ou clínica é obrigatório"}), 400
+        if not isinstance(data_consulta, str):
+            return jsonify({
+                "erro": "data_consulta deve ser uma data ou data e hora válidas"
+            }), 400
+
+        verify_jwt_in_request()
+        pet = db.session.get(Pet, pet_id)
+        if not pet:
+            return jsonify({"erro": "Pet não encontrado"}), 404
+        if str(pet.usuario_id) != str(get_jwt_identity()):
+            return jsonify({
+                "erro": "Você não possui autorização para cadastrar consultas deste pet."
+            }), 403
+
+        try:
+            data_consulta_obj = datetime.fromisoformat(
+                data_consulta.replace("Z", "+00:00")
+            )
+            if data_consulta_obj.tzinfo is not None:
+                data_consulta_obj = data_consulta_obj.replace(tzinfo=None)
+        except (TypeError, ValueError):
+            return jsonify({
+                "erro": "data_consulta deve ser uma data ou data e hora válidas"
+            }), 400
+
+        consulta = ConsultaResponsavel(
+            pet_id=pet.id,
+            data_consulta=data_consulta_obj,
+            veterinario=veterinario_nome.strip(),
+            motivo=dados.get("motivo"),
+            observacoes=dados.get("observacoes"),
+        )
 
     retorno = None
-
-    if dados.get("retorno"):
+    if codigo and dados.get("retorno"):
 
         try:
             retorno = datetime.strptime(
@@ -111,24 +169,19 @@ def cadastrar_consulta():
                 "erro": "retorno deve estar no formato YYYY-MM-DD"
             }), 400
 
-    consulta = Consulta(
-        pet_id=acesso.pet_id,
-        veterinario_id=veterinario_id,
-        data_consulta=data_consulta_obj,
-        motivo=dados.get("motivo"),
-        diagnostico=dados.get("diagnostico"),
-        tratamento=dados.get("tratamento"),
-        observacoes=dados.get("observacoes"),
-        retorno=retorno,
-        criado_em=datetime.utcnow()
-    )
+    if codigo:
+        consulta.retorno = retorno
 
     db.session.add(consulta)
     db.session.commit()
 
     return jsonify({
         "mensagem": "Consulta cadastrada com sucesso",
-        "consulta": transformar_consulta(consulta)
+        "consulta": (
+            transformar_consulta(consulta)
+            if codigo
+            else transformar_consulta_responsavel(consulta)
+        )
     }), 201
 
 
@@ -194,10 +247,22 @@ def listar_consultas(pet_id):
         Consulta.data_consulta.desc()
     ).all()
 
-    return jsonify([
+    consultas_responsavel = ConsultaResponsavel.query.filter_by(
+        pet_id=pet_id
+    ).order_by(
+        ConsultaResponsavel.data_consulta.desc()
+    ).all()
+
+    resultado = [
         transformar_consulta(consulta)
         for consulta in consultas
-    ]), 200
+    ]
+    resultado.extend(
+        transformar_consulta_responsavel(consulta)
+        for consulta in consultas_responsavel
+    )
+    resultado.sort(key=lambda item: item["data_consulta"], reverse=True)
+    return jsonify(resultado), 200
 
 
 

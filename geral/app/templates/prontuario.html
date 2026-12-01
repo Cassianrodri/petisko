@@ -195,7 +195,7 @@
                 <!-- Alergias -->
                 <div class="mt-4 pt-3 border-top">
                     <h6 class="fw-bold text-secondary">ALERGIAS CONHECIDAS:</h6>
-                    <p class="text-muted mb-0" style="font-size: 0.9rem;">Ainda não há alergias cadastradas.</p>
+                    <div id="listaAlergias" class="text-muted" style="font-size: 0.9rem;">Carregando...</div>
                 </div>
             </div>
 
@@ -214,18 +214,18 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form onsubmit="event.preventDefault(); alert('Consulta registrada com sucesso!'); location.reload();">
+                    <form id="formConsultaProntuario">
                         <div class="mb-3">
                             <label class="form-label fw-bold">Data da Consulta *</label>
-                            <input type="date" class="form-control" required>
+                            <input id="dataConsultaProntuario" type="date" class="form-control" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Veterinário / Clínica *</label>
-                            <input type="text" class="form-control" placeholder="Ex: Dr. Carlos Santos" required>
+                            <input id="veterinarioConsultaProntuario" type="text" class="form-control" placeholder="Ex: Dr. Carlos Santos" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Motivo / Diagnóstico *</label>
-                            <textarea class="form-control" rows="3" placeholder="Descreva a consulta..." required></textarea>
+                            <textarea id="motivoConsultaProntuario" class="form-control" rows="3" placeholder="Descreva a consulta..." required></textarea>
                         </div>
                         <button type="submit" class="btn btn-success w-100">Salvar Consulta</button>
                     </form>
@@ -243,24 +243,24 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form onsubmit="event.preventDefault(); alert('Vacina registrada com sucesso!'); location.reload();">
+                    <form id="formVacinaProntuario">
                         <div class="mb-3">
                             <label class="form-label fw-bold">Nome da Vacina *</label>
-                            <input type="text" class="form-control" placeholder="Ex: Antirrábica" required>
+                            <input id="nomeVacinaProntuario" type="text" class="form-control" placeholder="Ex: Antirrábica" required>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Data Aplicação *</label>
-                                <input type="date" class="form-control" required>
+                                <input id="dataVacinaProntuario" type="date" class="form-control" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Próxima Dose</label>
-                                <input type="date" class="form-control">
+                                <input id="proximaDoseProntuario" type="date" class="form-control">
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Veterinário Responsável *</label>
-                            <input type="text" class="form-control" placeholder="Ex: Dr. Carlos Santos" required>
+                            <input id="veterinarioVacinaProntuario" type="text" class="form-control" placeholder="Ex: Dr. Carlos Santos" required>
                         </div>
                         <button type="submit" class="btn btn-success w-100">Salvar Vacina</button>
                     </form>
@@ -278,14 +278,14 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form onsubmit="event.preventDefault(); alert('Alergia adicionada com sucesso!'); location.reload();">
+                    <form id="formAlergiaProntuario">
                         <div class="mb-3">
                             <label class="form-label fw-bold">Nome da Alergia / Substância *</label>
-                            <input type="text" class="form-control" placeholder="Ex: Dipirona, Corante..." required>
+                            <input id="nomeAlergiaProntuario" type="text" class="form-control" placeholder="Ex: Dipirona, Corante..." required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Observações</label>
-                            <textarea class="form-control" rows="2" placeholder="Detalhes da reação..."></textarea>
+                            <textarea id="observacoesAlergiaProntuario" class="form-control" rows="2" placeholder="Detalhes da reação..."></textarea>
                         </div>
                         <button type="submit" class="btn btn-success w-100">Adicionar Alergia</button>
                     </form>
@@ -300,6 +300,7 @@
         const feedback = document.getElementById("prontuarioFeedback");
         const vacinasBody = document.getElementById("listaVacinas");
         const consultasContainer = document.getElementById("listaConsultas");
+        const alergiasContainer = document.getElementById("listaAlergias");
         const recentesContainer = document.getElementById("registrosRecentes");
         const fotoPet = document.getElementById("petFoto");
         const fotoPetPadrao = document.getElementById("petFotoPadrao");
@@ -427,6 +428,26 @@
             });
         }
 
+        function renderizarAlergias(alergias) {
+            alergiasContainer.replaceChildren();
+            if (alergias.length === 0) {
+                mostrarVazio(alergiasContainer, "Ainda não há alergias cadastradas.");
+                return;
+            }
+
+            alergias.forEach((alergia) => {
+                const item = document.createElement("p");
+                item.className = "mb-2";
+                const nome = document.createElement("strong");
+                nome.textContent = alergia.nome;
+                item.append(nome);
+                if (alergia.observacoes) {
+                    item.append(` — ${alergia.observacoes}`);
+                }
+                alergiasContainer.append(item);
+            });
+        }
+
         function renderizarRecentes(vacinas, consultas) {
             const registros = [
                 ...vacinas.map((vacina) => ({
@@ -464,9 +485,10 @@
 
             try {
                 const pet = await PETiskoAPI.request(`/api/pets/${encodeURIComponent(petId)}`);
-                const [vacinas, consultas] = await Promise.all([
+                const [vacinas, consultas, alergias] = await Promise.all([
                     PETiskoAPI.request(`/api/vacinas/pet/${encodeURIComponent(petId)}`),
-                    PETiskoAPI.request(`/api/consultas/pet/${encodeURIComponent(petId)}`)
+                    PETiskoAPI.request(`/api/consultas/pet/${encodeURIComponent(petId)}`),
+                    PETiskoAPI.request(`/api/alergias/pet/${encodeURIComponent(petId)}`)
                 ]);
 
                 document.getElementById("petNome").textContent = pet.nome;
@@ -488,14 +510,112 @@
 
                 renderizarVacinas(vacinas);
                 renderizarConsultas(consultas);
+                renderizarAlergias(alergias);
                 renderizarRecentes(vacinas, consultas);
             } catch (error) {
                 PETiskoAPI.showMessage(feedback, error.message);
                 mostrarVazio(vacinasBody, "Não foi possível carregar as vacinas.");
                 mostrarVazio(consultasContainer, "Não foi possível carregar as consultas.");
+                mostrarVazio(alergiasContainer, "Não foi possível carregar as alergias.");
                 mostrarVazio(recentesContainer, "Não foi possível carregar os registros.");
             }
         }
+
+        async function enviarRegistro(form, url, dados, modalId, mensagem) {
+            const botao = form.querySelector("button[type='submit']");
+            botao.disabled = true;
+            try {
+                await PETiskoAPI.request(url, {
+                    method: "POST",
+                    body: JSON.stringify(dados)
+                });
+                form.reset();
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById(modalId)
+                ).hide();
+                await carregarProntuario();
+                PETiskoAPI.showMessage(feedback, mensagem, "success");
+            } catch (error) {
+                PETiskoAPI.showMessage(feedback, error.message);
+            } finally {
+                botao.disabled = false;
+            }
+        }
+
+        document.getElementById("formConsultaProntuario").addEventListener(
+            "submit",
+            (event) => {
+                event.preventDefault();
+                enviarRegistro(
+                    event.currentTarget,
+                    "/api/consultas/cadastrar",
+                    {
+                        pet_id: Number(petId),
+                        data_consulta: document.getElementById(
+                            "dataConsultaProntuario"
+                        ).value,
+                        veterinario: document.getElementById(
+                            "veterinarioConsultaProntuario"
+                        ).value,
+                        motivo: document.getElementById(
+                            "motivoConsultaProntuario"
+                        ).value
+                    },
+                    "modalConsulta",
+                    "Consulta salva no prontuário."
+                );
+            }
+        );
+
+        document.getElementById("formVacinaProntuario").addEventListener(
+            "submit",
+            (event) => {
+                event.preventDefault();
+                enviarRegistro(
+                    event.currentTarget,
+                    "/api/vacinas/cadastrar",
+                    {
+                        pet_id: Number(petId),
+                        nome: document.getElementById(
+                            "nomeVacinaProntuario"
+                        ).value,
+                        data_aplicacao: document.getElementById(
+                            "dataVacinaProntuario"
+                        ).value,
+                        proxima_dose: document.getElementById(
+                            "proximaDoseProntuario"
+                        ).value || null,
+                        veterinario: document.getElementById(
+                            "veterinarioVacinaProntuario"
+                        ).value
+                    },
+                    "modalVacina",
+                    "Vacina salva no prontuário."
+                );
+            }
+        );
+
+        document.getElementById("formAlergiaProntuario").addEventListener(
+            "submit",
+            (event) => {
+                event.preventDefault();
+                enviarRegistro(
+                    event.currentTarget,
+                    "/api/alergias",
+                    {
+                        pet_id: Number(petId),
+                        nome: document.getElementById(
+                            "nomeAlergiaProntuario"
+                        ).value,
+                        observacoes: document.getElementById(
+                            "observacoesAlergiaProntuario"
+                        ).value
+                    },
+                    "modalAlergia",
+                    "Alergia salva no prontuário."
+                );
+            }
+        );
 
         carregarProntuario();
     </script>

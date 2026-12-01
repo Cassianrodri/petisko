@@ -65,6 +65,11 @@ Depois de configurar o acesso ao banco gerenciado, aplique as migrações:
 flask --app run db upgrade
 ```
 
+Após atualizar o sistema para incluir registros de consultas feitos pelo
+responsável e alergias, aplique a migração no banco gerenciado antes de usar
+essas funções. No SQLite local, as novas tabelas são criadas ao iniciar a
+aplicação.
+
 Crie uma conta no formulário de cadastro e selecione o perfil de tutor,
 veterinário ou pet shop. Após entrar, os cadastros correspondentes ficam
 disponíveis na página "Meus Pets".

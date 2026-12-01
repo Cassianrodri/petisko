@@ -96,7 +96,8 @@
             <h2 class="text-center fw-bold mb-4 text-dark" style="font-size: 1.8rem;">Minhas Consultas</h2>
 
             <!-- Formulário para Agendar Consulta -->
-            <form onsubmit="event.preventDefault();" class="mb-5 pb-4 border-bottom">
+            <div id="consultasFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <form id="consultaForm" class="mb-5 pb-4 border-bottom">
                 <h5 class="fw-bold mb-3 text-secondary" style="font-size: 1.1rem;">Agendar Nova Consulta</h5>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
@@ -142,11 +143,11 @@
                             <th>Veterinário / Local</th>
                             <th>Data</th>
                             <th>Hora</th>
-                            <th>Status</th>
-                            <th>Ações</th>
+                            <th>Registro</th>
+                            <th>Motivo / Observações</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="listaConsultas">
                         <tr>
                             <td colspan="6" class="text-center text-muted py-4">Nenhuma consulta agendada no momento.</td>
                         </tr>
@@ -160,6 +161,124 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        const consultaForm = document.getElementById("consultaForm");
+        const consultaPetSelect = document.getElementById("petSelect");
+        const consultasFeedback = document.getElementById("consultasFeedback");
+        const consultasBody = document.getElementById("listaConsultas");
+        let petsDoUsuario = [];
+
+        function exibirConsultasVazias(mensagem) {
+            const linha = document.createElement("tr");
+            const celula = document.createElement("td");
+            celula.colSpan = 6;
+            celula.className = "text-center text-muted py-4";
+            celula.textContent = mensagem;
+            linha.append(celula);
+            consultasBody.replaceChildren(linha);
+        }
+
+        async function carregarConsultas(petId) {
+            if (!petId) {
+                exibirConsultasVazias("Selecione um pet para ver as consultas.");
+                return;
+            }
+            try {
+                const consultas = await PETiskoAPI.request(
+                    `/api/consultas/pet/${encodeURIComponent(petId)}`
+                );
+                consultasBody.replaceChildren();
+                if (consultas.length === 0) {
+                    exibirConsultasVazias("Nenhuma consulta cadastrada para este pet.");
+                    return;
+                }
+                consultas.forEach((consulta) => {
+                    const linha = document.createElement("tr");
+                    const pet = petsDoUsuario.find(
+                        (item) => item.id === consulta.pet_id
+                    );
+                    const dataHora = consulta.data_consulta.split(" ");
+                    const data = dataHora[0].split("-");
+                    const cells = [
+                        pet ? pet.nome : "Pet",
+                        consulta.veterinario || "Atendimento veterinário",
+                        `${data[2]}/${data[1]}/${data[0]}`,
+                        dataHora[1] ? dataHora[1].slice(0, 5) : "—",
+                        "Registrada",
+                        consulta.motivo || "—"
+                    ];
+                    cells.forEach((valor) => {
+                        const celula = document.createElement("td");
+                        celula.textContent = valor;
+                        linha.append(celula);
+                    });
+                    consultasBody.append(linha);
+                });
+            } catch (error) {
+                PETiskoAPI.showMessage(consultasFeedback, error.message);
+                exibirConsultasVazias("Não foi possível carregar as consultas.");
+            }
+        }
+
+        async function carregarPets() {
+            try {
+                petsDoUsuario = await PETiskoAPI.request("/api/pets");
+                petsDoUsuario.forEach((pet) => {
+                    const opcao = document.createElement("option");
+                    opcao.value = pet.id;
+                    opcao.textContent = `${pet.nome} (${pet.especie})`;
+                    consultaPetSelect.append(opcao);
+                });
+                if (petsDoUsuario.length === 0) {
+                    PETiskoAPI.showMessage(
+                        consultasFeedback,
+                        "Cadastre um pet antes de registrar uma consulta."
+                    );
+                }
+                await carregarConsultas(consultaPetSelect.value);
+            } catch (error) {
+                PETiskoAPI.showMessage(consultasFeedback, error.message);
+                exibirConsultasVazias("Entre na sua conta para carregar seus pets.");
+            }
+        }
+
+        consultaPetSelect.addEventListener("change", () => {
+            carregarConsultas(consultaPetSelect.value);
+        });
+
+        consultaForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const botao = consultaForm.querySelector("button[type='submit']");
+            botao.disabled = true;
+            try {
+                await PETiskoAPI.request("/api/consultas/cadastrar", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        pet_id: Number(consultaPetSelect.value),
+                        veterinario: document.getElementById("veterinario").value,
+                        data_consulta: `${document.getElementById("dataConsulta").value}T${document.getElementById("horaConsulta").value}`,
+                        motivo: document.getElementById("motivo").value
+                    })
+                });
+                PETiskoAPI.showMessage(
+                    consultasFeedback,
+                    "Consulta salva com sucesso.",
+                    "success"
+                );
+                const petId = consultaPetSelect.value;
+                consultaForm.reset();
+                consultaPetSelect.value = petId;
+                await carregarConsultas(petId);
+            } catch (error) {
+                PETiskoAPI.showMessage(consultasFeedback, error.message);
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        carregarPets();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

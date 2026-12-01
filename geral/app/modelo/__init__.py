@@ -4,6 +4,8 @@ from .veterinario import Veterinario
 from .petshop import PetShop
 from .animal_perdido import AnimalPerdido
 from .vacina import Vacina
+from .alergia import Alergia
+from .consulta_responsavel import ConsultaResponsavel
 from .consulta import Consulta
 from .notificacao import Notificacao
 from .artigo import Artigo

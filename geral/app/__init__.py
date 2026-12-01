@@ -10,6 +10,8 @@ from app.modelo.veterinario import Veterinario
 from app.modelo.petshop import PetShop
 from app.modelo.animal_perdido import AnimalPerdido
 from app.modelo.vacina import Vacina
+from app.modelo.alergia import Alergia
+from app.modelo.consulta_responsavel import ConsultaResponsavel
 from app.modelo.consulta import Consulta
 from app.modelo.notificacao import Notificacao
 from app.modelo.artigo import Artigo
@@ -25,6 +27,7 @@ from app.rota.animais_perdidos import animais_perdidos_bp
 from app.rota.acessos_pets import acessos_pets_bp
 from app.rota.consultas import consultas_bp
 from app.rota.vacinas import vacinas_bp
+from app.rota.alergias import alergias_bp
 from app.rota.suporte import suporte_bp
 
 def create_app():
@@ -54,6 +57,7 @@ def create_app():
     app.register_blueprint(acessos_pets_bp)
     app.register_blueprint(consultas_bp)
     app.register_blueprint(vacinas_bp)
+    app.register_blueprint(alergias_bp)
     app.register_blueprint(suporte_bp)
 
     @app.errorhandler(413)

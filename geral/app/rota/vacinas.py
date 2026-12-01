@@ -1,7 +1,10 @@
 
 from flask import Blueprint, request, jsonify
 from datetime import datetime
-from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
+from flask_jwt_extended import (
+    get_jwt_identity,
+    verify_jwt_in_request,
+)
 
 from app.extt import db
 from app.modelo.vacina import Vacina
@@ -46,13 +49,9 @@ def cadastrar_vacina():
         }), 400
 
     codigo = dados.get("codigo")
+    pet_id = dados.get("pet_id")
     nome = dados.get("nome")
     data_aplicacao = dados.get("data_aplicacao")
-
-    if not codigo:
-        return jsonify({
-            "erro": "Código de acesso é obrigatório"
-        }), 400
 
     if not nome:
         return jsonify({
@@ -64,19 +63,29 @@ def cadastrar_vacina():
             "erro": "data_aplicacao é obrigatória"
         }), 400
 
-    acesso = AcessoPet.query.filter_by(
-        codigo=codigo
-    ).first()
+    if codigo:
+        acesso = AcessoPet.query.filter_by(codigo=codigo).first()
+        if not acesso:
+            return jsonify({"erro": "Código de acesso inválido"}), 404
+        if acesso.status != "aceito":
+            return jsonify({
+                "erro": "O acesso ao pet ainda não foi autorizado"
+            }), 403
+        pet_id = acesso.pet_id
+    else:
+        if not isinstance(pet_id, int) or pet_id <= 0:
+            return jsonify({
+                "erro": "Código de acesso ou pet_id é obrigatório"
+            }), 400
 
-    if not acesso:
-        return jsonify({
-            "erro": "Código de acesso inválido"
-        }), 404
-
-    if acesso.status != "aceito":
-        return jsonify({
-            "erro": "O acesso ao pet ainda não foi autorizado"
-        }), 403
+        verify_jwt_in_request()
+        pet = db.session.get(Pet, pet_id)
+        if not pet:
+            return jsonify({"erro": "Pet não encontrado"}), 404
+        if str(pet.usuario_id) != str(get_jwt_identity()):
+            return jsonify({
+                "erro": "Você não possui autorização para cadastrar vacinas deste pet."
+            }), 403
 
     try:
         data_aplicacao_obj = datetime.strptime(
@@ -105,7 +114,7 @@ def cadastrar_vacina():
             }), 400
 
     vacina = Vacina(
-        pet_id=acesso.pet_id,
+        pet_id=pet_id,
         nome=nome,
         fabricante=dados.get("fabricante"),
         lote=dados.get("lote"),
