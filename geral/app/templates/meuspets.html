@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Ícones do Bootstrap -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
     <style>
         body { background-color: #fcae49; }
         .content-container {
@@ -34,6 +35,11 @@
             object-fit: cover;
             border-radius: 50%;
             border: 3px solid #fcae49;
+        }
+        .petshop-location-map {
+            width: 100%;
+            height: 320px;
+            border-radius: 8px;
         }
         .btn-custom {
             background-color: #ffffff;
@@ -132,6 +138,7 @@
 
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         const listaPets = document.getElementById("listaPets");
         const petsFeedback = document.getElementById("petsFeedback");
@@ -251,7 +258,7 @@
             const atualizarStatusLocalizacao = () => {
                 locationStatus.textContent = Number.isFinite(petshop.latitude)
                     && Number.isFinite(petshop.longitude)
-                    ? "Localização cadastrada no mapa."
+                    ? "Localização cadastrada. Ajuste o marcador para apontar o local exato."
                     : "Sem localização cadastrada: este pet shop não aparece no mapa.";
             };
             atualizarStatusLocalizacao();
@@ -268,11 +275,127 @@
             botaoCep.type = "submit";
             botaoCep.className = "btn btn-outline-primary btn-sm";
             botaoCep.textContent = "Atualizar pelo CEP";
+            const feedbackMapa = document.createElement("p");
+            feedbackMapa.className = "small text-muted mb-2";
+            feedbackMapa.setAttribute("role", "status");
+            feedbackMapa.setAttribute("aria-live", "polite");
+            const mapaContainer = document.createElement("div");
+            mapaContainer.className = "petshop-location-map mb-2";
+            mapaContainer.hidden = true;
+            const botoesMapa = document.createElement("div");
+            botoesMapa.className = "d-flex flex-wrap gap-2 mb-2";
+            const ajustarMapa = document.createElement("button");
+            ajustarMapa.type = "button";
+            ajustarMapa.className = "btn btn-outline-secondary btn-sm";
+            ajustarMapa.textContent = "Ajustar ponto no mapa";
+            const salvarPonto = document.createElement("button");
+            salvarPonto.type = "button";
+            salvarPonto.className = "btn btn-success btn-sm";
+            salvarPonto.textContent = "Salvar ponto selecionado";
+            salvarPonto.disabled = true;
+            let mapa;
+            let mapaPronto = false;
+            let marcador;
+            let pontoSelecionado;
+
+            function moverMarcador(longitude, latitude) {
+                if (!mapaPronto) {
+                    return;
+                }
+                if (!marcador) {
+                    marcador = new maplibregl.Marker({ draggable: true })
+                        .addTo(mapa);
+                    marcador.on("dragend", () => {
+                        const ponto = marcador.getLngLat();
+                        escolherPonto(ponto.lng, ponto.lat);
+                    });
+                }
+                marcador.setLngLat([longitude, latitude]);
+            }
+
+            function escolherPonto(longitude, latitude) {
+                pontoSelecionado = {
+                    longitude: Number(longitude),
+                    latitude: Number(latitude)
+                };
+                salvarPonto.disabled = false;
+                feedbackMapa.textContent =
+                    "Ponto selecionado. Arraste o marcador para ajustar antes de salvar.";
+                moverMarcador(pontoSelecionado.longitude, pontoSelecionado.latitude);
+            }
+
+            ajustarMapa.addEventListener("click", () => {
+                if (!window.maplibregl) {
+                    feedbackMapa.textContent =
+                        "O mapa não carregou. Tente novamente ou atualize pelo CEP.";
+                    return;
+                }
+                mapaContainer.hidden = false;
+                if (!mapa) {
+                    const temLocalizacao = Number.isFinite(petshop.latitude)
+                        && Number.isFinite(petshop.longitude);
+                    mapa = new maplibregl.Map({
+                        container: mapaContainer,
+                        style: "https://tiles.openfreemap.org/styles/liberty",
+                        center: temLocalizacao
+                            ? [petshop.longitude, petshop.latitude]
+                            : [-51.9253, -14.235],
+                        zoom: temLocalizacao ? 16 : 4
+                    });
+                    mapa.addControl(new maplibregl.NavigationControl(), "top-right");
+                    mapa.on("load", () => {
+                        mapaPronto = true;
+                        if (Number.isFinite(petshop.latitude)
+                            && Number.isFinite(petshop.longitude)) {
+                            moverMarcador(petshop.longitude, petshop.latitude);
+                        }
+                    });
+                    mapa.on("click", ({ lngLat }) => {
+                        escolherPonto(lngLat.lng, lngLat.lat);
+                    });
+                } else {
+                    mapa.resize();
+                }
+                feedbackMapa.textContent =
+                    "Clique no local correto ou arraste o marcador; depois salve o ponto.";
+            });
+            salvarPonto.addEventListener("click", async () => {
+                if (!pontoSelecionado) {
+                    return;
+                }
+                salvarPonto.disabled = true;
+                try {
+                    await PETiskoAPI.request(
+                        `/api/petshops/${encodeURIComponent(petshop.id)}`,
+                        {
+                            method: "PUT",
+                            body: JSON.stringify(pontoSelecionado)
+                        }
+                    );
+                    petshop.latitude = pontoSelecionado.latitude;
+                    petshop.longitude = pontoSelecionado.longitude;
+                    pontoSelecionado = null;
+                    atualizarStatusLocalizacao();
+                    feedbackMapa.textContent = "Localização exata atualizada.";
+                    PETiskoAPI.showMessage(
+                        petsFeedback,
+                        "Ponto do pet shop atualizado no mapa.",
+                        "success"
+                    );
+                } catch (error) {
+                    PETiskoAPI.showMessage(petsFeedback, error.message);
+                } finally {
+                    salvarPonto.disabled = !pontoSelecionado;
+                }
+            });
             buscarCep.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 botaoCep.disabled = true;
                 try {
-                    const localizacao = await PETiskoLocation.buscarPorCep(cepInput.value);
+                    const localizacao = await PETiskoLocation.buscarPorCep(
+                        cepInput.value,
+                        petshop
+                    );
                     await PETiskoAPI.request(
                         `/api/petshops/${encodeURIComponent(petshop.id)}`,
                         {
@@ -288,9 +411,16 @@
                     petshop.latitude = localizacao.latitude;
                     petshop.longitude = localizacao.longitude;
                     atualizarStatusLocalizacao();
+                    if (mapaPronto) {
+                        mapa.flyTo({
+                            center: [petshop.longitude, petshop.latitude],
+                            zoom: 17
+                        });
+                        moverMarcador(petshop.longitude, petshop.latitude);
+                    }
                     PETiskoAPI.showMessage(
                         petsFeedback,
-                        "Localização do pet shop atualizada pelo CEP.",
+                        "Endereço geocodificado. Ajuste o marcador no mapa se necessário.",
                         "success"
                     );
                 } catch (error) {
@@ -300,6 +430,7 @@
                 }
             });
             buscarCep.append(cepInput, botaoCep);
+            botoesMapa.append(ajustarMapa, salvarPonto);
             const excluir = criarBotaoExcluir(
                 "Excluir meu cadastro de pet shop",
                 `Excluir o cadastro de ${petshop.nome_fantasia}? O estabelecimento deixará de aparecer no mapa.`,
@@ -311,7 +442,16 @@
                     PETiskoAPI.showMessage(petsFeedback, "Cadastro de pet shop excluído.", "success");
                 }
             );
-            details.append(name, address, locationStatus, buscarCep, excluir);
+            details.append(
+                name,
+                address,
+                locationStatus,
+                buscarCep,
+                botoesMapa,
+                feedbackMapa,
+                mapaContainer,
+                excluir
+            );
             meuPetshop.append(details);
         }
 

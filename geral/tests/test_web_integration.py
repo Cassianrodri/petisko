@@ -97,6 +97,7 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PETiskoLocation", response.data)
             self.assertIn(b"viacep.com.br", response.data)
+            self.assertIn(b"buscarPorEndereco", response.data)
         with self.client.get("/static/css/theme.css") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'data-bs-theme="dark"', response.data)
@@ -397,9 +398,11 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"latitudePetshop", response.data)
         self.assertIn(b"longitudePetshop", response.data)
         self.assertIn(
-            b"const localizacaoEncontrada = await buscarEnderecoPorCep()",
+            b"PETiskoLocation.buscarPorEndereco",
             response.data,
         )
+        self.assertIn(b'id="petshopLocationMap"', response.data)
+        self.assertIn(b"new maplibregl.Marker({ draggable: true })", response.data)
 
     def test_existing_petshop_can_add_location_and_appear_on_map(self):
         headers = self.criar_conta(
@@ -951,6 +954,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotIn(b"navigator.geolocation", map_page.data)
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"PETiskoLocation.buscarPorCep", my_pets_page.data)
+        self.assertIn(b"Ajustar ponto no mapa", my_pets_page.data)
         self.assertNotIn(b"navigator.geolocation", my_pets_page.data)
 
         invalid_registration = self.client.post(

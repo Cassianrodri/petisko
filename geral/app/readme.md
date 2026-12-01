@@ -76,12 +76,12 @@ foto ou informe um novo pet no próprio formulário. A foto só fica pública
 enquanto o alerta estiver com status "perdido".
 
 No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
-tenta localizar o estabelecimento no mapa com o Nominatim/OpenStreetMap. A
-localização é obrigatória para concluir o cadastro; se a busca pelo CEP não
-encontrar o ponto, informe as coordenadas manualmente. Quem já tem um cadastro
-sem localização pode atualizá-la em "Meus Pets" pelo CEP. O mapa usa tiles
-vetoriais do OpenFreeMap com MapLibre e exibe a atribuição requerida a
-OpenFreeMap, OpenMapTiles e OpenStreetMap.
+tenta localizar o endereço completo com o Nominatim/OpenStreetMap. O CEP e o
+geocodificador podem apontar apenas para uma posição aproximada: informe o
+número e clique no mapa ou arraste o marcador para ajustar a posição exata.
+Quem já tem um cadastro pode atualizar pelo CEP e corrigir o ponto em "Meus
+Pets". O mapa usa tiles vetoriais do OpenFreeMap com MapLibre e exibe a
+atribuição requerida a OpenFreeMap, OpenMapTiles e OpenStreetMap.
 Na página inicial e no mapa, também é possível buscar por CEP; isso permite
 ordenar os estabelecimentos ativos pela proximidade mesmo em computadores sem
 GPS. O CEP é consultado no ViaCEP e convertido em localização pelo
