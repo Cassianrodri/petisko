@@ -1,0 +1,11 @@
+/* Saved positions from the local developer-only visual editor. */
+
+/* layout-editor-page:index:start */
+/* layout-editor-data:index:W3sic2VnbWVudHMiOlt7InRhZyI6ImhlYWRlciIsImlkIjpudWxsLCJjbGFzc2VzIjpbImJnLXdoaXRlIiwiYm9yZGVyLWJvdHRvbSJdLCJudGgiOjF9LHsidGFnIjoiZGl2IiwiaWQiOm51bGwsImNsYXNzZXMiOlsiY29udGFpbmVyLWZsdWlkIiwicHktMiIsInB4LTMiXSwibnRoIjoxfV0sImJhY2tncm91bmRDb2xvciI6IiNmY2FlNDkifSx7InNlZ21lbnRzIjpbXSwiYmFja2dyb3VuZENvbG9yIjoiI2ZmZjVkNyJ9XQ */
+html[data-layout-page="index"] body > header.bg-white.border-bottom:nth-of-type(1) > div.container-fluid.py-2.px-3:nth-of-type(1) {
+    background-color: #fcae49 !important;
+}
+html[data-layout-page="index"] body {
+    background-color: #fff5d7 !important;
+}
+/* layout-editor-page:index:end */

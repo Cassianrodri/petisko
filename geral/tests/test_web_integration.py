@@ -2,6 +2,7 @@ import unittest
 import os
 import runpy
 import tempfile
+from pathlib import Path
 from datetime import date, timedelta
 from io import BytesIO
 from unittest.mock import patch
@@ -22,7 +23,10 @@ from config import Config, get_database_uri
 class WebIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with patch.object(Config, "SQLALCHEMY_DATABASE_URI", "sqlite://"):
+        with (
+            patch.object(Config, "SQLALCHEMY_DATABASE_URI", "sqlite://"),
+            patch.object(Config, "LAYOUT_EDITOR_ENABLED", False),
+        ):
             cls.app = create_app()
 
         cls.app.config.update(TESTING=True)
@@ -75,6 +79,10 @@ class WebIntegrationTests(unittest.TestCase):
             debug=False,
             use_reloader=False,
         )
+
+    def test_developer_visual_editor_is_disabled_by_default(self):
+        response = self.client.get("/__dev/layout-editor")
+        self.assertEqual(response.status_code, 404)
 
     def test_all_html_templates_are_served(self):
         home_page = self.client.get("/")
@@ -180,7 +188,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotIn(b"formsubmit.co", support_page.data)
 
         for template in self.app.jinja_env.list_templates():
-            if template.endswith(".html"):
+            if template.endswith(".html") and "/" not in template:
                 with self.subTest(template=template):
                     response = self.client.get(f"/{template}")
                     self.assertEqual(response.status_code, 200)
@@ -1329,6 +1337,168 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(owner_delete.status_code, 200)
         with self.app.app_context():
             self.assertIsNone(db.session.get(PetShop, petshop_id))
+
+class DeveloperLayoutEditorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with (
+            patch.object(Config, "SQLALCHEMY_DATABASE_URI", "sqlite://"),
+            patch.object(Config, "LAYOUT_EDITOR_ENABLED", True),
+        ):
+            cls.app = create_app()
+        cls.app.config.update(TESTING=True)
+        cls.client = cls.app.test_client()
+
+    @classmethod
+    def tearDownClass(cls):
+        with cls.app.app_context():
+            db.drop_all()
+            db.engine.dispose()
+
+    def test_editor_is_local_and_saves_only_valid_css_adjustments(self):
+        blocked = self.client.get(
+            "/__dev/layout-editor",
+            environ_overrides={"REMOTE_ADDR": "192.168.1.10"},
+        )
+        self.assertEqual(blocked.status_code, 404)
+
+        page = self.client.get("/__dev/layout-editor")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Salvar no c\xc3\xb3digo", page.data)
+
+        item = {
+            "segments": [{
+                "tag": "div",
+                "id": "patient-box",
+                "classes": ["patient-box"],
+                "nth": 1,
+            }],
+            "x": 18,
+            "y": -4,
+            "width": 350,
+            "height": 180,
+            "color": "#123abc",
+            "backgroundColor": "#ffffff",
+            "fontSize": 18,
+            "text": "Meu texto",
+            "originalText": "Texto anterior",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            css_path = os.path.join(directory, "layout-overrides.css")
+            with open(css_path, "w", encoding="utf-8") as css_file:
+                css_file.write("/* developer CSS */\n")
+            with patch(
+                "app.rota.dev_layout_editor.layout_css_path",
+                return_value=Path(css_path),
+            ):
+                saved = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={"page": "prontuario", "items": [item]},
+                )
+                self.assertEqual(saved.status_code, 200)
+
+                with open(css_path, encoding="utf-8") as css_file:
+                    css = css_file.read()
+                self.assertIn(
+                    'html[data-layout-page="prontuario"] body > div#patient-box',
+                    css,
+                )
+                self.assertIn("translate: 18px -4px !important;", css)
+                self.assertIn("width: 350px !important;", css)
+                self.assertIn("box-sizing: border-box !important;", css)
+                self.assertIn("max-width: none !important;", css)
+                self.assertIn("flex-basis: auto !important;", css)
+                self.assertIn("height: 180px !important;", css)
+                self.assertIn("color: #123abc !important;", css)
+                self.assertIn("background-color: #ffffff !important;", css)
+                self.assertIn("font-size: 18px !important;", css)
+
+                state = self.client.get(
+                    "/__dev/layout-editor/state/prontuario"
+                )
+                self.assertEqual(state.get_json()["items"], [item])
+
+                invalid = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={
+                        "page": "prontuario",
+                        "items": [{
+                            **item,
+                            "segments": [{
+                                **item["segments"][0],
+                                "id": "x} body {",
+                            }],
+                        }],
+                    },
+                )
+                self.assertEqual(invalid.status_code, 400)
+                invalid_text = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={
+                        "page": "prontuario",
+                        "items": [{
+                            **item,
+                            "text": "x" * 501,
+                        }],
+                    },
+                )
+                self.assertEqual(invalid_text.status_code, 400)
+
+                text_only_item = {
+                    "segments": item["segments"],
+                    "text": "Novo título",
+                    "originalText": "Título anterior",
+                }
+                saved_text_only = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={
+                        "page": "prontuario",
+                        "items": [text_only_item],
+                    },
+                )
+                self.assertEqual(saved_text_only.status_code, 200)
+                self.assertEqual(
+                    self.client.get(
+                        "/__dev/layout-editor/state/prontuario"
+                    ).get_json()["items"],
+                    [text_only_item],
+                )
+                with open(css_path, encoding="utf-8") as css_file:
+                    text_only_css = css_file.read()
+                self.assertNotIn("translate:", text_only_css)
+                self.assertNotIn("font-size:", text_only_css)
+
+                page_background = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={
+                        "page": "prontuario",
+                        "items": [{
+                            "segments": [],
+                            "backgroundColor": "#123456",
+                        }],
+                    },
+                )
+                self.assertEqual(page_background.status_code, 200)
+                with open(css_path, encoding="utf-8") as css_file:
+                    background_css = css_file.read()
+                self.assertIn(
+                    'html[data-layout-page="prontuario"] body {',
+                    background_css,
+                )
+                self.assertIn("background-color: #123456 !important;", background_css)
+
+                reset = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={"page": "prontuario", "items": []},
+                )
+                self.assertEqual(reset.status_code, 200)
+                self.assertEqual(
+                    self.client.get(
+                        "/__dev/layout-editor/state/prontuario"
+                    ).get_json()["items"],
+                    [],
+                )
+
 
 class DatabaseConfigurationTests(unittest.TestCase):
     def test_database_defaults_to_sqlite_without_configuration(self):

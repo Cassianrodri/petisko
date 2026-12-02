@@ -68,6 +68,10 @@ def get_database_uri():
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "chave-desenvolvimento-petisko")
     SQLALCHEMY_DATABASE_URI = get_database_uri()
+    LAYOUT_EDITOR_ENABLED = os.getenv(
+        "LAYOUT_EDITOR_ENABLED",
+        "",
+    ).lower() in {"1", "true", "yes"}
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024

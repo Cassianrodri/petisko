@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor visual local - PETisko</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; font-family: Arial, sans-serif; }
+        body { display: flex; flex-direction: column; background: #e2e8f0; color: #1f2937; }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.75rem 1rem;
+            background: #fff;
+            border-bottom: 1px solid #cbd5e1;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+            z-index: 1;
+        }
+        .toolbar label { font-weight: 700; }
+        .toolbar select, .toolbar button {
+            min-height: 2.4rem;
+            padding: 0.45rem 0.75rem;
+            border: 1px solid #94a3b8;
+            border-radius: 0.4rem;
+            background: #fff;
+            color: #1f2937;
+            font-size: 0.95rem;
+        }
+        .toolbar button { cursor: pointer; font-weight: 700; }
+        .toolbar button.primary { background: #d1e7dd; border-color: #198754; }
+        .toolbar button:disabled { cursor: not-allowed; opacity: 0.55; }
+        .property-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .property-control input {
+            min-height: 2rem;
+            border: 1px solid #94a3b8;
+            border-radius: 0.3rem;
+        }
+        .property-control input[type="color"] { width: 2.5rem; padding: 0.15rem; }
+        .property-control input[type="number"] { width: 4.5rem; padding: 0.3rem; }
+        .property-control.dimension input[type="number"] { width: 5rem; }
+        #selectedElement { font-size: 0.85rem; }
+        .editor-help { flex-basis: 100%; margin: 0; font-size: 0.9rem; }
+        #editorStatus { margin-left: auto; font-size: 0.9rem; }
+        #pagePreview { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+        @media (max-width: 700px) {
+            #editorStatus { flex-basis: 100%; margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+    <header class="toolbar">
+        <label for="pageSelect">Página</label>
+        <select id="pageSelect">
+            {% for page in pages %}
+            <option value="{{ page }}" {% if page == initial_page %}selected{% endif %}>
+                {{ page }}.html
+            </option>
+            {% endfor %}
+        </select>
+        <button id="toggleEditing" type="button">Ativar edição</button>
+        <button id="selectPageBackground" type="button" disabled>
+            Selecionar fundo da página
+        </button>
+        <button id="selectParent" type="button" disabled>Selecionar pai</button>
+        <button id="saveLayout" class="primary" type="button" disabled>Salvar no código</button>
+        <button id="resetLayout" type="button">Restaurar página</button>
+        <label class="property-control" for="textColor">
+            Texto <input id="textColor" type="color" value="#1f2937" disabled>
+        </label>
+        <label class="property-control" for="backgroundColor">
+            Fundo <input id="backgroundColor" type="color" value="#ffffff" disabled>
+        </label>
+        <label class="property-control" for="fontSize">
+            Fonte <input id="fontSize" type="number" min="8" max="200" value="16" disabled>
+        </label>
+        <label class="property-control dimension" for="elementWidth">
+            Largura <input id="elementWidth" type="number" min="20" max="5000"
+                           step="1" aria-label="Largura do elemento em pixels" disabled>
+        </label>
+        <label class="property-control dimension" for="elementHeight">
+            Altura <input id="elementHeight" type="number" min="20" max="5000"
+                          step="1" aria-label="Altura do elemento em pixels" disabled>
+        </label>
+        <span id="selectedElement" aria-live="polite">Selecione um elemento</span>
+        <span id="editorStatus" role="status" aria-live="polite"></span>
+        <p class="editor-help">
+            Ative o modo, arraste para mover e redimensione pelas alças azuis ou pelos
+            campos de largura e altura. Se selecionar o texto dentro de um card, use
+            "Selecionar pai" até selecionar o card. Duplo clique em um texto simples para editá-lo;
+            use os controles de cor e fonte. Para trocar o fundo amarelo, selecione o
+            fundo da página.
+            Salve para gravar no código do projeto.
+        </p>
+    </header>
+    <iframe
+        id="pagePreview"
+        title="Prévia da página escolhida"
+        src="{% if initial_page == 'index' %}/{% else %}/{{ initial_page }}.html{% endif %}"
+    ></iframe>
+    <script src="{{ url_for('static', filename='js/dev-layout-editor.js') }}"></script>
+</body>
+</html>

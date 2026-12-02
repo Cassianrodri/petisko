@@ -59,6 +59,10 @@ def create_app():
     app.register_blueprint(vacinas_bp)
     app.register_blueprint(alergias_bp)
     app.register_blueprint(suporte_bp)
+    if app.config["LAYOUT_EDITOR_ENABLED"]:
+        from app.rota.dev_layout_editor import dev_layout_editor_bp
+
+        app.register_blueprint(dev_layout_editor_bp)
 
     @app.errorhandler(413)
     def arquivo_muito_grande(_erro):

@@ -69,15 +69,17 @@
         }
         .pinterest-card img {
             width: 100%;
-            height: auto;
+            height: 190px;
+            object-fit: cover;
             display: block;
+            background-color: #f8fafc;
         }
         .pinterest-card-body {
             padding: 12px 15px;
         }
         .pinterest-card-body h6 {
             margin: 0 0 6px 0;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             font-weight: 700;
             color: #212529;
             line-height: 1.3;
@@ -126,6 +128,7 @@
                 <i class="bi bi-paw-fill me-1 text-warning"></i>PETisko - Central de Dicas
             </a>
             <div class="d-flex align-items-center gap-3">
+                <a href="chat.html" class="text-dark fs-5" title="Chat Direct"><i class="bi bi-chat-dots-fill"></i></a>
                 <a href="perfil.html" class="text-secondary text-decoration-none"><i class="bi bi-person-circle fs-4 text-dark"></i></a>
             </div>
         </div>
@@ -133,133 +136,55 @@
 
     <!-- Conteúdo Principal -->
     <div class="container py-4">
-        <h3 class="text-center fw-bold text-dark mb-4">Guia e Cuidados para Tutores</h3>
+        <h3 class="text-center fw-bold text-dark mb-2">Guia e Cuidados para Tutores</h3>
+        <p class="text-center text-dark mb-4 small">Clique em qualquer cartão para ler o guia completo com orientações veterinárias.</p>
+
+        <!-- Barra de Busca Rápida -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-md-6">
+                <div class="input-group shadow-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="buscaDicas" class="form-control border-start-0" placeholder="Buscar dica por palavra-chave (ex: chocolate, banho, V10, gato)..." oninput="renderizarTudo()">
+                </div>
+            </div>
+        </div>
 
         <!-- Abas de Navegação das Dicas (5 Partes) -->
         <ul class="nav nav-pills tips-nav-tabs" id="pills-tab" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="pills-todas-tab" data-bs-toggle="pill" data-bs-target="#pills-todas" type="button">Todas</button>
+                <button class="nav-link active" id="pills-todas-tab" data-bs-toggle="pill" data-bs-target="#pills-todas" type="button">Todas (80)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-nutricao-tab" data-bs-toggle="pill" data-bs-target="#pills-nutricao" type="button">Nutrição</button>
+                <button class="nav-link" id="pills-nutricao-tab" data-bs-toggle="pill" data-bs-target="#pills-nutricao" type="button">Nutrição (20)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-higiene-tab" data-bs-toggle="pill" data-bs-target="#pills-higiene" type="button">Higiene</button>
+                <button class="nav-link" id="pills-higiene-tab" data-bs-toggle="pill" data-bs-target="#pills-higiene" type="button">Higiene (20)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-vacinacao-tab" data-bs-toggle="pill" data-bs-target="#pills-vacinacao" type="button">Vacinação</button>
+                <button class="nav-link" id="pills-vacinacao-tab" data-bs-toggle="pill" data-bs-target="#pills-vacinacao" type="button">Vacinação (20)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-posse-tab" data-bs-toggle="pill" data-bs-target="#pills-posse" type="button">Posse Responsável</button>
+                <button class="nav-link" id="pills-posse-tab" data-bs-toggle="pill" data-bs-target="#pills-posse" type="button">Posse Responsável (20)</button>
             </li>
         </ul>
 
         <!-- Conteúdo das Abas -->
         <div class="tab-content" id="pills-tabContent">
-            
-            <!-- 1. TODAS AS DICAS -->
             <div class="tab-pane fade show active" id="pills-todas" role="tabpanel">
-                <div class="pinterest-grid">
-                    
-                    <!-- Card 1: Nutrição (Artigo Completo com Rolagem) -->
-                    <div class="pinterest-card" onclick="abrirDicaLonga()">
-                        <img src="https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80" alt="Nutrição">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-warning text-dark badge-categoria mb-1">Nutrição</span>
-                            <h6>Guia Completo de Nutrição e Alimentação Canina 🦴</h6>
-                            <p>Tudo sobre proteínas, hidratação, porções diárias e os alimentos estritamente proibidos para cães.</p>
-                        </div>
-                    </div>
-
-                    <!-- Card 2: Higiene -->
-                    <div class="pinterest-card" onclick="abrirDica('Higiene Bucal de Gatos e Cães', '<p>A escovação regular dos dentes evita o acúmulo de tártaro e doenças periodontais graves. Utilize pastas de dente veterinárias adequadas.</p>', 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80', 'Higiene')">
-                        <img src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80" alt="Higiene">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-info text-dark badge-categoria mb-1">Higiene</span>
-                            <h6>Higiene bucal e cuidados essenciais</h6>
-                            <p>Como prevenir o tártaro e manter o hálito saudável do seu companheiro.</p>
-                        </div>
-                    </div>
-
-                    <!-- Card 3: Vacinação -->
-                    <div class="pinterest-card" onclick="abrirDica('Calendário de Vacinação Essencial', '<p>Manter as vacinas polivalentes (V8 ou V10 para cães e V3 ou V4 para gatos) e a antirrábica em dia é o pilar fundamental para proteger contra vírus fatais.</p>', 'https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=600&q=80', 'Vacinação')">
-                        <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=600&q=80" alt="Vacinas">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-danger badge-categoria mb-1">Vacinação</span>
-                            <h6>Calendário essencial de Vacinação</h6>
-                            <p>Entenda quais doses são obrigatórias em cada fase de vida do animal.</p>
-                        </div>
-                    </div>
-
-                    <!-- Card 4: Posse Responsável -->
-                    <div class="pinterest-card" onclick="abrirDica('O que saber antes da primeira adoção', '<p>Adotar exige compromisso de longo prazo, espaço adequado, tempo para atenção e planejamento financeiro para emergências veterinárias.</p>', 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80', 'Posse Responsável')">
-                        <img src="https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80" alt="Adoção">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-success badge-categoria mb-1">Posse Responsável</span>
-                            <h6>Preparando a casa para a primeira adoção</h6>
-                            <p>Tudo o que você precisa providenciar antes de receber o novo pet.</p>
-                        </div>
-                    </div>
-
-                </div>
+                <div id="grid-todas" class="pinterest-grid"></div>
             </div>
-
-            <!-- 2. NUTRIÇÃO -->
             <div class="tab-pane fade" id="pills-nutricao" role="tabpanel">
-                <div class="pinterest-grid">
-                    <div class="pinterest-card" onclick="abrirDicaLonga()">
-                        <img src="https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80" alt="Nutrição">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-warning text-dark badge-categoria mb-1">Nutrição</span>
-                            <h6>Guia Completo de Nutrição e Alimentação Canina 🦴</h6>
-                            <p>Tudo sobre proteínas, hidratação, porções diárias e os alimentos estritamente proibidos para cães.</p>
-                        </div>
-                    </div>
-                </div>
+                <div id="grid-nutricao" class="pinterest-grid"></div>
             </div>
-
-            <!-- 3. HIGIENE -->
             <div class="tab-pane fade" id="pills-higiene" role="tabpanel">
-                <div class="pinterest-grid">
-                    <div class="pinterest-card" onclick="abrirDica('Higiene Bucal de Gatos e Cães', '<p>A escovação regular dos dentes evita o acúmulo de tártaro e doenças periodontais graves. Utilize pastas de dente veterinárias adequadas.</p>', 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80', 'Higiene')">
-                        <img src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80" alt="Higiene">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-info text-dark badge-categoria mb-1">Higiene</span>
-                            <h6>Higiene bucal e cuidados essenciais</h6>
-                            <p>Como prevenir o tártaro e manter o hálito saudável do seu companheiro.</p>
-                        </div>
-                    </div>
-                </div>
+                <div id="grid-higiene" class="pinterest-grid"></div>
             </div>
-
-            <!-- 4. VACINAÇÃO -->
             <div class="tab-pane fade" id="pills-vacinacao" role="tabpanel">
-                <div class="pinterest-grid">
-                    <div class="pinterest-card" onclick="abrirDica('Calendário de Vacinação Essencial', '<p>Manter as vacinas polivalentes (V8 ou V10 para cães e V3 ou V4 para gatos) e a antirrábica em dia é o pilar fundamental para proteger contra vírus fatais.</p>', 'https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=600&q=80', 'Vacinação')">
-                        <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=600&q=80" alt="Vacinas">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-danger badge-categoria mb-1">Vacinação</span>
-                            <h6>Calendário essencial de Vacinação</h6>
-                            <p>Entenda quais doses são obrigatórias em cada fase de vida do animal.</p>
-                        </div>
-                    </div>
-                </div>
+                <div id="grid-vacinacao" class="pinterest-grid"></div>
             </div>
-
-            <!-- 5. POSSE RESPONSÁVEL -->
             <div class="tab-pane fade" id="pills-posse" role="tabpanel">
-                <div class="pinterest-grid">
-                    <div class="pinterest-card" onclick="abrirDica('O que saber antes da primeira adoção', '<p>Adotar exige compromisso de longo prazo, espaço adequado, tempo para atenção e planejamento financeiro para emergências veterinárias.</p>', 'https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80', 'Posse Responsável')">
-                        <img src="https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80" alt="Adoção">
-                        <div class="pinterest-card-body">
-                            <span class="badge bg-success badge-categoria mb-1">Posse Responsável</span>
-                            <h6>Preparando a casa para a primeira adoção</h6>
-                            <p>Tudo o que você precisa providenciar antes de receber o novo pet.</p>
-                        </div>
-                    </div>
-                </div>
+                <div id="grid-posse" class="pinterest-grid"></div>
             </div>
-
         </div>
     </div>
 
@@ -271,14 +196,11 @@
                     <h5 class="modal-title fw-bold" id="modalTitulo">Título da Dica</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-                <!-- Corpo do Modal com Rolagem -->
                 <div class="modal-body p-0 modal-body-scrollable">
-                    <img id="modalImagem" src="" class="w-100 object-fit-cover" style="max-height: 350px;" alt="Dica Imagem">
+                    <img id="modalImagem" src="" class="w-100 object-fit-cover" style="max-height: 320px;" alt="Imagem da Dica">
                     <div class="p-4">
                         <span id="modalCategoria" class="badge bg-warning text-dark mb-3">Categoria</span>
-                        <div id="modalTexto" class="text-secondary fs-6 lh-lg">
-                            <!-- O conteúdo do artigo é carregado dinamicamente aqui -->
-                        </div>
+                        <div id="modalTexto" class="text-secondary fs-6 lh-lg"></div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-0">
@@ -288,57 +210,533 @@
         </div>
     </div>
 
-    <!-- Scripts do Modal e de Navegação de Abas por URL -->
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Base de Dados Completa (80 Dicas Reais) + Renderização -->
     <script>
-        function abrirDica(titulo, htmlConteudo, imagem, categoria) {
-            document.getElementById('modalTitulo').innerText = titulo;
-            document.getElementById('modalTexto').innerHTML = htmlConteudo;
+        const imagensCategoria = {
+            nutricao: [
+                "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1568640347023-a616a30bc3bd?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=600&q=80"
+            ],
+            higiene: [
+                "https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1581888227599-779811939961?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=600&q=80"
+            ],
+            vacinacao: [
+                "https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1606425271394-c3ca9aa1fc06?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?auto=format&fit=crop&w=600&q=80"
+            ],
+            posse: [
+                "https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=600&q=80",
+                "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?auto=format&fit=crop&w=600&q=80"
+            ]
+        };
+
+        const dicasData = [
+            // ================= 1. NUTRIÇÃO (20 DICAS) =================
+            {
+                id: 1, categoria: "nutricao", titulo: "Guia Completo de Nutrição e Alimentação Canina",
+                resumo: "Proteínas, hidratação, porções diárias e alimentos proibidos para manter seu cão saudável.",
+                conteudo: `<h6 class="fw-bold text-dark">1. Equilíbrio Nutricional</h6><p>A dieta deve respeitar porte, idade e nível de atividade. Rações Super Premium possuem maior digestibilidade e menos corantes.</p><h6 class="fw-bold text-dark mt-3">2. Alimentos Tóxicos Proibidos</h6><ul><li><strong>Chocolate e Café:</strong> contêm teobromina e cafeína, tóxicos ao sistema nervoso e coração.</li><li><strong>Uvas e Passas:</strong> podem causar insuficiência renal aguda mesmo em pequenas quantidades.</li><li><strong>Cebola, Alho e Alho-poró:</strong> provocam anemia hemolítica ao destruir glóbulos vermelhos.</li><li><strong>Xilitol (adoçante):</strong> causa queda brusca de glicose e falha hepática.</li></ul>`
+            },
+            {
+                id: 2, categoria: "nutricao", titulo: "Como fazer a transição de ração sem causar diarreia",
+                resumo: "A troca brusca causa desconforto gastrointestinal. Aprenda o cronograma seguro de 7 dias.",
+                conteudo: `<p>Trocar a ração de um dia para o outro altera a microbiota intestinal do pet, gerando fezes moles, vômitos ou recusa alimentar.</p><h6 class="fw-bold text-dark mt-3">Cronograma Gradual de 7 Dias:</h6><ul><li><strong>Dias 1 e 2:</strong> 75% da ração antiga + 25% da ração nova.</li><li><strong>Dias 3 e 4:</strong> 50% da ração antiga + 50% da ração nova.</li><li><strong>Dias 5 e 6:</strong> 25% da ração antiga + 75% da ração nova.</li><li><strong>Dia 7 em diante:</strong> 100% da ração nova.</li></ul>`
+            },
+            {
+                id: 3, categoria: "nutricao", titulo: "Hidratação em gatos: por que usar fontes de água?",
+                resumo: "Felinos têm baixo estímulo de sede natural. Veja como prevenir cálculos urinários e doença renal.",
+                conteudo: `<p>Gatos descendem de animais desérticos e bebem pouca água parada, o que aumenta o risco de cistite, cálculos e doença renal crônica.</p><ul><li><strong>Fontes circulantes:</strong> o movimento e a oxigenação atraem o instinto do gato.</li><li><strong>Regra dos potes:</strong> espalhe vários potes largos (para não encostar nos bigodes) longe da caixa de areia e da comida.</li><li><strong>Sachês diários:</strong> alimentos úmidos possuem cerca de 80% de água e protegem o trato urinário.</li></ul>`
+            },
+            {
+                id: 4, categoria: "nutricao", titulo: "Frutas seguras que cães podem comer como petisco",
+                resumo: "Banana, maçã sem sementes e melancia refrescam e substituem petiscos ultraprocessados.",
+                conteudo: `<p>Frutas naturais são ótimos agrados desde que oferecidas com moderação (até 10% das calorias diárias) e sempre sem caroços ou sementes.</p><ul><li><strong>Maçã e Pera:</strong> retire todas as sementes (contêm compostos cianogênicos) e o cabinho.</li><li><strong>Banana:</strong> excelente fonte de potássio, ideal em rodelas pequenas.</li><li><strong>Melancia e Melão:</strong> altamente hidratantes no verão, sem casca e sem sementes.</li><li><strong>Manga e Morango:</strong> ricos em vitaminas, sempre sem caroço.</li></ul>`
+            },
+            {
+                id: 5, categoria: "nutricao", titulo: "Por que ossos cozidos são um perigo grave?",
+                resumo: "O calor altera a estrutura do osso, fazendo com que ele quebre em lascas pontiagudas.",
+                conteudo: `<p>Nunca ofereça ossos de frango, costela ou porco que passaram por cozimento, fritura ou assamento.</p><p>O cozimento desidrata o colágeno do osso, tornando-o rígido e quebradiço. Ao ser mastigado, ele forma farpas afiadas capazes de causar engasgos, fraturas dentárias, perfuração no esôfago, estômago ou obstrução intestinal com necessidade de cirurgia de emergência.</p>`
+            },
+            {
+                id: 6, categoria: "nutricao", titulo: "Como ler o rótulo da ração e identificar qualidade",
+                resumo: "Entenda a diferença entre Standard, Premium e Super Premium na lista de ingredientes.",
+                conteudo: `<p>Os ingredientes no rótulo aparecem em ordem decrescente de peso antes do processamento.</p><ul><li><strong>Primeiro ingrediente:</strong> prefira rações que comecem com fontes claras de proteína animal (ex: farinha de vísceras de aves, carne mecanicamente separada de frango) em vez de excesso de milho ou soja.</li><li><strong>Conservantes:</strong> antioxidantes naturais (tocoferóis e extrato de alecrim) são preferíveis a BHA e BHT.</li></ul>`
+            },
+            {
+                id: 7, categoria: "nutricao", titulo: "Alimentação Natural (AN): cuidados indispensáveis",
+                resumo: "Comida caseira não é resto de almoço. Veja o que exige prescrição de nutrólogo veterinário.",
+                conteudo: `<p>A Alimentação Natural traz ótimos resultados, mas preparar carne e legumes sem balanceamento gera deficiências graves de cálcio, fósforo e vitaminas.</p><ul><li><strong>Sem temperos:</strong> nada de sal em excesso, alho, cebola, óleo frito ou caldos industrializados.</li><li><strong>Suplementação obrigatória:</strong> toda dieta caseira precisa de núcleo vitamínico-mineral prescrito para cães ou gatos (que exigem taurina essencial).</li></ul>`
+            },
+            {
+                id: 8, categoria: "nutricao", titulo: "Obesidade pet: como identificar e reverter com segurança",
+                resumo: "Excesso de peso reduz a expectativa de vida e sobrecarrega articulações e coração.",
+                conteudo: `<p>Você deve conseguir sentir as costelas do pet ao passar a mão suavemente nas laterais, sem camada espessa de gordura, e notar uma cintura vista de cima.</p><ul><li>Pese a ração diariamente com balança de cozinha em vez de usar copo medidor no olho.</li><li>Substitua petiscos calóricos por pedaços de cenoura crua ou parte da própria ração diária.</li><li>Aumente passeios e brincadeiras gradualmente sob orientação veterinária.</li></ul>`
+            },
+            {
+                id: 9, categoria: "nutricao", titulo: "Diferenças nutricionais entre cães e gatos",
+                resumo: "Por que gato não pode comer ração de cachorro e vice-versa?",
+                conteudo: `<p>Cães são onívoros adaptados, enquanto gatos são <strong>carnívoros estritos</strong> com exigências metabólicas únicas.</p><ul><li><strong>Taurina e Ácido Araquidônico:</strong> gatos não sintetizam esses nutrientes em quantidade suficiente; a falta causa cegueira (degeneração da retina) e cardiomiopatia dilatada.</li><li><strong>Vitamina A pré-formada:</strong> felinos não convertem betacaroteno vegetal em vitamina A ativa.</li></ul>`
+            },
+            {
+                id: 10, categoria: "nutricao", titulo: "Como armazenar a ração sem perder nutrientes",
+                resumo: "Deixar o saco aberto oxida as gorduras e atrai fungos e roedores.",
+                conteudo: `<p>O contato com ar, luz e umidade degrada vitaminas e deixa a ração rançosa, causando recusa alimentar e problemas digestivos.</p><ul><li>Mantenha a ração dentro da <strong>embalagem original</strong> bem dobrada e fechada com prendedor, colocando o pacote inteiro dentro de um porta-ração vedado.</li><li>Nunca lave o pote de ração deixando-o úmido antes de colocar novos grãos.</li></ul>`
+            },
+            {
+                id: 11, categoria: "nutricao", titulo: "Torção gástrica em cães grandes: relação com a comida",
+                resumo: "Comer rápido demais e correr logo após a refeição aumenta o risco de dilatação vólvulo-gástrica.",
+                conteudo: `<p>Raças de tórax profundo (Pastor Alemão, Golden, Dogue Alemão, Labrador) têm maior predisposição à torção gástrica, uma emergência fatal.</p><ul><li>Divida a porção diária em <strong>2 ou 3 refeições menores</strong> em vez de uma única refeição volumosa.</li><li>Use comedouros lentos (labirinto) se o cão engolir os grãos sem mastigar.</li><li>Evite exercícios intensos 1 hora antes e 1 hora depois de comer.</li></ul>`
+            },
+            {
+                id: 12, categoria: "nutricao", titulo: "Nutrição de filhotes: do desmame à fase adulta",
+                resumo: "Filhotes precisam de mais energia, proteína e cálcio balanceado para crescer sem falhas ósseas.",
+                conteudo: `<p>O desmame ocorre por volta de 45 a 60 dias. Antes disso, leite de vaca comum causa diarreia por excesso de lactose — use apenas sucedâneo lácteo específico (Pet Milk).</p><p>Rações para filhotes têm densidade calórica maior e DHA para desenvolvimento cerebral e visual. Cães de porte gigante precisam de ração específica para controlar a velocidade de crescimento ósseo.</p>`
+            },
+            {
+                id: 13, categoria: "nutricao", titulo: "Alimentação de pets idosos (Sênior)",
+                resumo: "Metabolismo mais lento exige proteínas de alta qualidade, fibras e suporte articular.",
+                conteudo: `<p>A partir dos 7 anos (ou 5-6 anos em cães gigantes), o gasto energético cai, mas a necessidade de proteínas de alto valor biológico continua para evitar perda de massa muscular (sarcopenia).</p><p>Dietas sênior costumam incluir condroitina, glucosamina, ômega-3 e níveis controlados de fósforo e sódio para proteger rins e coração.</p>`
+            },
+            {
+                id: 14, categoria: "nutricao", titulo: "Petiscos e ossinhos brancos de couro: atenção aos riscos",
+                resumo: "Muitos ossinhos de couro passam por processos químicos e podem causar engasgos.",
+                conteudo: `<p>Ossinhos de couro bovino branqueados frequentemente recebem alvejantes e colas industriais. Além disso, quando amolecem com a saliva, viram uma massa pegajosa que pode obstruir a garganta se engolida inteira.</p><p>Prefira desidratados naturais de ingrediente único (orelha bovina desidratada, traqueia, pulmão) sempre com supervisão.</p>`
+            },
+            {
+                id: 15, categoria: "nutricao", titulo: "Gatos castrados: por que precisam de ração específica?",
+                resumo: "Após a castração, o apetite sobe e o gasto calórico cai cerca de 20% a 30%.",
+                conteudo: `<p>Rações para gatos castrados possuem menor teor de gordura, mais fibras para saciedade, L-carnitina e controle rigoroso de minerais (magnésio, fósforo e cálcio) com ajuste de pH urinário para prevenir a formação de cristais de estruvita e oxalato.</p>`
+            },
+            {
+                id: 16, categoria: "nutricao", titulo: "Probióticos e prebióticos na saúde intestinal dos pets",
+                resumo: "Como fortalecer a imunidade e melhorar a absorção de nutrientes pelo intestino.",
+                conteudo: `<p>Cerca de 70% das células de defesa estão ligadas ao intestino. Prebióticos (MOS e FOS) servem de alimento para bactérias benéficas, enquanto probióticos repovoam a flora após uso de antibióticos ou episódios de estresse.</p>`
+            },
+            {
+                id: 17, categoria: "nutricao", titulo: "Alimentos humanos seguros para oferecer ocasionalmente",
+                resumo: "Opções simples, cozidas apenas em água e sem tempero que agradam cães e gatos.",
+                conteudo: `<ul><li><strong>Peito de frango desfiado:</strong> cozido só na água, excelente reforço positivo em treinos.</li><li><strong>Abóbora cabotiá e chuchu cozidos:</strong> ricos em fibras e ótimos para regular o trânsito intestinal.</li><li><strong>Ovo cozido:</strong> fonte completa de aminoácidos (nunca cru, para evitar salmonela e avidina).</li></ul>`
+            },
+            {
+                id: 18, categoria: "nutricao", titulo: "Comedouro elevado: quando ajuda e quando evitar?",
+                resumo: "Entenda o impacto da altura do pote na postura e na deglutição.",
+                conteudo: `<p>Comedouros levemente elevados ajudam cães idosos com artrose cervical ou megaesôfago. Porém, para cães saudáveis de porte grande predispostos à torção gástrica, estudos apontam que potes no chão ou comedouros lentos são mais seguros.</p>`
+            },
+            {
+                id: 19, categoria: "nutricao", titulo: "Por que meu pet come grama ou plantas?",
+                resumo: "Entenda o comportamento natural e cuidado com plantas ornamentais tóxicas em casa.",
+                conteudo: `<p>Comer grama ocasionalmente pode ajudar na motilidade gástrica ou ser apenas busca por fibras. O perigo está nas plantas tóxicas dentro de casa: <strong>lírio (letal para gatos), comigo-ninguém-pode, espada-de-são-jorge, jibóia e azaleia</strong>.</p><p>Ofereça vasinhos seguros de milho de pipoca brotado ou grama específica para pets.</p>`
+            },
+            {
+                id: 20, categoria: "nutricao", titulo: "Alergia alimentar vs. intolerância: sinais na pele e ouvido",
+                resumo: "Coceira crônica nas patas e otites recorrentes podem ter origem na dieta.",
+                conteudo: `<p>Diferente de humanos, alergias alimentares em cães e gatos costumam causar <strong>coceira intensa (lambedura de patas, rosto e orelhas) e otites de repetição</strong>, além de gases ou fezes moles.</p><p>O diagnóstico exige dieta de eliminação (ração hipoalergênica hidrolisada ou proteína inédita) por 8 semanas sob acompanhamento veterinário.</p>`
+            },
+
+            // ================= 2. HIGIENE (20 DICAS) =================
+            {
+                id: 21, categoria: "higiene", titulo: "Higiene bucal e escovação dental em cães e gatos",
+                resumo: "Como prevenir tártaro, mau hálito e infecções que afetam rins e coração.",
+                conteudo: `<p>A placa bacteriana calcifica em tártaro em poucos dias, causando gengivite, dor e perda dentária. Bactérias da boca também podem cair na corrente sanguínea e atingir válvulas cardíacas e rins.</p><ul><li>Use <strong>creme dental enzimático veterinário</strong> (nunca pasta humana, que contém flúor e xilitol tóxicos).</li><li>Comece acostumando o pet com o dedo e gaze antes de introduzir a escova macia.</li></ul>`
+            },
+            {
+                id: 22, categoria: "higiene", titulo: "Frequência ideal de banhos para cada tipo de pelagem",
+                resumo: "Banhos em excesso removem a barreira lipídica natural da pele e causam dermatites.",
+                conteudo: `<p>A pele dos cães é mais fina que a humana e tem pH diferente.</p><ul><li><strong>Cães de pelo curto saudável:</strong> a cada 15 a 30 dias.</li><li><strong>Cães de pelo longo ou duplo:</strong> a cada 15 dias, com escovação intermediária para não formar nós.</li><li><strong>Gatos:</strong> fazem autolimpeza diária; banhos só são indicados por recomendação médica ou sujeira extrema, pois geram alto estresse.</li></ul>`
+            },
+            {
+                id: 23, categoria: "higiene", titulo: "Limpeza correta das orelhas e prevenção de otites",
+                resumo: "Nunca use cotonete dentro do conduto auditivo do pet.",
+                conteudo: `<p>O canal auditivo de cães e gatos tem formato em "L". Introduzir cotonetes empurra a cera para o fundo e pode perfurar o tímpano.</p><ul><li>Use apenas <strong>solução ceruminolítica veterinária</strong> própria para limpeza auricular.</li><li>Aplique algumas gotas, massageie a base da orelha por 20 segundos e remova o excesso externo com algodão seco ou gaze envolta no dedo.</li></ul>`
+            },
+            {
+                id: 24, categoria: "higiene", titulo: "Como cortar as unhas sem atingir o sabugo (vaso sanguíneo)",
+                resumo: "Unhas compridas alteram a pisada e causam dor articular.",
+                conteudo: `<p>Dentro da unha existe uma parte rosada vascularizada (sabugo). Cortá-la causa sangramento e trauma no pet.</p><ul><li>Use alicate tipo guilhotina ou tesoura própria para pets.</li><li>Corte apenas a pontinha curva em ângulo de 45 graus, parando antes da área rosada (em unhas pretas, apare bem aos poucos observando o centro).</li><li>Tenha pó hemostático à mão por precaução.</li></ul>`
+            },
+            {
+                id: 25, categoria: "higiene", titulo: "Cuidados essenciais com a caixa de areia dos gatos",
+                resumo: "Caixa suja ou mal posicionada é a principal causa de xixi fora do lugar.",
+                conteudo: `<ul><li><strong>Regra N + 1:</strong> tenha sempre 1 caixa a mais que o número de gatos da casa (ex: 2 gatos = 3 caixas).</li><li><strong>Limpeza:</strong> retire torrões de urina e fezes pelo menos 2 vezes ao dia e lave a bandeja semanalmente com sabão neutro sem cheiro forte.</li><li><strong>Tamanho:</strong> a caixa deve ter pelo menos 1,5x o comprimento do gato, sem tampa fechada que acumula odor de amônia.</li></ul>`
+            },
+            {
+                id: 26, categoria: "higiene", titulo: "Escovação de pelos: redução de queda e bolas de pelo",
+                resumo: "Escovar remove pelos mortos, ativa a circulação e evita nós dolorosos.",
+                conteudo: `<p>Em gatos, a escovação frequente reduz drasticamente a ingestão de pelos durante a lambedura, prevenindo tricobezoares (bolas de pelo) e obstruções intestinais.</p><p>Para cães com subpelo (Spitz, Golden, Husky), nunca faça tosa na máquina rente à pele, pois isso danifica a termorregulação e pode causar alopecia pós-tosa.</p>`
+            },
+            {
+                id: 27, categoria: "higiene", titulo: "Tosa higiênica: o que é e por que manter em dia?",
+                resumo: "Mantém patas, região íntima e olhos limpos e livres de acúmulo de sujeira.",
+                conteudo: `<p>A tosa higiênica apara os pelos dos coxins (almofadinhas das patas), evitando que o cão escorregue no piso liso, além de higienizar a região perianal e inguinal para evitar assaduras e acúmulo de fezes/urina.</p>`
+            },
+            {
+                id: 28, categoria: "higiene", titulo: "Higienização das patas após os passeios na rua",
+                resumo: "Evite trazer parasitas, fungos e produtos químicos da rua para dentro de casa.",
+                conteudo: `<p>As patas entram em contato com urina de outros animais, ovos de parasitas e resíduos de limpeza urbana.</p><p>Ao voltar do passeio, limpe os coxins com <strong>lenço umedecido próprio para pets</strong> ou lave com água e shampoo neutro, secando muito bem entre os dedos para não proliferar fungos (pododermatite).</p>`
+            },
+            {
+                id: 29, categoria: "higiene", titulo: "Limpeza de dobras faciais em raças braquicefálicas",
+                resumo: "Pugs, Bulldogs e Persas acumulam umidade nas dobrinhas, favorecendo dermatites.",
+                conteudo: `<p>A umidade constante entre as pregas da pele cria ambiente ideal para bactérias e leveduras (Malassezia), gerando mau cheiro e feridas.</p><p>Limpe suavemente com gaze umedecida em solução fisiológica ou antisséptico veterinário indicado e seque completamente com gaze seca todos os dias.</p>`
+            },
+            {
+                id: 30, categoria: "higiene", titulo: "Por que nunca usar shampoo humano ou sabão de coco no pet?",
+                resumo: "A diferença de pH causa ressecamento, descamação e coceira intensa.",
+                conteudo: `<p>O pH da pele humana é ácido (cerca de 5,5), enquanto o dos cães varia entre 6,5 e 7,5. Produtos humanos ou sabão em barra removem a proteção natural da epiderme, deixando o animal vulnerável a alergias e infecções bacterianas secundárias.</p>`
+            },
+            {
+                id: 31, categoria: "higiene", titulo: "Secagem correta após o banho para evitar fungos e micoses",
+                resumo: "Pelagem úmida abafada favorece dermatite úmida aguda e proliferação fúngica.",
+                conteudo: `<p>Após o banho, retire o excesso de água apertando os pelos com toalha absorvente (sem esfregar com força para não embolar) e finalize com secador em temperatura <strong>morna ou fria</strong>, mantendo distância segura da pele e orelhas.</p>`
+            },
+            {
+                id: 32, categoria: "higiene", titulo: "Higienização de comedouros e bebedouros diariamente",
+                resumo: "O biofilme viscoso no fundo do pote de água abriga bactérias e fungos.",
+                conteudo: `<p>A saliva do animal deixa uma camada escorregadia (biofilme) nos potes. Lave os recipientes diariamente com esponja exclusiva e detergente neutro, enxaguando bem.</p><p>Prefira potes de <strong>inox ou cerâmica</strong>; o plástico arranha fácil e acumula bactérias que causam acne felina no queixo dos gatos.</p>`
+            },
+            {
+                id: 33, categoria: "higiene", titulo: "Controle de pulgas e carrapatos no animal e no ambiente",
+                resumo: "95% do ciclo das pulgas está no ambiente (frestas, tapetes e caminhas), não no pet.",
+                conteudo: `<p>Aplicar antipulgas só no animal não resolve infestações se o ambiente não for tratado. Aspire sofás, frestas de piso e lave cobertores em água quente, combinando com comprimidos mastigáveis, pipetas ou coleiras antiparasitárias prescritas.</p>`
+            },
+            {
+                id: 34, categoria: "higiene", titulo: "Limpeza ocular e prevenção de lágrima ácida",
+                resumo: "Secreção ocular acumulada mancha os pelos e irrita a pele abaixo dos olhos.",
+                conteudo: `<p>Limpe diariamente o canto dos olhos com gaze macia umedecida em soro fisiológico 0,9% (uma gaze para cada olho para evitar contaminação cruzada). Se houver secreção amarelada, esverdeada ou olho fechado, procure o veterinário imediatamente.</p>`
+            },
+            {
+                id: 35, categoria: "higiene", titulo: "Higienização de caminhas, brinquedos e coleiras",
+                resumo: "Ácaros e sujeira acumulados nos tecidos desencadeiam alergias respiratórias e de pele.",
+                conteudo: `<p>Lave capas de camas, mantas e pelúcias a cada 15 dias usando sabão neutro ou de coco, sem amaciantes perfumados fortes que irritam o olfato sensível dos pets e podem causar alergia de contato.</p>`
+            },
+            {
+                id: 36, categoria: "higiene", titulo: "Desinfecção segura da casa: produtos tóxicos para pets",
+                resumo: "Água sanitária pura, creolina e desinfetantes fenólicos podem intoxicar cães e gatos.",
+                conteudo: `<p>Gatos são extremamente sensíveis a fenóis e óleos essenciais concentrados (como pinho, eucalipto e melaleuca), pois o fígado felino não metaboliza essas substâncias.</p><p>Use desinfetantes veterinários à base de <strong>amônia quaternária</strong> na diluição correta, mantendo o pet longe até o piso secar totalmente.</p>`
+            },
+            {
+                id: 37, categoria: "higiene", titulo: "Banho a seco: quando usar e como aplicar corretamente",
+                resumo: "Alternativa prática para dias frios, pós-operatório ou limpeza rápida entre banhos.",
+                conteudo: `<p>Espumas e sprays de banho a seco próprios para pets neutralizam odores sem molhar a pele. Aplique na pelagem seca, espalhe com um pano limpo no sentido contrário e depois a favor do pelo, finalizando com escovação.</p>`
+            },
+            {
+                id: 38, categoria: "higiene", titulo: "Glândulas adanais: o que são e quando precisam de atenção",
+                resumo: "Arrastar o bumbum no chão pode indicar glândulas cheias ou inflamadas.",
+                conteudo: `<p>Cães e gatos possuem duas pequenas bolsas laterais ao ânus que liberam secreção odorífera na evacuação. Nunca esprema essas glândulas em casa sem orientação, pois o trauma causa inflamação grave (saculite) e ruptura.</p>`
+            },
+            {
+                id: 39, categoria: "higiene", titulo: "Protetor solar para pets de pele clara e focinho rosado",
+                resumo: "Cães e gatos brancos têm alto risco de dermatite solar e carcinoma espinocelular.",
+                conteudo: `<p>Pets de pelagem branca ou áreas sem pelo (pontas das orelhas, focinho, barriga) sofrem queimaduras solares. Aplique <strong>protetor solar específico para uso veterinário</strong> (livre de óxido de zinco e salicilatos) 20 minutos antes da exposição ao sol.</p>`
+            },
+            {
+                id: 40, categoria: "higiene", titulo: "Cuidados com a pelagem no inverno e em dias chuvosos",
+                resumo: "Roupinhas sem escovação criam nós apertados junto à pele (feltro).",
+                conteudo: `<p>Se o pet usa roupinhas no frio, retire-as diariamente para escovar os pelos e deixar a pele respirar. O atrito constante do tecido forma nós fechados que puxam a pele e acumulam umidade.</p>`
+            },
+
+            // ================= 3. VACINAÇÃO (20 DICAS) =================
+            {
+                id: 41, categoria: "vacinacao", titulo: "Calendário de Vacinação Essencial para Cães",
+                resumo: "Entenda o protocolo de doses iniciais de filhotes e os reforços anuais obrigatórios.",
+                conteudo: `<p>O protocolo básico canino inicia entre 6 e 8 semanas de vida, com intervalos de 21 a 30 dias até completar 16 semanas ou mais:</p><ul><li><strong>Polivalente (V8 ou V10):</strong> 3 a 4 doses iniciais + reforço anual.</li><li><strong>Antirrábica:</strong> dose única a partir de 12-16 semanas + reforço anual (obrigatória por lei).</li><li><strong>Opcionais conforme estilo de vida:</strong> Gripe Canina (Tosse dos Canis), Giárdia e Leishmaniose.</li></ul>`
+            },
+            {
+                id: 42, categoria: "vacinacao", titulo: "Calendário de Vacinação Essencial para Gatos",
+                resumo: "Conheça as diferenças entre V3, V4 e V5 e a importância do teste de FIV/FeLV antes.",
+                conteudo: `<p>Mesmo gatos que vivem exclusivamente dentro de apartamentos precisam ser vacinados, pois vírus podem entrar nas roupas e sapatos dos tutores.</p><ul><li><strong>V3, V4 ou V5:</strong> protegem contra Panleucopenia, Rinotraqueíte e Calicivirose (V4 inclui Clamidiose; V5 inclui Leucemia Felina - FeLV).</li><li><strong>Importante:</strong> antes de aplicar a V5, o gato deve realizar o teste rápido de FIV e FeLV.</li><li><strong>Antirrábica:</strong> dose inicial a partir de 3-4 meses + reforço anual.</li></ul>`
+            },
+            {
+                id: 43, categoria: "vacinacao", titulo: "Por que filhotes não podem passear na rua antes do ciclo completo?",
+                resumo: "A janela imunológica deixa o filhote vulnerável a vírus letais no chão da rua.",
+                conteudo: `<p>Nos primeiros meses, os anticorpos recebidos pelo leite materno vão diminuindo enquanto a vacina ainda está estimulando o sistema imune do filhote.</p><p>Levar o filhote ao chão da rua, praças ou pet shops antes de 15 dias após a <strong>última dose do protocolo inicial</strong> o expõe à Parvovirose e Cinomose, doenças altamente contagiosas que sobrevivem meses no ambiente.</p>`
+            },
+            {
+                id: 44, categoria: "vacinacao", titulo: "Diferença entre vacinas éticas (veterinárias) e vacinas de agropecuária",
+                resumo: "Entenda por que a avaliação clínica e o armazenamento refrigerado fazem toda diferença.",
+                conteudo: `<p>Vacinas aplicadas por médicos veterinários passam por rigoroso controle de cadeia fria (2°C a 8°C) e exame físico prévio.</p><p>Se o animal estiver com febre, verminose intensa ou imunidade baixa, a vacina não gera resposta protetora adequada. Além disso, apenas o veterinário pode assinar e carimbar o comprovante oficial de vacinação.</p>`
+            },
+            {
+                id: 45, categoria: "vacinacao", titulo: "O que protege a vacina Polivalente Canina (V8 / V10)?",
+                resumo: "Conheça as doenças graves evitadas por uma única aplicação.",
+                conteudo: `<ul><li><strong>Cinomose:</strong> vírus grave que atinge sistemas respiratório, gastrointestinal e neurológico.</li><li><strong>Parvovirose:</strong> causa diarreia hemorrágica severa e desidratação rápida em filhotes.</li><li><strong>Hepatite Infecciosa Canina, Adenovirose e Parainfluenza.</strong></li><li><strong>Coronavirose entérica e Leptospirose</strong> (2 sorovares na V8 e 4 sorovares na V10 — zoonose transmitida pela urina de ratos).</li></ul>`
+            },
+            {
+                id: 46, categoria: "vacinacao", titulo: "Reações pós-vacinais: o que é normal e quando correr ao veterinário",
+                resumo: "Saiba diferenciar sonolência leve de uma reação alérgica aguda.",
+                conteudo: `<p><strong>Reações leves e esperadas (24h a 48h):</strong> sonolência, leve falta de apetite, sensibilidade ou pequeno caroço indolor no local da aplicação.</p><div class="alert alert-danger mt-2 mb-0"><strong>Sinais de alerta (emergência):</strong> inchaço no focinho ou olhos (angioedema), urticária, vômitos repetidos, diarreia ou dificuldade para respirar nos minutos/horas seguintes.</div>`
+            },
+            {
+                id: 47, categoria: "vacinacao", titulo: "Vacina Antirrábica: proteção vital e obrigação legal",
+                resumo: "A raiva é uma zoonose quase 100% letal para animais e humanos.",
+                conteudo: `<p>Transmitida pela saliva de mamíferos infectados (como morcegos, cães e gatos), a raiva não tem cura após o início dos sintomas neurológicos.</p><p>Manter o reforço anual em dia protege a família inteira e é exigido por lei em todos os municípios e para emissão de atestados de viagem.</p>`
+            },
+            {
+                id: 48, categoria: "vacinacao", titulo: "Vacina contra Leishmaniose Visceral Canina",
+                resumo: "Como funciona a imunização combinada com coleiras repelentes em áreas endêmicas.",
+                conteudo: `<p>A Leishmaniose é transmitida pela picada do mosquito-palha infectado. Antes da vacinação, o cão deve testar negativo em exame sorológico.</p><p>A vacina reduz o risco de desenvolver a doença clínica, mas deve ser sempre associada ao uso contínuo de coleiras ou pipetas repelentes contra o flebótomo.</p>`
+            },
+            {
+                id: 49, categoria: "vacinacao", titulo: "Vacina contra Tosse dos Canis (Gripe Canina)",
+                resumo: "Indispensável para cães que frequentam creches, hotéis, praças ou banho e tosa.",
+                conteudo: `<p>Causada principalmente pela bactéria <em>Bordetella bronchiseptica</em> e pelo vírus da Parainfluenza, provoca tosse seca persistente que parece engasgo.</p><p>Existem versões injetáveis, intranasais e orais, sendo geralmente exigidas por creches e hotéis pet com antecedência mínima de 15 dias.</p>`
+            },
+            {
+                id: 50, categoria: "vacinacao", titulo: "Vacina contra Giárdia: ela impede a infecção?",
+                resumo: "Entenda o papel real da vacina na redução da eliminação de cistos no ambiente.",
+                conteudo: `<p>A vacina contra giardíase não impede 100% que o cão entre em contato com o protozoário, mas reduz drasticamente a intensidade da diarreia e a eliminação de cistos nas fezes, ajudando a controlar reinfecções em ambientes com vários cães.</p>`
+            },
+            {
+                id: 51, categoria: "vacinacao", titulo: "Pets idosos também precisam tomar vacinas anuais?",
+                resumo: "Com o envelhecimento, o sistema imunológico precisa de manutenção contínua.",
+                conteudo: `<p>Sim! Animais idosos sofrem imunossenescência (enfraquecimento natural da resposta imune) e ficam mais suscetíveis a infecções. O veterinário avalia o estado clínico geral do idoso no check-up anual antes de aplicar os reforços.</p>`
+            },
+            {
+                id: 52, categoria: "vacinacao", titulo: "O que fazer se atrasar a dose de reforço da vacina?",
+                resumo: "Atrasou alguns dias ou meses? Veja como o protocolo é retomado.",
+                conteudo: `<p>Se o atraso de uma dose de filhote ultrapassar o intervalo máximo recomendado (geralmente mais de 30-42 dias), o veterinário pode precisar reiniciar a sequência para garantir imunidade efetiva.</p><p>No reforço anual de adultos, agende assim que notar o atraso e nunca aplique duas vacinas diferentes no mesmo dia sem orientação médica.</p>`
+            },
+            {
+                id: 53, categoria: "vacinacao", titulo: "Vermifugação antes da vacinação: por que é importante?",
+                resumo: "Parasitas intestinais roubam nutrientes e prejudicam a resposta imunológica.",
+                conteudo: `<p>Um filhote com alta carga de vermes apresenta queda na capacidade de produzir anticorpos após a vacina. Por isso, o protocolo de vermifugação geralmente inicia antes ou em paralelo às primeiras vacinas.</p>`
+            },
+            {
+                id: 54, categoria: "vacinacao", titulo: "Perdi a carteirinha de vacinação do meu pet, e agora?",
+                resumo: "Como recuperar o histórico ou refazer a imunização com segurança.",
+                conteudo: `<p>Entre em contato com a clínica onde as doses foram aplicadas para solicitar uma segunda via com base no prontuário.</p><p>Se o pet foi adotado sem histórico comprovado (com carimbo e assinatura do CRMV), o veterinário considerará o animal como não imunizado e aplicará um protocolo seguro de adulto.</p>`
+            },
+            {
+                id: 55, categoria: "vacinacao", titulo: "Vacinação para viagens nacionais e internacionais (CZI)",
+                resumo: "Prazos obrigatórios da vacina antirrábica e exames exigidos para embarque.",
+                conteudo: `<p>Para viagens aéreas nacionais e emissão de Guia de Trânsito Animal (GTA), exige-se vacina antirrábica válida aplicada há mais de 30 dias (no caso de primeira dose) e menos de 1 ano, além de atestado sanitário recente.</p><p>Viagens internacionais exigem microchipagem prévia à vacina e sorologia de anticorpos com meses de antecedência.</p>`
+            },
+            {
+                id: 56, categoria: "vacinacao", titulo: "FeLV (Leucemia Felina): por que a vacina V5 salva vidas?",
+                resumo: "A FeLV é uma das principais causas de mortalidade em gatos jovens e com acesso à rua.",
+                conteudo: `<p>Transmitida pelo contato próximo (lambedura mútua, compartilhamento de potes, mordidas), a FeLV compromete a medula óssea e a imunidade do gato.</p><p>Testar todos os gatos da casa e vacinar os negativos com a V5 é a forma mais eficaz de prevenção.</p>`
+            },
+            {
+                id: 57, categoria: "vacinacao", titulo: "Por que filhotes precisam de várias doses e adultos só uma?",
+                resumo: "Entenda a interferência dos anticorpos maternos nas primeiras semanas de vida.",
+                conteudo: `<p>O colostro da mãe protege o filhote nas primeiras semanas, mas também neutraliza a vacina aplicada cedo demais. Como não se sabe o dia exato em que os anticorpos maternos caem, aplicam-se reforços a cada 21-30 dias até as 16 semanas para garantir que pelo menos duas doses atuem plenamente.</p>`
+            },
+            {
+                id: 58, categoria: "vacinacao", titulo: "Cuidados no dia da vacina: evite estresse e banhos",
+                resumo: "Deixe o pet descansar após a aplicação para uma boa resposta imunológica.",
+                conteudo: `<p>No dia da vacinação, evite dar banho, fazer viagens longas ou submeter o pet a exercícios extenuantes. Deixe-o em local calmo, com água fresca e comida disponível, observando o comportamento nas primeiras 24 horas.</p>`
+            },
+            {
+                id: 59, categoria: "vacinacao", titulo: "Campanha pública gratuita x clínica particular: qual a diferença?",
+                resumo: "Saiba o que cada serviço oferece para manter seu pet protegido.",
+                conteudo: `<p>As campanhas públicas municipais aplicam gratuitamente a <strong>vacina antirrábica</strong> (fundamental para o controle epidemiológico da raiva). Já as vacinas polivalentes (V8/V10, V3/V4/V5) e específicas são aplicadas em clínicas veterinárias particulares ou hospitais veterinários universitários.</p>`
+            },
+            {
+                id: 60, categoria: "vacinacao", titulo: "Como registrar e acompanhar vacinas no PETisko",
+                resumo: "Use a aba Vacinas para nunca mais esquecer a data de reforço.",
+                conteudo: `<p>Anote sempre o nome da vacina, a data de aplicação, o lote/etiqueta do frasco e a previsão da próxima dose. Manter o histórico digital facilita atendimentos de emergência e comprovações em hotéis e creches pet.</p>`
+            },
+
+            // ================= 4. POSSE RESPONSÁVEL (20 DICAS) =================
+            {
+                id: 61, categoria: "posse", titulo: "O que avaliar antes de adotar seu primeiro pet",
+                resumo: "Um cão ou gato vive de 12 a 20 anos. Planeje tempo, espaço e orçamento.",
+                conteudo: `<p>Adoção responsável é um compromisso para toda a vida do animal.</p><ul><li><strong>Orçamento mensal e emergências:</strong> considere ração de qualidade, vacinas anuais, antipulgas, castração e reserva para imprevistos veterinários.</li><li><strong>Rotina:</strong> cães precisam de passeios diários e interação; gatos exigem enriquecimento ambiental e telas de proteção.</li></ul>`
+            },
+            {
+                id: 62, categoria: "posse", titulo: "Telas de proteção: obrigatórias para tutores de gatos",
+                resumo: "A chamada 'síndrome do gato paraquedista' é uma das maiores causas de trauma em apartamentos.",
+                conteudo: `<p>Gatos não têm medo de altura e podem pular ao tentar caçar um pássaro ou inseto na janela. Mesmo quedas de andares baixos causam fraturas graves, ruptura de bexiga ou morte.</p><p>Instale telas de polietileno resistentes (malha 3x3 cm ou 5x5 cm) em <strong>todas as janelas, sacadas e basculantes</strong> antes de levar o gato para casa.</p>`
+            },
+            {
+                id: 63, categoria: "posse", titulo: "Castração: benefícios para a saúde e controle populacional",
+                resumo: "Previne tumores mamários, infecções uterinas e reduz fugas e brigas.",
+                conteudo: `<p>Além de evitar ninhadas indesejadas e abandono, a castração traz ganhos diretos à saúde:</p><ul><li><strong>Fêmeas:</strong> previne piometra (infecção uterina grave) e reduz drasticamente o risco de câncer de mama quando feita precocemente.</li><li><strong>Machos:</strong> previne tumores testiculares, hiperplasia prostática e reduz marcação de território e fugas atrás de fêmeas no cio.</li></ul>`
+            },
+            {
+                id: 64, categoria: "posse", titulo: "Identificação com plaquinha e microchip salva vidas",
+                resumo: "A maioria dos pets perdidos sem identificação nunca reencontra a família.",
+                conteudo: `<p>Mantenha o pet usando coleira confortável com <strong>plaquinha gravada com nome e telefone com DDD</strong> 24 horas por dia, mesmo dentro de casa (portões abertos por descuido são a maior causa de fuga).</p><p>O microchip subcutâneo (do tamanho de um grão de arroz) complementa a identificação permanente.</p>`
+            },
+            {
+                id: 65, categoria: "posse", titulo: "Passeios seguros: coleira, peitoral e horários adequados",
+                resumo: "Nunca passeie com o cão solto sem guia e teste a temperatura do asfalto.",
+                conteudo: `<ul><li><strong>Teste dos 5 segundos:</strong> encoste as costas da sua mão no asfalto por 5 segundos; se queimar sua mão, vai queimar os coxins do seu cão. Passeie antes das 9h ou após as 17h.</li><li><strong>Equipamento seguro:</strong> use peitoral bem ajustado (especialmente modelo antipuxão ou H) e guia firme para evitar que o cão escape ao se assustar com fogos ou motos.</li></ul>`
+            },
+            {
+                id: 66, categoria: "posse", titulo: "Recolher as fezes na rua é dever de cidadania e saúde pública",
+                resumo: "Fezes deixadas nas calçadas transmitem verminoses e protozoários para outros animais e crianças.",
+                conteudo: `<p>Leve sempre saquinhos higiênicos (preferencialmente biodegradáveis) presos à guia. Além de manter a cidade limpa, evita a disseminação de giárdia, ancilóstomos (bicho-geográfico) e vírus no solo.</p>`
+            },
+            {
+                id: 67, categoria: "posse", titulo: "Enriquecimento ambiental para cães e gatos dentro de casa",
+                resumo: "Tédio acumulado gera destruição de móveis, latidos excessivos e estresse.",
+                conteudo: `<p>Estimular os instintos naturais do pet gasta energia mental e física:</p><ul><li><strong>Para cães:</strong> tapetes de lamber, brinquedos recheáveis (Kong), caça ao petisco e roedores naturais seguros.</li><li><strong>Para gatos:</strong> prateleiras verticais (gatificação), arranhadores altos, varinhas com penas e caixas de papelão.</li></ul>`
+            },
+            {
+                id: 68, categoria: "posse", titulo: "Check-up veterinário anual: prevenção custa menos que tratamento",
+                resumo: "Exames de rotina detectam doenças silenciosas antes dos sintomas aparecerem.",
+                conteudo: `<p>Cães e gatos escondem dor por instinto de sobrevivência. Uma consulta anual com hemograma, perfil renal/hepático e exame físico permite diagnosticar alterações precocemente, aumentando muito as chances de controle e cura.</p>`
+            },
+            {
+                id: 69, categoria: "posse", titulo: "Adaptação de um novo pet na casa (Regra dos 3-3-3)",
+                resumo: "Respeite o tempo de adaptação emocional do animal recém-adotado.",
+                conteudo: `<ul><li><strong>Primeiros 3 dias:</strong> o pet pode ficar assustado, se esconder ou comer pouco devido à mudança de ambiente.</li><li><strong>Primeiras 3 semanas:</strong> começa a entender a rotina da casa, horários e ganha confiança.</li><li><strong>Primeiros 3 meses:</strong> sente-se realmente seguro e parte da família, mostrando sua personalidade completa.</li></ul>`
+            },
+            {
+                id: 70, categoria: "posse", titulo: "Como apresentar dois gatos ou um cão e um gato com segurança",
+                resumo: "Nunca coloque os animais frente a frente no primeiro dia.",
+                conteudo: `<p>A introdução deve ser gradual para evitar brigas e traumas:</p><ol><li>Mantenha o recém-chegado em um cômodo separado nos primeiros dias.</li><li>Troque paninhos com o cheiro de um e de outro para associação positiva com petiscos.</li><li>Faça contato visual através de grade ou fresta da porta antes de soltá-los juntos sob supervisão.</li></ol>`
+            },
+            {
+                id: 71, categoria: "posse", titulo: "Transporte seguro de pets no carro",
+                resumo: "Transportar o animal solto no banco ou no colo é perigoso e gera multa de trânsito.",
+                conteudo: `<p>Em uma freada brusca a 50 km/h, um cão de 10 kg é arremessado com impacto equivalente a centenas de quilos, podendo ferir a si mesmo e aos passageiros.</p><p>Use <strong>caixa de transporte presa pelo cinto de segurança</strong> (obrigatória para gatos) ou cinto peitoral específico acoplado à trava do banco traseiro.</p>`
+            },
+            {
+                id: 72, categoria: "posse", titulo: "Proteção contra fogos de artifício e trovões",
+                resumo: "A audição aguçada torna ruídos altos extremamente dolorosos e assustadores.",
+                conteudo: `<ul><li>Feche portas, janelas e cortinas para abafar o som e bloquear clarões.</li><li>Prepare um refúgio seguro (caminha coberta, quarto interno) onde o pet possa se esconder sem ficar preso em vãos estreitos.</li><li>Não puna o medo nem force o contato; mantenha postura calma e som ambiente suave.</li></ul>`
+            },
+            {
+                id: 73, categoria: "posse", titulo: "Nunca medique seu pet por conta própria!",
+                resumo: "Remédios comuns de farmácia humana são mortais para cães e gatos.",
+                conteudo: `<div class="alert alert-danger mb-0"><strong>Perigo fatal:</strong> Paracetamol, Ibuprofeno, Diclofenaco e Aspirina causam falência hepática severa, úlceras hemorrágicas e morte — especialmente em gatos, que não possuem enzimas para metabolizar essas substâncias. Sempre consulte um veterinário.</div>`
+            },
+            {
+                id: 74, categoria: "posse", titulo: "Sinais sutis de que seu pet está com dor",
+                resumo: "Aprenda a observar mudanças silenciosas no comportamento diário.",
+                conteudo: `<p>Nem sempre o animal chora ou manca quando sente dor. Fique atento a:</p><ul><li>Isolamento repentino ou agressividade ao ser tocado.</li><li>Gato parado em posição curvada ("posição de pãozinho" tensa) com olhos semicerrados e orelhas baixas.</li><li>Lambedura excessiva de uma região específica do corpo ou perda de apetite.</li></ul>`
+            },
+            {
+                id: 75, categoria: "posse", titulo: "Socialização positiva de filhotes: janela de ouro",
+                resumo: "Apresentar pessoas, sons e ambientes de forma calma evita medos na vida adulta.",
+                conteudo: `<p>Entre 3 e 14 semanas de vida, o filhote está mais receptivo a novidades. Mesmo antes de poder pisar na rua, leve-o no colo ou no carro para ver movimentos, ouvir sons urbanos e conhecer pessoas tranquilas com reforço positivo (petiscos e carinho).</p>`
+            },
+            {
+                id: 76, categoria: "posse", titulo: "Cuidado com objetos pequenos e fios elétricos em casa",
+                resumo: "Elásticos de cabelo, linhas de costura e barbantes são causas comuns de cirurgia em gatos.",
+                conteudo: `<p>Gatos adoram brincar com linhas, fitas de presente e elásticos. Por terem espículas na língua voltadas para trás, não conseguem cuspir o fio depois que começam a engolir, causando obstrução linear grave no intestino.</p>`
+            },
+            {
+                id: 77, categoria: "posse", titulo: "Prevenção contra insolação (hipertermia) em dias quentes",
+                resumo: "Cães e gatos não suam pelo corpo como humanos e superaquecem rapidamente.",
+                conteudo: `<p><strong>Nunca deixe um animal dentro de carro estacionado</strong>, nem por poucos minutos com vidro entreaberto — a temperatura interna sobe em segundos e leva à morte por choque térmico.</p><p>Raças de focinho curto (Pug, Bulldog, Shih-tzu, Persa) têm ainda mais dificuldade para trocar calor pela respiração.</p>`
+            },
+            {
+                id: 78, categoria: "posse", titulo: "Adestramento positivo: ensine sem gritos ou punições",
+                resumo: "Recompensar comportamentos desejados constrói confiança e obediência duradoura.",
+                conteudo: `<p>Bater, gritar ou esfregar o focinho do pet no xixi não ensina o local certo — apenas gera medo e faz o animal se esconder para fazer necessidades.</p><p>Recompense imediatamente com petisco, brinquedo ou elogio animado assim que ele acertar o tapete higiênico ou atender a um comando.</p>`
+            },
+            {
+                id: 79, categoria: "posse", titulo: "Abandono e maus-tratos são crimes previstos em lei",
+                resumo: "Conheça a legislação brasileira de proteção animal e saiba como denunciar.",
+                conteudo: `<p>No Brasil, a Lei Federal nº 9.605/1998 (com alterações da Lei 14.064/2020) prevê pena de <strong>reclusão de 2 a 5 anos, multa e proibição da guarda</strong> para quem praticar abuso, maus-tratos, ferir ou abandonar cães e gatos.</p>`
+            },
+            {
+                id: 80, categoria: "posse", titulo: "Como agir imediatamente se seu pet desaparecer",
+                resumo: "As primeiras horas são decisivas para encontrar o animal próximo de casa.",
+                conteudo: `<ol><li>Procure imediatamente nos arredores (gatos costumam se esconder assustados a poucos metros de casa, em telhados, garagens ou arbustos).</li><li>Publique um alerta detalhado na aba <strong>Animais Perdidos do PETisko</strong> com foto nítida, bairro, características e telefone.</li><li>Avise clínicas veterinárias, pet shops e grupos locais da região.</li></ol>`
+            }
+        ];
+
+        const nomesCategorias = {
+            nutricao: { label: "Nutrição", badgeClass: "bg-warning text-dark" },
+            higiene: { label: "Higiene", badgeClass: "bg-info text-dark" },
+            vacinacao: { label: "Vacinação", badgeClass: "bg-danger text-white" },
+            posse: { label: "Posse Responsável", badgeClass: "bg-success text-white" }
+        };
+
+        function obterImagemDica(dica, indice) {
+            const listaImgs = imagensCategoria[dica.categoria] || imagensCategoria.nutricao;
+            return listaImgs[indice % listaImgs.length];
+        }
+
+        function abrirDicaPorId(id) {
+            const index = dicasData.findIndex(d => d.id === id);
+            if (index === -1) return;
+
+            const dica = dicasData[index];
+            const infoCat = nomesCategorias[dica.categoria];
+            const imagem = obterImagemDica(dica, index);
+
+            document.getElementById('modalTitulo').innerText = dica.titulo;
+            document.getElementById('modalTexto').innerHTML = dica.conteudo;
             document.getElementById('modalImagem').src = imagem;
-            document.getElementById('modalCategoria').innerText = categoria;
-            
-            var meuModal = new bootstrap.Modal(document.getElementById('modalDicaDetalhe'));
+
+            const badge = document.getElementById('modalCategoria');
+            badge.className = `badge ${infoCat.badgeClass} mb-3`;
+            badge.innerText = infoCat.label;
+
+            const meuModal = new bootstrap.Modal(document.getElementById('modalDicaDetalhe'));
             meuModal.show();
         }
 
-        /* Função para carregar o Artigo Longo de Nutrição */
-        function abrirDicaLonga() {
-            var titulo = "Guia Completo de Nutrição e Alimentação Canina 🦴";
-            var categoria = "Nutrição";
-            var imagem = "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=800&q=80";
-            
-            var textoLongo = `
-                <h5 class="fw-bold text-dark mb-3">1. A Importância de uma Dieta Balanceada</h5>
-                <p>Proporcionar uma alimentação adequada ao seu cão é um dos pilares mais importantes para garantir a sua saúde, vitalidade e longevidade. A nutrição canina varia consideravelmente de acordo com a idade, porte, raça e nível de atividade física do animal.</p>
-                
-                <h5 class="fw-bold text-dark mt-4 mb-3">2. Ração Seca x Alimentação Natural (AN)</h5>
-                <p>Ambas as opções podem ser extremamente saudáveis, desde que orientadas por um médico veterinário ou zootecnista:</p>
-                <ul>
-                    <li><strong>Rações Super Premium:</strong> Oferecem ingredientes de alta digestibilidade, sem corantes artificiais e com balanço exato de micronutrientes.</li>
-                    <li><strong>Alimentação Natural Cozida:</strong> Composta por proteínas magras, vegetais, tubérculos e suplementação vitamínica específica. Jamais deve ser feita com restos da comida humana temperada.</li>
-                </ul>
+        function criarCardHTML(dica, index) {
+            const infoCat = nomesCategorias[dica.categoria];
+            const imagem = obterImagemDica(dica, index);
 
-                <h5 class="fw-bold text-dark mt-4 mb-3">3. Alimentos Extremamente Proibidos ⚠️</h5>
-                <p>Alguns ingredientes comuns no nosso dia a dia podem ser altamente tóxicos e fatais para cães:</p>
-                <div class="alert alert-danger">
-                    <ul class="mb-0">
-                        <li><strong>Chocolate e Café:</strong> Contêm teobromina e cafeína, causando intoxicação cardíaca severa.</li>
-                        <li><strong>Cebola e Alho:</strong> Destroem os glóbulos vermelhos do sangue, gerando anemia grave.</li>
-                        <li><strong>Uvas e Passas:</strong> Podem levar à insuficiência renal aguda repentina.</li>
-                        <li><strong>Açúcar e Adoçantes (Xilitol):</strong> Causam episódios súbitos de hipoglicemia e falência hepática.</li>
-                        <li><strong>Ossos Cozidos:</strong> Podem lascar e perfurar o estômago ou intestinos do pet.</li>
-                    </ul>
+            return `
+                <div class="pinterest-card" onclick="abrirDicaPorId(${dica.id})">
+                    <img src="${imagem}" alt="${dica.titulo}" loading="lazy">
+                    <div class="pinterest-card-body">
+                        <span class="badge ${infoCat.badgeClass} badge-categoria mb-1">${infoCat.label}</span>
+                        <h6>${dica.titulo}</h6>
+                        <p>${dica.resumo}</p>
+                    </div>
                 </div>
-
-                <h5 class="fw-bold text-dark mt-4 mb-3">4. Frequência de Refeições e Hidratação</h5>
-                <p>Cães filhotes precisam comer entre 3 a 4 vezes ao dia. Já os cães adultos devem se alimentar de 2 vezes ao dia para evitar episódios de torção gástrica, um problema grave que afeta principalmente raças de médio e grande porte.</p>
-                <p class="mb-0">A água fresca limpa deve estar disponível 24 horas por dia, preferencialmente trocada ao menos duas vezes diariamente.</p>
             `;
-
-            abrirDica(titulo, textoLongo, imagem, categoria);
         }
 
-        /* Ativa a aba correta quando vindo da Home com #nutricao, #higiene, #vacinacao ou #posse */
+        function renderizarGrid(containerId, lista, termoBusca) {
+            const container = document.getElementById(containerId);
+            const filtradas = termoBusca
+                ? lista.filter(d =>
+                    d.titulo.toLowerCase().includes(termoBusca) ||
+                    d.resumo.toLowerCase().includes(termoBusca) ||
+                    d.conteudo.toLowerCase().includes(termoBusca)
+                )
+                : lista;
+
+            if (!filtradas.length) {
+                container.innerHTML = `
+                    <div class="text-center bg-white rounded-3 p-4 shadow-sm" style="column-span: all;">
+                        <p class="mb-0 text-muted">Nenhuma dica encontrada para "<strong>${termoBusca}</strong>".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtradas
+                .map((dica, idx) => criarCardHTML(dica, idx))
+                .join('');
+        }
+
+        function renderizarTudo() {
+            const termo = document.getElementById('buscaDicas').value.trim().toLowerCase();
+
+            renderizarGrid('grid-todas', dicasData, termo);
+            renderizarGrid('grid-nutricao', dicasData.filter(d => d.categoria === 'nutricao'), termo);
+            renderizarGrid('grid-higiene', dicasData.filter(d => d.categoria === 'higiene'), termo);
+            renderizarGrid('grid-vacinacao', dicasData.filter(d => d.categoria === 'vacinacao'), termo);
+            renderizarGrid('grid-posse', dicasData.filter(d => d.categoria === 'posse'), termo);
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
+            renderizarTudo();
+
             const hash = window.location.hash;
             if (hash) {
                 const targetId = hash.replace('#', '#pills-');
@@ -350,8 +748,5 @@
             }
         });
     </script>
-
-    <!-- Bootstrap 5 JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

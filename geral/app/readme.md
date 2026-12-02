@@ -6,8 +6,13 @@ iniciar o Flask. Para executar localmente, entre na pasta `geral` e rode:
 
 ```bash
 pip install -r requirements.txt
+flask --app run db upgrade
 python run.py
 ```
+
+Execute `flask --app run db upgrade` também após instalar atualizações que
+incluam migrações. A inicialização automática cria tabelas ausentes, mas não
+atualiza a estrutura de tabelas existentes.
 
 No computador que está executando o servidor, acesse `http://127.0.0.1:5000`.
 Para abrir o site em outro computador conectado à mesma rede Wi-Fi/rede local:
@@ -71,10 +76,8 @@ Depois de configurar o acesso ao banco gerenciado, aplique as migrações:
 flask --app run db upgrade
 ```
 
-Após atualizar o sistema para incluir registros de consultas feitos pelo
-responsável e alergias, aplique a migração no banco gerenciado antes de usar
-essas funções. No SQLite local, as novas tabelas são criadas ao iniciar a
-aplicação.
+Em SQLite local, execute o mesmo comando após atualizações com migrações antes
+de usar as funcionalidades alteradas.
 
 Crie uma conta no formulário de cadastro e selecione o perfil de tutor ou pet
 shop. Após entrar, os cadastros correspondentes ficam
@@ -102,6 +105,28 @@ OpenStreetMap/Nominatim.
 Em "Configurações", é possível alternar entre os modos claro e escuro. A
 preferência fica salva no navegador e é aplicada nas páginas do PETisko nesse
 dispositivo.
+
+Para editar visualmente o código em desenvolvimento, inicie o Flask com o
+editor local habilitado no PowerShell:
+
+```powershell
+$env:LAYOUT_EDITOR_ENABLED = "1"
+python run.py
+```
+
+Abra `http://127.0.0.1:5000/__dev/layout-editor`. O editor aceita conexões
+somente do próprio computador e não aparece quando a variável não está
+habilitada. Na prévia, arraste para mover e use as alças azuis ou os campos
+"Largura" e "Altura" para redimensionar o elemento selecionado. Se selecionar
+uma parte interna do card, use "Selecionar pai" até selecionar o card inteiro.
+Os controles permitem ajustar cor do texto, cor de fundo e tamanho da fonte; dê
+duplo clique em um texto simples para editá-lo diretamente. Para mudar o fundo
+amarelo da página, use "Selecionar fundo da página" antes de escolher a cor. Em
+"Salvar no código", os estilos são gravados em
+`app/static/css/layout-overrides.css` e os textos são guardados no mesmo arquivo
+como dados do projeto. Como esses arquivos fazem parte do projeto, as alterações
+passam a valer para todos quando forem publicadas. Para iniciar sem o editor no
+mesmo terminal, execute `$env:LAYOUT_EDITOR_ENABLED = "0"`.
 
 O feed de animais perdidos pode ser consultado sem login e sem cadastrar um
 pet. Para publicar um alerta, entre na conta e escolha um pet já cadastrado ou
