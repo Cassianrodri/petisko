@@ -122,7 +122,6 @@
             </div>
 
             <div class="d-flex flex-wrap gap-2 mb-4">
-                <a id="linkCadastrarVeterinario" href="/cadastroveterinario.html" class="btn btn-outline-dark btn-sm rounded-pill">Cadastrar como veterinário</a>
                 <a id="linkCadastrarPetshop" href="/cadastropetshop.html" class="btn btn-outline-dark btn-sm rounded-pill">Cadastrar pet shop</a>
             </div>
 
@@ -144,7 +143,6 @@
         const listaPets = document.getElementById("listaPets");
         const petsFeedback = document.getElementById("petsFeedback");
         const meusPetshops = document.getElementById("meusPetshops");
-        const linkCadastrarVeterinario = document.getElementById("linkCadastrarVeterinario");
         const linkCadastrarPetshop = document.getElementById("linkCadastrarPetshop");
 
         function criarCampoPet(rotulo, valor) {
@@ -526,19 +524,6 @@
 
         async function carregarPagina() {
             try {
-                const usuario = await PETiskoAPI.request("/api/auth/perfil");
-                if (usuario.tipo === "veterinario") {
-                    document.getElementById("adicionarPet").hidden = true;
-                    linkCadastrarVeterinario.hidden = true;
-                    linkCadastrarPetshop.hidden = true;
-                    listaPets.textContent = "Sua conta de veterinário pode ser gerenciada na página de perfil.";
-                    return;
-                }
-
-                if (usuario.tipo === "petshop") {
-                    linkCadastrarVeterinario.hidden = true;
-                }
-
                 await carregarMeusPetshops();
                 await carregarPets();
             } catch (error) {

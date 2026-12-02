@@ -18,7 +18,7 @@ class Usuario(db.Model):
     cpf = db.Column(db.String(14), unique=True, nullable=True)
 
     tipo = db.Column(
-        db.Enum("tutor", "veterinario", "petshop", "administrador"),
+        db.Enum("tutor", "petshop", "administrador"),
         nullable=False,
         default="tutor"
     )

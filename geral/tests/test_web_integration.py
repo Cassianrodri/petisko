@@ -2,7 +2,7 @@ import unittest
 import os
 import runpy
 import tempfile
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from io import BytesIO
 from unittest.mock import patch
 
@@ -12,12 +12,10 @@ from flask_jwt_extended import create_access_token
 
 from app import create_app
 from app.extt import db
-from app.modelo.consulta import Consulta
 from app.modelo.pet import Pet
 from app.modelo.petshop import PetShop
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
-from app.modelo.veterinario import Veterinario
 from config import Config, get_database_uri
 
 
@@ -135,12 +133,16 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'id="consultaForm"', response.data)
             self.assertIn(b"/api/consultas/cadastrar", response.data)
+            self.assertNotIn(b"veterinario", response.data.lower())
 
         with self.client.get("/vacinas.html") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'id="vacinaForm"', response.data)
             self.assertIn(b"/api/vacinas/cadastrar", response.data)
+            self.assertNotIn(b"veterinario", response.data.lower())
 
+        registration_page = self.client.get("/cadastro.html")
+        self.assertNotIn(b"veterinario", registration_page.data.lower())
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
         self.assertIn(b"api/petshops/meus", my_pets_page.data)
@@ -149,8 +151,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"horario_funcionamento: horario", my_pets_page.data)
         self.assertIn(b"Excluir pet", my_pets_page.data)
         profile_page = self.client.get("/perfil.html")
-        self.assertIn(b"excluirContaVeterinario", profile_page.data)
-        self.assertIn(b'method: "DELETE"', profile_page.data)
+        self.assertNotIn(b"veterinario", profile_page.data.lower())
         lost_animals_page = self.client.get("/animaisperdidos.html")
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', lost_animals_page.data)
         self.assertIn(b'id="alertaForm" hidden', lost_animals_page.data)
@@ -769,15 +770,16 @@ class WebIntegrationTests(unittest.TestCase):
             json={
                 "pet_id": pet_id,
                 "data_consulta": "2026-12-01T10:30",
-                "veterinario": "Dra. Silva",
                 "motivo": "Consulta de rotina",
+                "diagnostico": "Sem alterações",
             },
         )
         self.assertEqual(consultation.status_code, 201)
         self.assertEqual(
-            consultation.get_json()["consulta"]["veterinario"],
-            "Dra. Silva",
+            consultation.get_json()["consulta"]["diagnostico"],
+            "Sem alterações",
         )
+        self.assertNotIn("veterinario", consultation.get_json()["consulta"])
 
         vaccine = self.client.post(
             "/api/vacinas/cadastrar",
@@ -790,6 +792,7 @@ class WebIntegrationTests(unittest.TestCase):
             },
         )
         self.assertEqual(vaccine.status_code, 201)
+        self.assertNotIn("veterinario", vaccine.get_json()["vacina"])
 
         allergy = self.client.post(
             "/api/alergias",
@@ -839,7 +842,6 @@ class WebIntegrationTests(unittest.TestCase):
                 json={
                     "pet_id": pet_id,
                     "data_consulta": "2026-12-01T10:30",
-                    "veterinario": "Dra. Silva",
                 },
             ).status_code,
             403,
@@ -969,24 +971,39 @@ class WebIntegrationTests(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(Pet.query.count(), 1)
 
-        veterinarian_headers = self.criar_conta(
-            "veterinario-cadastro-direto@example.com",
-            tipo="veterinario",
-        )
         forbidden_response = self.client.post(
-            "/api/animais-perdidos",
-            headers=veterinarian_headers,
+            "/api/auth/cadastro",
             json={
-                "pet": {"nome": "Frajola", "especie": "Gato"},
-                "data_desaparecimento": "2026-10-28 15:30:00",
-                "local_desaparecimento": "Rua das Flores",
-                "cidade": "Ponta Grossa",
-                "estado": "PR",
+                "nome": "Conta desativada",
+                "email": "tipo-desativado@example.com",
+                "senha": "senha-segura",
+                "tipo": "veterinario",
             },
         )
-        self.assertEqual(forbidden_response.status_code, 403)
+        self.assertEqual(forbidden_response.status_code, 400)
         with self.app.app_context():
             self.assertEqual(Pet.query.count(), 1)
+
+    def test_veterinarian_account_pages_and_routes_are_removed(self):
+        registration = {
+            "nome": "Conta desativada",
+            "email": "tipo-desativado@example.com",
+            "senha": "senha-segura",
+            "tipo": "veterinario",
+        }
+        self.assertEqual(
+            self.client.post("/api/auth/cadastro", json=registration).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post("/api/usuarios", json=registration).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.get("/cadastroveterinario.html").status_code,
+            404,
+        )
+        self.assertEqual(self.client.get("/api/veterinarios").status_code, 404)
 
     def test_pet_photo_upload_and_retrieval_are_limited_to_owner(self):
         registration = self.client.post(
@@ -1095,97 +1112,7 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(invalid_upload.status_code, 400)
 
 
-    def test_veterinarians_cannot_change_pet_information(self):
-        registration = self.client.post(
-            "/api/auth/cadastro",
-            json={
-                "nome": "Clínica Veterinária",
-                "email": "vet@example.com",
-                "senha": "senha-segura",
-                "tipo": "veterinario",
-            },
-        )
-        self.assertEqual(registration.status_code, 201)
-
-        login = self.client.post(
-            "/api/auth/login",
-            json={"email": "vet@example.com", "senha": "senha-segura"},
-        )
-        token = login.get_json()["access_token"]
-        headers = {"Authorization": f"Bearer {token}"}
-
-        create_pet = self.client.post(
-            "/api/pets",
-            headers=headers,
-            json={"nome": "Luna", "especie": "Gato"},
-        )
-        self.assertEqual(create_pet.status_code, 403)
-
-        tutor_registration = self.client.post(
-            "/api/auth/cadastro",
-            json={
-                "nome": "Tutor Teste",
-                "email": "tutor@example.com",
-                "senha": "senha-segura",
-            },
-        )
-        self.assertEqual(tutor_registration.status_code, 201)
-
-        tutor_login = self.client.post(
-            "/api/auth/login",
-            json={"email": "tutor@example.com", "senha": "senha-segura"},
-        )
-        tutor_headers = {
-            "Authorization": f"Bearer {tutor_login.get_json()['access_token']}"
-        }
-        tutor_pet = self.client.post(
-            "/api/pets",
-            headers=tutor_headers,
-            json={"nome": "Luna", "especie": "Gato"},
-        )
-        self.assertEqual(tutor_pet.status_code, 201)
-        pet_id = tutor_pet.get_json()["pet"]["id"]
-
-        edit_pet = self.client.put(
-            f"/api/pets/{pet_id}",
-            headers=headers,
-            json={"nome": "Luna Atualizada"},
-        )
-        self.assertEqual(edit_pet.status_code, 403)
-
-        delete_pet = self.client.delete(
-            f"/api/pets/{pet_id}",
-            headers=headers,
-        )
-        self.assertEqual(delete_pet.status_code, 403)
-
-
-    def test_veterinarian_and_petshop_registration_flows(self):
-        veterinarian_registration = self.client.post(
-            "/api/auth/cadastro",
-            json={
-                "nome": "Dra. Vet",
-                "email": "vet@example.com",
-                "senha": "senha-segura",
-                "tipo": "veterinario",
-            },
-        )
-        self.assertEqual(veterinarian_registration.status_code, 201)
-        veterinarian_login = self.client.post(
-            "/api/auth/login",
-            json={"email": "vet@example.com", "senha": "senha-segura"},
-        )
-        veterinarian_token = veterinarian_login.get_json()["access_token"]
-        veterinarian_headers = {
-            "Authorization": f"Bearer {veterinarian_token}"
-        }
-        veterinarian = self.client.post(
-            "/api/veterinarios",
-            headers=veterinarian_headers,
-            json={"crmv": "CRMV-123", "cidade": "São Paulo", "estado": "SP"},
-        )
-        self.assertEqual(veterinarian.status_code, 201)
-
+    def test_petshop_registration_flow(self):
         petshop_registration = self.client.post(
             "/api/auth/cadastro",
             json={
@@ -1309,30 +1236,21 @@ class WebIntegrationTests(unittest.TestCase):
 
     def test_pet_with_consultations_cannot_be_deleted(self):
         tutor_headers = self.criar_conta("tutor-historico@example.com")
-        veterinarian_headers = self.criar_conta(
-            "veterinario-historico@example.com",
-            tipo="veterinario",
-        )
         pet_response = self.client.post(
             "/api/pets",
             headers=tutor_headers,
             json={"nome": "Nina", "especie": "Cachorro"},
         )
         pet_id = pet_response.get_json()["pet"]["id"]
-        veterinarian_response = self.client.post(
-            "/api/veterinarios",
-            headers=veterinarian_headers,
-            json={"crmv": "CRMV-HIST-1"},
+        consultation = self.client.post(
+            "/api/consultas/cadastrar",
+            headers=tutor_headers,
+            json={
+                "pet_id": pet_id,
+                "data_consulta": "2026-01-15T10:00",
+            },
         )
-        veterinarian_id = veterinarian_response.get_json()["veterinario"]["id"]
-
-        with self.app.app_context():
-            db.session.add(Consulta(
-                pet_id=pet_id,
-                veterinario_id=veterinarian_id,
-                data_consulta=datetime(2026, 1, 15, 10, 0),
-            ))
-            db.session.commit()
+        self.assertEqual(consultation.status_code, 201)
 
         response = self.client.delete(
             f"/api/pets/{pet_id}",
@@ -1400,112 +1318,6 @@ class WebIntegrationTests(unittest.TestCase):
         with self.app.app_context():
             self.assertIsNone(db.session.get(PetShop, petshop_id))
 
-    def test_veterinarian_can_delete_account_while_preserving_medical_history(self):
-        veterinarian_headers = self.criar_conta(
-            "vet-exclusao@example.com",
-            tipo="veterinario",
-        )
-        tutor_headers = self.criar_conta("tutor-consulta@example.com")
-        veterinarian_profile = self.client.get(
-            "/api/auth/perfil",
-            headers=veterinarian_headers,
-        ).get_json()
-        veterinarian_id_usuario = veterinarian_profile["id"]
-        veterinarian_response = self.client.post(
-            "/api/veterinarios",
-            headers=veterinarian_headers,
-            json={
-                "crmv": "CRMV-EXCLUSAO-1",
-                "telefone_profissional": "999999999",
-                "endereco": "Rua profissional, 10",
-                "cidade": "Ponta Grossa",
-                "estado": "PR",
-                "descricao": "Dados particulares",
-            },
-        )
-        veterinarian_id = veterinarian_response.get_json()["veterinario"]["id"]
-        pet_response = self.client.post(
-            "/api/pets",
-            headers=tutor_headers,
-            json={"nome": "Mel", "especie": "Cachorro"},
-        )
-        pet_id = pet_response.get_json()["pet"]["id"]
-
-        with self.app.app_context():
-            db.session.add_all([
-                Consulta(
-                    pet_id=pet_id,
-                    veterinario_id=veterinarian_id,
-                    data_consulta=datetime(2026, 2, 1, 9, 0),
-                ),
-                Vacina(
-                    pet_id=pet_id,
-                    nome="V8",
-                    data_aplicacao=date(2026, 2, 1),
-                    veterinario="Veterinário registrado",
-                ),
-            ])
-            db.session.commit()
-
-        denied = self.client.delete(
-            "/api/auth/perfil",
-            headers=tutor_headers,
-        )
-        self.assertEqual(denied.status_code, 403)
-
-        deleted = self.client.delete(
-            "/api/auth/perfil",
-            headers=veterinarian_headers,
-        )
-        self.assertEqual(deleted.status_code, 200)
-        with self.app.app_context():
-            self.assertIsNone(db.session.get(Usuario, veterinarian_id_usuario))
-            professional_record = db.session.get(Veterinario, veterinarian_id)
-            self.assertIsNotNone(professional_record)
-            self.assertIsNone(professional_record.usuario_id)
-            self.assertEqual(professional_record.crmv, "CRMV-EXCLUSAO-1")
-            self.assertIsNone(professional_record.telefone_profissional)
-            self.assertIsNone(professional_record.endereco)
-            self.assertEqual(Consulta.query.filter_by(
-                veterinario_id=veterinarian_id
-            ).count(), 1)
-            self.assertEqual(Vacina.query.filter_by(pet_id=pet_id).count(), 1)
-
-        old_token_profile = self.client.get(
-            "/api/auth/perfil",
-            headers=veterinarian_headers,
-        )
-        self.assertEqual(old_token_profile.status_code, 404)
-
-    def test_veterinarian_account_deletion_is_blocked_if_it_owns_pets(self):
-        veterinarian_headers = self.criar_conta(
-            "vet-com-pet@example.com",
-            tipo="veterinario",
-        )
-        veterinarian_id_usuario = self.client.get(
-            "/api/auth/perfil",
-            headers=veterinarian_headers,
-        ).get_json()["id"]
-        with self.app.app_context():
-            db.session.add(Pet(
-                usuario_id=veterinarian_id_usuario,
-                nome="Pet vinculado",
-                especie="Gato",
-            ))
-            db.session.commit()
-
-        response = self.client.delete(
-            "/api/auth/perfil",
-            headers=veterinarian_headers,
-        )
-        self.assertEqual(response.status_code, 409)
-        with self.app.app_context():
-            self.assertIsNotNone(db.session.get(
-                Usuario,
-                veterinarian_id_usuario,
-            ))
-
-
 class DatabaseConfigurationTests(unittest.TestCase):
     def test_database_defaults_to_sqlite_without_configuration(self):
         with patch.dict(os.environ, {}, clear=True):
@@ -1543,7 +1355,8 @@ class DatabaseConfigurationTests(unittest.TestCase):
                 tables = set(inspect(db.engine).get_table_names())
                 db.engine.dispose()
 
-        self.assertTrue({"usuarios", "pets", "veterinarios", "petshops"} <= tables)
+        self.assertTrue({"usuarios", "pets", "petshops"} <= tables)
+        self.assertNotIn("veterinarios", tables)
 
     def test_database_url_supports_managed_postgresql_urls(self):
         with patch.dict(

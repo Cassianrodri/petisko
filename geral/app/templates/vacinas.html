@@ -134,13 +134,12 @@
                             <th>Vacina</th>
                             <th>Aplicada em</th>
                             <th>Próxima Dose</th>
-                            <th>Veterinário</th>
                         </tr>
                     </thead>
                     <tbody id="listaVacinas">
                         <!-- Tabela vazia sem dados fictícios -->
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Nenhuma vacina registada até o momento.</td>
+                            <td colspan="4" class="text-center text-muted py-4">Nenhuma vacina registada até o momento.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -163,7 +162,7 @@
         function exibirVacinasVazias(mensagem) {
             const linha = document.createElement("tr");
             const celula = document.createElement("td");
-            celula.colSpan = 5;
+            celula.colSpan = 4;
             celula.className = "text-center text-muted py-4";
             celula.textContent = mensagem;
             linha.append(celula);
@@ -198,8 +197,7 @@
                         pet ? pet.nome : "Pet",
                         vacina.nome,
                         formatarData(vacina.data_aplicacao),
-                        formatarData(vacina.proxima_dose),
-                        vacina.veterinario || "—"
+                        formatarData(vacina.proxima_dose)
                     ].forEach((valor) => {
                         const celula = document.createElement("td");
                         celula.textContent = valor;
