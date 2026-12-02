@@ -99,6 +99,10 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertIn(b"PETiskoLocation", response.data)
             self.assertIn(b"viacep.com.br", response.data)
             self.assertIn(b"buscarPorEndereco", response.data)
+        with self.client.get("/static/js/hours-editor.js") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b'type = "time"', response.data)
+            self.assertIn(b"abertura", response.data)
         with self.client.get("/static/css/theme.css") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b'data-bs-theme="dark"', response.data)
@@ -112,6 +116,8 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertIn(b"buscarCep", response.data)
             self.assertIn(b"access_token", response.data)
             self.assertIn(b"Entre ou crie uma conta para cadastrar o pet shop", response.data)
+            self.assertIn(b"horariosPetshopEditor", response.data)
+            self.assertIn(b"hours-editor.js", response.data)
             self.assertNotIn(b"obterLocalizacaoPetshop", response.data)
             self.assertNotIn(b"navigator.geolocation", response.data)
 
@@ -136,6 +142,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"api/pets/", my_pets_page.data)
         self.assertIn(b"api/petshops/meus", my_pets_page.data)
         self.assertIn(b"Cadastrar outro pet shop", my_pets_page.data)
+        self.assertIn(b"Ajustar ", my_pets_page.data)
+        self.assertIn(b"horario_funcionamento: horario", my_pets_page.data)
         self.assertIn(b"Excluir pet", my_pets_page.data)
         profile_page = self.client.get("/perfil.html")
         self.assertIn(b"excluirContaVeterinario", profile_page.data)
@@ -1162,6 +1170,15 @@ class WebIntegrationTests(unittest.TestCase):
             },
         )
         self.assertEqual(petshop.status_code, 201)
+        horario_atualizado = (
+            "Segunda-feira: 09:00-18:00; sábado: fechado"
+        )
+        atualizacao_horario = self.client.put(
+            f"/api/petshops/{petshop.get_json()['petshop']['id']}",
+            headers=petshop_headers,
+            json={"horario_funcionamento": horario_atualizado},
+        )
+        self.assertEqual(atualizacao_horario.status_code, 200)
         petshops = self.client.get("/api/petshops", headers=petshop_headers)
         self.assertEqual(petshops.status_code, 200)
         self.assertEqual(petshops.get_json()[0]["latitude"], -23.5505)
@@ -1172,7 +1189,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertTrue(petshops_map.get_json()[0]["ativo"])
         self.assertEqual(
             petshops_map.get_json()[0]["horario_funcionamento"],
-            "Segunda a sexta: 09:00-18:00; sábado: fechado",
+            horario_atualizado,
         )
         self.assertNotIn("email", petshops_map.get_json()[0])
         self.assertNotIn("cnpj", petshops_map.get_json()[0])

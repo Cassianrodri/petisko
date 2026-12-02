@@ -138,6 +138,7 @@
 
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/hours-editor.js') }}"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         const listaPets = document.getElementById("listaPets");
@@ -253,6 +254,53 @@
             const address = document.createElement("p");
             address.className = "text-muted mb-2";
             address.textContent = `${petshop.endereco}, ${petshop.cidade}/${petshop.estado}`;
+            const editorHorario = document.createElement("details");
+            editorHorario.className = "mb-3";
+            const resumoHorario = document.createElement("summary");
+            resumoHorario.className = "mb-2";
+            resumoHorario.textContent = "Ajustar horário de funcionamento";
+            const editorHorarioContainer = document.createElement("div");
+            editorHorarioContainer.className = "mt-2";
+            const horariosPetshopEditor = PETiskoHoursEditor.criar(
+                editorHorarioContainer,
+                petshop.horario_funcionamento
+            );
+            const feedbackHorario = document.createElement("p");
+            feedbackHorario.className = "small text-muted mb-2";
+            feedbackHorario.setAttribute("role", "status");
+            feedbackHorario.setAttribute("aria-live", "polite");
+            const salvarHorario = document.createElement("button");
+            salvarHorario.type = "button";
+            salvarHorario.className = "btn btn-outline-primary btn-sm mb-2";
+            salvarHorario.textContent = "Salvar horário";
+            salvarHorario.addEventListener("click", async () => {
+                salvarHorario.disabled = true;
+                feedbackHorario.textContent = "";
+                try {
+                    const horario = horariosPetshopEditor.obterValor();
+                    await PETiskoAPI.request(
+                        `/api/petshops/${encodeURIComponent(petshop.id)}`,
+                        {
+                            method: "PUT",
+                            body: JSON.stringify({
+                                horario_funcionamento: horario
+                            })
+                        }
+                    );
+                    petshop.horario_funcionamento = horario;
+                    feedbackHorario.textContent = "Horário atualizado.";
+                } catch (error) {
+                    feedbackHorario.textContent = error.message;
+                } finally {
+                    salvarHorario.disabled = false;
+                }
+            });
+            editorHorario.append(
+                resumoHorario,
+                editorHorarioContainer,
+                salvarHorario,
+                feedbackHorario
+            );
             const locationStatus = document.createElement("p");
             locationStatus.className = "small text-muted mb-2";
             const atualizarStatusLocalizacao = () => {
@@ -448,6 +496,7 @@
             details.append(
                 name,
                 address,
+                editorHorario,
                 locationStatus,
                 buscarCep,
                 botoesMapa,

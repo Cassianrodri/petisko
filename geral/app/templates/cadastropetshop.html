@@ -100,9 +100,14 @@
                     <textarea class="form-control" id="descricaoPetshop" rows="3"></textarea>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="horario">Horário de funcionamento</label>
-                    <textarea class="form-control" id="horario" rows="2" placeholder="Segunda a sexta: 09:00-18:00; sábado: fechado; domingo: fechado"></textarea>
-                    <small class="form-text text-muted">Separe os dias com ponto e vírgula e informe “fechado” nos dias sem atendimento. Esse horário será usado para indicar se o estabelecimento está aberto agora.</small>
+                    <fieldset>
+                        <legend class="form-label">Horário de funcionamento</legend>
+                        <p class="form-text text-muted">
+                            Escolha o atendimento e use os relógios para informar os horários.
+                            Dias como “Não informado” não serão usados para indicar se está aberto.
+                        </p>
+                        <div id="horariosPetshopEditor"></div>
+                    </fieldset>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="latitudePetshop">Localização no mapa</label>
@@ -126,10 +131,14 @@
     </main>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/hours-editor.js') }}"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         const formularioCadastroPetshop = document.getElementById("cadastroPetshopForm");
         const feedbackCadastroPetshop = document.getElementById("petshopFeedback");
+        const horariosPetshopEditor = PETiskoHoursEditor.criar(
+            document.getElementById("horariosPetshopEditor")
+        );
         const cepInput = document.getElementById("cep");
         const buscarCepBotao = document.getElementById("buscarCep");
         const latitudeInput = document.getElementById("latitudePetshop");
@@ -151,7 +160,7 @@
 
         if (!possuiSessao()) {
             formularioCadastroPetshop
-                .querySelectorAll("input, textarea, button")
+                .querySelectorAll("input, textarea, select, button")
                 .forEach((campo) => {
                     campo.disabled = true;
                 });
@@ -424,7 +433,7 @@
                         estado: document.getElementById("estadoPetshop").value,
                         cep: document.getElementById("cep").value || null,
                         descricao: document.getElementById("descricaoPetshop").value || null,
-                        horario_funcionamento: document.getElementById("horario").value || null,
+                        horario_funcionamento: horariosPetshopEditor.obterValor(),
                         latitude: latitude.value || null,
                         longitude: longitude.value || null
                     })
