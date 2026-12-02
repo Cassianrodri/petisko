@@ -110,6 +110,13 @@ async function enviarBlob(url, options, podeRenovar = true) {
 }
 
 window.PETiskoAPI = {
+    hasAccessToken() {
+        return Boolean(
+            localStorage.getItem("access_token")
+            || sessionStorage.getItem("access_token")
+        );
+    },
+
     request(url, options = {}) {
         return enviarRequisicao(url, options);
     },
@@ -134,6 +141,15 @@ window.PETiskoAPI = {
         element.textContent = message;
         element.className = `alert alert-${type}`;
         element.hidden = false;
+    },
+
+    showLoginRequired(element, message) {
+        this.showMessage(element, message, "info");
+        const link = document.createElement("a");
+        link.href = "/login.html";
+        link.className = "alert-link ms-1";
+        link.textContent = "Entre na sua conta.";
+        element.append(link);
     }
 };
 

@@ -121,16 +121,21 @@
 
         /* --- FEED TIPO PINTEREST (MASONRY) --- */
         .pinterest-grid {
-            column-count: 2; /* Divide em 2 colunas */
-            column-gap: 12px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
             margin-top: 15px;
         }
+        .pinterest-column {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
         .pinterest-card {
-            break-inside: avoid;
             background: #ffffff;
             border-radius: 10px;
             overflow: hidden;
-            margin-bottom: 12px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.12);
             transition: transform 0.2s;
             cursor: pointer;
@@ -233,8 +238,7 @@
             </div>
         </div>
     </div>
-
-    <!-- Conteúdo Principal de 2 Colunas -->
+<!-- Conteúdo Principal de 2 Colunas -->
     <div class="container-fluid mt-3">
         <div class="row g-3 px-2">
             
@@ -290,53 +294,100 @@
                     </div>
                 </div>
 
-                <!-- Feed Prévia Dicas (Estilo Pinterest) direcionando para dicas.html -->
+                <!-- Feed Prévia Dicas (Estilo Pinterest - 8 Cards) direcionando para dicas.html -->
                 <div class="pinterest-grid">
-                    
-                    <!-- Card Pinterest 1 -->
-                    <a href="dicas.html#nutricao" class="text-decoration-none">
-                        <div class="pinterest-card">
-                            <img src="https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=500&q=80" alt="Alimentação">
-                            <div class="pinterest-card-body">
-                                <h6>Guia de Nutrição canina em dias quentes 🦴</h6>
-                                <small>#nutrição #dicas</small>
+                    <div class="pinterest-column">
+                        <!-- Card Pinterest 1 -->
+                        <a href="dicas.html#nutricao" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=500&q=80" alt="Alimentação">
+                                <div class="pinterest-card-body">
+                                    <h6>Guia de Nutrição canina em dias quentes 🦴</h6>
+                                    <small>#nutrição #dicas</small>
+                                </div>
                             </div>
-                        </div>
-                    </a>
+                        </a>
 
-                    <!-- Card Pinterest 2 -->
-                    <a href="dicas.html#higiene" class="text-decoration-none">
-                        <div class="pinterest-card">
-                            <img src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=500&q=80" alt="Banho e Higiene">
-                            <div class="pinterest-card-body">
-                                <h6>Higiene bucal do seu gatinho 🐱</h6>
-                                <small>#higiene #saúde</small>
+                        <!-- Card Pinterest 2 -->
+                        <a href="dicas.html#higiene" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=500&q=80" alt="Banho e Higiene">
+                                <div class="pinterest-card-body">
+                                    <h6>Higiene bucal do seu gatinho 🐱</h6>
+                                    <small>#higiene #saúde</small>
+                                </div>
                             </div>
-                        </div>
-                    </a>
+                        </a>
 
-                    <!-- Card Pinterest 3 -->
-                    <a href="dicas.html#vacinacao" class="text-decoration-none">
-                        <div class="pinterest-card">
-                            <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=500&q=80" alt="Vacinas">
-                            <div class="pinterest-card-body">
-                                <h6>Calendário essencial de Vacinação 💉</h6>
-                                <small>#vacinas #cuidados</small>
+                        <!-- Card Pinterest 3 -->
+                        <a href="dicas.html#vacinacao" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=500&q=80" alt="Vacinas">
+                                <div class="pinterest-card-body">
+                                    <h6>Calendário essencial de Vacinação 💉</h6>
+                                    <small>#vacinas #cuidados</small>
+                                </div>
                             </div>
-                        </div>
-                    </a>
+                        </a>
 
-                    <!-- Card Pinterest 4 -->
-                    <a href="dicas.html#posse" class="text-decoration-none">
-                        <div class="pinterest-card">
-                            <img src="https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=500&q=80" alt="Posse Responsável">
-                            <div class="pinterest-card-body">
-                                <h6>O que saber antes da primeira adoção? 🐾</h6>
-                                <small>#posseresponsavel</small>
+                        <!-- Card Pinterest 4 -->
+                        <a href="dicas.html#posse" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1537151608828-ea2b11777ee8?auto=format&fit=crop&w=500&q=80" alt="Posse Responsável">
+                                <div class="pinterest-card-body">
+                                    <h6>O que saber antes da primeira adoção? 🐾</h6>
+                                    <small>#posseresponsavel</small>
+                                </div>
                             </div>
-                        </div>
-                    </a>
+                        </a>
+                    </div>
 
+                    <div class="pinterest-column">
+                        <!-- Card Pinterest 5 -->
+                        <a href="dicas.html#nutricao" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=500&q=80" alt="Hidratação Felina">
+                                <div class="pinterest-card-body">
+                                    <h6>Hidratação em gatos: por que usar fontes de água? 💧</h6>
+                                    <small>#nutrição #gatos</small>
+                                </div>
+                            </div>
+                        </a>
+
+                        <!-- Card Pinterest 6 -->
+                        <a href="dicas.html#higiene" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=500&q=80" alt="Frequência de Banhos">
+                                <div class="pinterest-card-body">
+                                    <h6>Frequência ideal de banhos para cada pelagem 🛁</h6>
+                                    <small>#higiene #banho</small>
+                                </div>
+                            </div>
+                        </a>
+
+                        <!-- Card Pinterest 7 -->
+                        <a href="dicas.html#vacinacao" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=500&q=80" alt="Vacinação de Filhotes">
+                                <div class="pinterest-card-body">
+                                    <h6>Quando o filhote já pode passear na rua? 🐕</h6>
+                                    <small>#vacinas #filhotes</small>
+                                </div>
+                            </div>
+                        </a>
+
+                        <!-- Card Pinterest 8 -->
+                        <a href="dicas.html#posse" class="text-decoration-none">
+                            <div class="pinterest-card">
+                                <img src="https://images.unsplash.com/photo-1450778869180-41d0601e046e?auto=format&fit=crop&w=500&q=80" alt="Telas de Proteção">
+                                <div class="pinterest-card-body">
+                                    <h6>Telas de proteção e identificação salvam vidas 🏡</h6>
+                                    <small>#posseresponsavel #segurança</small>
+                                </div>
+                            </div>
+                        </a>
+
+                    </div>
                 </div>
             </div>
 

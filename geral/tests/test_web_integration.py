@@ -4,6 +4,7 @@ import runpy
 import tempfile
 from pathlib import Path
 from datetime import date, timedelta
+from html.parser import HTMLParser
 from io import BytesIO
 from unittest.mock import patch
 
@@ -18,6 +19,33 @@ from app.modelo.petshop import PetShop
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
 from config import Config, get_database_uri
+
+
+class PinterestColumnCounter(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.card_counts = []
+        self.active_column = None
+        self.column_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "div":
+            return
+        classes = dict(attrs).get("class", "").split()
+        if "pinterest-column" in classes:
+            self.card_counts.append(0)
+            self.active_column = len(self.card_counts) - 1
+            self.column_depth = 1
+        elif self.active_column is not None:
+            self.column_depth += 1
+            if "pinterest-card" in classes:
+                self.card_counts[self.active_column] += 1
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self.active_column is not None:
+            self.column_depth -= 1
+            if self.column_depth == 0:
+                self.active_column = None
 
 
 class WebIntegrationTests(unittest.TestCase):
@@ -98,6 +126,9 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"EXEMPLO", home_page.data)
         self.assertNotIn(b"chat.html", home_page.data)
         self.assertEqual(self.client.get("/chat.html").status_code, 404)
+        pinterest_columns = PinterestColumnCounter()
+        pinterest_columns.feed(home_page.get_data(as_text=True))
+        self.assertEqual(pinterest_columns.card_counts, [4, 4])
 
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", home_page.data)
         with self.client.get("/static/js/api.js") as response:
@@ -249,11 +280,28 @@ class WebIntegrationTests(unittest.TestCase):
             "suporte.html",
             "vacinas.html",
         )
+        required_links = (
+            (b'href="index.html"', b">p\xc3\xa1gina inicial</a>"),
+            (b'href="perfil.html"', b">perfil</a>"),
+            (b'href="meuspets.html"', b">meus pets</a>"),
+            (b'href="vacinas.html"', b">vacinas</a>"),
+            (b'href="consultas.html"', b">consultas</a>"),
+            (b'href="animaisperdidos.html"', b">animais perdidos</a>"),
+            (b'href="mapa.html"', b">pet shops perto de mim</a>"),
+            (b'href="suporte.html"', b">suporte</a>"),
+            (b'href="configuracoes.html"', b">configura\xc3\xa7\xc3\xb5es</a>"),
+        )
         for page in pages:
             with self.subTest(page=page):
                 response = self.client.get(f"/{page}")
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b">p\xc3\xa1gina inicial</a>", response.data)
+                for href, label in required_links:
+                    self.assertIn(href, response.data)
+                    self.assertIn(label, response.data)
+                self.assertIn(b'data-bs-toggle="offcanvas"', response.data)
+                self.assertIn(b'data-bs-target="#menuLateral"', response.data)
+                self.assertIn(b'data-bs-dismiss="offcanvas"', response.data)
+                self.assertIn(b"bootstrap.bundle.min.js", response.data)
                 self.assertNotIn(b">mais</a>", response.data.lower())
 
     def test_support_message_requires_smtp_configuration(self):
@@ -496,9 +544,10 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="petshopLocationMap"', response.data)
         self.assertIn(b"new maplibregl.Marker({ draggable: true })", response.data)
         self.assertIn(
-            "Segunda a sexta: 09:00-18:00; sábado: fechado".encode(),
+            b'id="horariosPetshopEditor"',
             response.data,
         )
+        self.assertIn(b"hours-editor.js", response.data)
 
     def test_existing_petshop_can_add_location_and_appear_on_map(self):
         headers = self.criar_conta(
@@ -1506,7 +1555,12 @@ class DatabaseConfigurationTests(unittest.TestCase):
             url = make_url(get_database_uri())
 
         self.assertEqual(url.drivername, "sqlite")
-        self.assertTrue(url.database.endswith("app/instance/petisko.sqlite3"))
+        expected_suffix = os.path.join("app", "instance", "petisko.sqlite3")
+        self.assertTrue(
+            os.path.normcase(url.database).endswith(
+                os.path.normcase(expected_suffix)
+            )
+        )
 
     def test_local_mysql_variables_use_embedded_sqlite_by_default(self):
         with patch.dict(

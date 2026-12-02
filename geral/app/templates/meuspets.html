@@ -106,7 +106,7 @@
                 <a href="meuspets.html" class="list-group-item list-group-item-action fw-bold active">meus pets</a>
                 <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
                 <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
-                <a href="#" class="list-group-item list-group-item-action">configurações</a>
+                <a href="configuracoes.html" class="list-group-item list-group-item-action">configurações</a>
                 <a href="suporte.html" class="list-group-item list-group-item-action">suporte</a>
                 <a href="/login.html" data-logout class="list-group-item list-group-item-action" hidden>Sair</a>
             </div>
@@ -565,7 +565,14 @@
             }
         }
 
-        carregarPagina();
+        if (PETiskoAPI.hasAccessToken()) {
+            carregarPagina();
+        } else {
+            PETiskoAPI.showLoginRequired(
+                petsFeedback,
+                "Entre na sua conta para ver seus pets e pet shops."
+            );
+        }
     </script>
 
     <!-- Bootstrap 5 JS -->

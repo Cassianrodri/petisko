@@ -101,7 +101,7 @@
                 <a href="consultas.html" class="list-group-item list-group-item-action">consultas</a>
                 <a href="meuspets.html" class="list-group-item list-group-item-action">meus pets</a>
                 <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
-                <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos e achados</a>
+                <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
                 <a href="configuracoes.html" class="list-group-item list-group-item-action">configurações</a>
                 <a href="suporte.html" class="list-group-item list-group-item-action">suporte</a>
             </div>
@@ -251,7 +251,19 @@
             }
         });
 
-        carregarPerfil();
+        if (PETiskoAPI.hasAccessToken()) {
+            carregarPerfil();
+        } else {
+            perfilForm.querySelectorAll("input, button")
+                .forEach((campo) => {
+                    campo.disabled = true;
+                });
+            PETiskoAPI.showLoginRequired(
+                perfilFeedback,
+                "Entre na sua conta para acessar seu perfil."
+            );
+            meusAlertas.textContent = "Entre na sua conta para ver seus alertas.";
+        }
     </script>
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
