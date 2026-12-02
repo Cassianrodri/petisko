@@ -2,12 +2,13 @@ import unittest
 import os
 import runpy
 import tempfile
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from io import BytesIO
 from unittest.mock import patch
 
 from sqlalchemy import inspect
 from sqlalchemy.engine import make_url
+from flask_jwt_extended import create_access_token
 
 from app import create_app
 from app.extt import db
@@ -94,6 +95,8 @@ class WebIntegrationTests(unittest.TestCase):
         with self.client.get("/static/js/api.js") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PETiskoAPI", response.data)
+            self.assertIn(b"/api/auth/refresh", response.data)
+            self.assertIn(b"Token has expired", response.data)
         with self.client.get("/static/js/location.js") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"PETiskoLocation", response.data)
@@ -336,7 +339,9 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(login.status_code, 200)
         token = login.get_json()["access_token"]
+        refresh_token = login.get_json()["refresh_token"]
         headers = {"Authorization": f"Bearer {token}"}
+        self.assertTrue(refresh_token)
 
         invalid_date = self.client.post(
             "/api/pets",
@@ -555,6 +560,50 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(alert_response.status_code, 201)
         alerts = public_client.get("/api/animais-perdidos").get_json()
         self.assertEqual([alert["pet_nome"] for alert in alerts], ["Bidu"])
+
+    def test_expired_access_token_is_renewed_with_refresh_token(self):
+        registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Renovacao",
+                "email": "renovacao@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+        login = self.client.post(
+            "/api/auth/login",
+            json={
+                "email": "renovacao@example.com",
+                "senha": "senha-segura",
+            },
+        )
+        refresh_token = login.get_json()["refresh_token"]
+        with self.app.app_context():
+            expired_token = create_access_token(
+                identity=str(login.get_json()["usuario"]["id"]),
+                expires_delta=timedelta(seconds=-1),
+            )
+
+        expired_profile = self.client.get(
+            "/api/auth/perfil",
+            headers={"Authorization": f"Bearer {expired_token}"},
+        )
+        self.assertEqual(expired_profile.status_code, 401)
+
+        renewed = self.client.post(
+            "/api/auth/refresh",
+            headers={"Authorization": f"Bearer {refresh_token}"},
+        )
+        self.assertEqual(renewed.status_code, 200)
+        profile = self.client.get(
+            "/api/auth/perfil",
+            headers={
+                "Authorization": f"Bearer {renewed.get_json()['access_token']}"
+            },
+        )
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.get_json()["email"], "renovacao@example.com")
 
     def test_pet_details_are_isolated_between_accounts(self):
         first_registration = self.client.post(

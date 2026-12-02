@@ -1,8 +1,9 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import (
     create_access_token,
+    create_refresh_token,
     jwt_required,
-    get_jwt_identity
+    get_jwt_identity,
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -131,10 +132,14 @@ def login():
     token = create_access_token(
         identity=str(usuario.id)
     )
+    refresh_token = create_refresh_token(
+        identity=str(usuario.id)
+    )
 
     return jsonify({
         "mensagem": "Login realizado com sucesso",
         "access_token": token,
+        "refresh_token": refresh_token,
         "usuario": {
             "id": usuario.id,
             "nome": usuario.nome,
@@ -143,6 +148,21 @@ def login():
             "cpf": usuario.cpf,
             "tipo": usuario.tipo
         }
+    }), 200
+
+
+@auth_bp.route("/refresh", methods=["POST"])
+@jwt_required(refresh=True)
+def atualizar_token():
+    usuario_id = get_jwt_identity()
+    usuario = db.session.get(Usuario, usuario_id)
+    if not usuario:
+        return jsonify({
+            "erro": "Usuário não encontrado"
+        }), 404
+
+    return jsonify({
+        "access_token": create_access_token(identity=str(usuario.id))
     }), 200
 
 

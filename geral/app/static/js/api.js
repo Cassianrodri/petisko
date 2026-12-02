@@ -1,61 +1,133 @@
-window.PETiskoAPI = {
-    async request(url, options = {}) {
-        const headers = new Headers(options.headers || {});
-        if (
-            options.body
-            && !(options.body instanceof FormData)
-            && !headers.has("Content-Type")
-        ) {
-            headers.set("Content-Type", "application/json");
-        }
+let tokenRefreshEmAndamento;
 
-        const token = localStorage.getItem("access_token")
-            || sessionStorage.getItem("access_token");
-        if (token) {
-            localStorage.setItem("access_token", token);
-            headers.set("Authorization", `Bearer ${token}`);
-        }
+async function atualizarAccessToken() {
+    const refreshToken = localStorage.getItem("refresh_token")
+        || sessionStorage.getItem("refresh_token");
+    if (!refreshToken) return null;
 
-        const response = await fetch(url, { ...options, headers });
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            const error = new Error(data.erro || data.msg || "Não foi possível concluir a solicitação.");
-            error.status = response.status;
-            throw error;
-        }
-
-        return data;
-    },
-
-    async requestBlob(url, options = {}) {
-        const headers = new Headers(options.headers || {});
-        const token = localStorage.getItem("access_token")
-            || sessionStorage.getItem("access_token");
-        if (token) {
-            localStorage.setItem("access_token", token);
-            headers.set("Authorization", `Bearer ${token}`);
-        }
-
-        const response = await fetch(url, { ...options, headers });
-        if (!response.ok) {
+    if (!tokenRefreshEmAndamento) {
+        tokenRefreshEmAndamento = (async () => {
+            const response = await fetch("/api/auth/refresh", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${refreshToken}`
+                }
+            });
             const data = await response.json().catch(() => ({}));
-            const error = new Error(
-                data.erro || data.msg || "Não foi possível carregar a foto."
-            );
-            error.status = response.status;
-            throw error;
-        }
+            if (!response.ok || !data.access_token) {
+                if (response.status === 401 || response.status === 422) {
+                    window.PETiskoAPI.logout(false);
+                    throw new Error("Sua sessão expirou. Entre novamente.");
+                }
+                throw new Error(
+                    data.erro || data.msg || "Não foi possível renovar sua sessão."
+                );
+            }
+            localStorage.setItem("access_token", data.access_token);
+            return data.access_token;
+        })().finally(() => {
+            tokenRefreshEmAndamento = null;
+        });
+    }
 
-        return response.blob();
+    return tokenRefreshEmAndamento;
+}
+
+async function enviarRequisicao(url, options, podeRenovar = true) {
+    const headers = new Headers(options.headers || {});
+    if (
+        options.body
+        && !(options.body instanceof FormData)
+        && !headers.has("Content-Type")
+    ) {
+        headers.set("Content-Type", "application/json");
+    }
+
+    const token = localStorage.getItem("access_token")
+        || sessionStorage.getItem("access_token");
+    if (token) {
+        localStorage.setItem("access_token", token);
+        headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(url, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+
+    if (
+        response.status === 401
+        && podeRenovar
+        && data.msg === "Token has expired"
+    ) {
+        const novoToken = await atualizarAccessToken();
+        if (novoToken) {
+            return enviarRequisicao(url, options, false);
+        }
+        window.PETiskoAPI.logout(false);
+        throw new Error("Sua sessão expirou. Entre novamente.");
+    }
+
+    if (!response.ok) {
+        const error = new Error(data.erro || data.msg || "Não foi possível concluir a solicitação.");
+        error.status = response.status;
+        throw error;
+    }
+
+    return data;
+}
+
+async function enviarBlob(url, options, podeRenovar = true) {
+    const headers = new Headers(options.headers || {});
+    const token = localStorage.getItem("access_token")
+        || sessionStorage.getItem("access_token");
+    if (token) {
+        localStorage.setItem("access_token", token);
+        headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    const response = await fetch(url, { ...options, headers });
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        if (
+            response.status === 401
+            && podeRenovar
+            && data.msg === "Token has expired"
+        ) {
+            const novoToken = await atualizarAccessToken();
+            if (novoToken) {
+                return enviarBlob(url, options, false);
+            }
+            window.PETiskoAPI.logout(false);
+            throw new Error("Sua sessão expirou. Entre novamente.");
+        }
+        const error = new Error(
+            data.erro || data.msg || "Não foi possível carregar a foto."
+        );
+        error.status = response.status;
+        throw error;
+    }
+
+    return response.blob();
+}
+
+window.PETiskoAPI = {
+    request(url, options = {}) {
+        return enviarRequisicao(url, options);
     },
 
-    logout() {
+    requestBlob(url, options = {}) {
+        return enviarBlob(url, options);
+    },
+
+    logout(redirecionar = true) {
         localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
         localStorage.removeItem("usuario");
         sessionStorage.removeItem("access_token");
+        sessionStorage.removeItem("refresh_token");
         sessionStorage.removeItem("usuario");
-        window.location.assign("/login.html");
+        if (redirecionar) {
+            window.location.assign("/login.html");
+        }
     },
 
     showMessage(element, message, type = "danger") {
@@ -67,7 +139,9 @@ window.PETiskoAPI = {
 
 const logoutLinks = document.querySelectorAll("[data-logout]");
 const hasSavedToken = localStorage.getItem("access_token")
-    || sessionStorage.getItem("access_token");
+    || sessionStorage.getItem("access_token")
+    || localStorage.getItem("refresh_token")
+    || sessionStorage.getItem("refresh_token");
 
 logoutLinks.forEach((link) => {
     link.hidden = !hasSavedToken;
