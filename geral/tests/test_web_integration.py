@@ -145,8 +145,15 @@ class WebIntegrationTests(unittest.TestCase):
 
         registration_page = self.client.get("/cadastro.html")
         self.assertNotIn(b"veterinario", registration_page.data.lower())
+        pet_registration_page = self.client.get("/cadastropet.html")
+        self.assertIn(b'id="fotoPetArquivo"', pet_registration_page.data)
+        self.assertIn(
+            b"api/pets/${encodeURIComponent(petId)}/foto",
+            pet_registration_page.data,
+        )
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
+        self.assertIn(b"requestBlob", my_pets_page.data)
         self.assertIn(b"api/petshops/meus", my_pets_page.data)
         self.assertIn(b"Cadastrar outro pet shop", my_pets_page.data)
         self.assertIn(b"Ajustar ", my_pets_page.data)

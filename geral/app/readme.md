@@ -81,10 +81,11 @@ shop. Após entrar, os cadastros correspondentes ficam
 disponíveis na página "Meus Pets".
 
 O perfil do pet aceita sexo, cor e microchip; a foto pode ser enviada no
-prontuário, em JPG, PNG ou WEBP, com limite de 5 MB. Ao publicar um alerta de
-desaparecimento, selecione um pet cadastrado para reutilizar seus dados e sua
-foto ou informe um novo pet no próprio formulário. A foto só fica pública
-enquanto o alerta estiver com status "perdido".
+cadastro ou no prontuário, em JPG, PNG ou WEBP, com limite de 5 MB. Ela aparece
+na lista "Meus Pets". Ao publicar um alerta de desaparecimento, selecione um
+pet cadastrado para reutilizar seus dados e sua foto ou informe um novo pet no
+próprio formulário. A foto só fica pública enquanto o alerta estiver com status
+"perdido".
 
 No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
 tenta localizar o endereço completo com o Nominatim/OpenStreetMap. O CEP e o

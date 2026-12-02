@@ -151,6 +151,30 @@
             return elemento;
         }
 
+        async function carregarFotoPet(pet, avatar) {
+            try {
+                const imagem = document.createElement("img");
+                imagem.className = "pet-avatar";
+                imagem.alt = `Foto de ${pet.nome}`;
+
+                if (/^https?:\/\//i.test(pet.foto)) {
+                    imagem.src = pet.foto;
+                } else {
+                    const foto = await PETiskoAPI.requestBlob(
+                        `/api/pets/${encodeURIComponent(pet.id)}/foto`
+                    );
+                    imagem.src = URL.createObjectURL(foto);
+                }
+
+                avatar.replaceWith(imagem);
+            } catch (error) {
+                PETiskoAPI.showMessage(
+                    petsFeedback,
+                    `Não foi possível carregar a foto de ${pet.nome}: ${error.message}`
+                );
+            }
+        }
+
         function criarBotaoExcluir(rotulo, confirmacao, aoExcluir) {
             const botao = document.createElement("button");
             botao.type = "button";
@@ -228,6 +252,9 @@
                     details.append(name, info, recordLink, document.createElement("br"), excluir);
                     card.append(avatar, details);
                     listaPets.append(card);
+                    if (pet.foto) {
+                        carregarFotoPet(pet, avatar);
+                    }
                 });
             } catch (error) {
                 PETiskoAPI.showMessage(petsFeedback, error.message);
