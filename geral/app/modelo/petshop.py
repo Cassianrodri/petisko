@@ -14,7 +14,7 @@ class PetShop(db.Model):
         db.Integer,
         db.ForeignKey("usuarios.id"),
         nullable=False,
-        unique=True
+        index=True
     )
 
     nome_fantasia = db.Column(

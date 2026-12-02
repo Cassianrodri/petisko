@@ -101,7 +101,8 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="horario">Horário de funcionamento</label>
-                    <textarea class="form-control" id="horario" rows="2"></textarea>
+                    <textarea class="form-control" id="horario" rows="2" placeholder="Segunda a sexta: 09:00-18:00; sábado: fechado; domingo: fechado"></textarea>
+                    <small class="form-text text-muted">Separe os dias com ponto e vírgula e informe “fechado” nos dias sem atendimento. Esse horário será usado para indicar se o estabelecimento está aberto agora.</small>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="latitudePetshop">Localização no mapa</label>
@@ -127,6 +128,8 @@
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
+        const formularioCadastroPetshop = document.getElementById("cadastroPetshopForm");
+        const feedbackCadastroPetshop = document.getElementById("petshopFeedback");
         const cepInput = document.getElementById("cep");
         const buscarCepBotao = document.getElementById("buscarCep");
         const latitudeInput = document.getElementById("latitudePetshop");
@@ -138,6 +141,26 @@
         let mapaLocalizacao;
         let mapaLocalizacaoPronto = false;
         let marcadorLocalizacao;
+
+        function possuiSessao() {
+            return Boolean(
+                localStorage.getItem("access_token")
+                || sessionStorage.getItem("access_token")
+            );
+        }
+
+        if (!possuiSessao()) {
+            formularioCadastroPetshop
+                .querySelectorAll("input, textarea, button")
+                .forEach((campo) => {
+                    campo.disabled = true;
+                });
+            PETiskoAPI.showMessage(
+                feedbackCadastroPetshop,
+                "Entre ou crie uma conta para cadastrar o pet shop. Depois, volte a esta página e atualize-a.",
+                "info"
+            );
+        }
 
         if (window.maplibregl) {
             mapaLocalizacao = new maplibregl.Map({
@@ -349,11 +372,19 @@
             buscarEnderecoPorCep();
         }
 
-        document.getElementById("cadastroPetshopForm").addEventListener("submit", async (event) => {
+        formularioCadastroPetshop.addEventListener("submit", async (event) => {
             event.preventDefault();
             const form = event.currentTarget;
             const button = form.querySelector("button[type='submit']");
-            const feedback = document.getElementById("petshopFeedback");
+            const feedback = feedbackCadastroPetshop;
+            if (!possuiSessao()) {
+                PETiskoAPI.showMessage(
+                    feedback,
+                    "Sua sessão não está ativa. Entre na sua conta antes de cadastrar o pet shop.",
+                    "info"
+                );
+                return;
+            }
             button.disabled = true;
             feedback.hidden = true;
 

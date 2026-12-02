@@ -84,6 +84,7 @@
         }
         .petshop-item { border-bottom: 1px solid #e2e8f0; padding: 14px 0; }
         .petshop-item:last-child { border-bottom: 0; }
+        .petshop-status { white-space: nowrap; }
         @media (max-width: 767.98px) {
             .map-layout.has-selection { grid-template-columns: minmax(0, 1fr); }
             .petshop-details { height: 360px; min-height: 0; }
@@ -132,6 +133,7 @@
                         <span class="small text-muted">Pet shop</span>
                         <h2 id="petshopDetalheNome" class="h4 fw-bold mb-1"></h2>
                         <p id="petshopDetalheResumo" class="small text-muted mb-2"></p>
+                        <span id="petshopStatusHorario" class="badge mb-2"></span>
                         <div class="petshop-detail-tabs d-flex" role="tablist" aria-label="Informações do pet shop">
                             <button id="petshopVisaoGeralTab" type="button" role="tab" aria-selected="true" aria-controls="petshopVisaoGeral">Visão geral</button>
                             <button id="petshopSobreTab" type="button" role="tab" aria-selected="false" aria-controls="petshopSobre">Sobre</button>
@@ -168,13 +170,21 @@
                 </aside>
                 <div id="petshopsMap" aria-label="Mapa de pet shops próximos"></div>
             </div>
-            <h2 class="h5 fw-bold mt-4">Estabelecimentos próximos</h2>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-2">
+                <h2 class="h5 fw-bold mb-0">Estabelecimentos próximos</h2>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por horário">
+                    <button id="filtroTodosHorarios" class="btn btn-outline-dark" type="button" aria-pressed="true">Todos</button>
+                    <button id="filtroAbertosHorarios" class="btn btn-outline-dark" type="button" aria-pressed="false">Abertos agora</button>
+                </div>
+            </div>
+            <p id="resultadoFiltroHorarios" class="small text-muted" role="status" aria-live="polite"></p>
             <div id="listaPetshops" class="text-muted">Carregando pet shops...</div>
             <a href="cadastropetshop.html" class="btn btn-outline-dark btn-sm mt-3">Cadastrar meu pet shop</a>
         </section>
     </main>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/hours.js') }}"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         const mapaFeedback = document.getElementById("mapaFeedback");
@@ -192,6 +202,8 @@
         let assinaturaPetshops;
         let carregandoPetshops = false;
         let petshopSelecionadoId = null;
+        let mostrarSomenteAbertos = false;
+        let assinaturaHorarioAtual;
 
         if (maplibreDisponivel) {
             mapa = new maplibregl.Map({
@@ -236,6 +248,21 @@
             ].filter(Boolean).join(" · ");
         }
 
+        function statusHorario(petshop, agora = new Date()) {
+            return PETiskoHours.status(petshop.horario_funcionamento, agora);
+        }
+
+        function atualizarEtiquetaHorario(etiqueta, status) {
+            const estilos = {
+                aberto: ["Aberto agora", "text-bg-success"],
+                fechado: ["Fechado", "text-bg-secondary"],
+                desconhecido: ["Horário não informado", "text-bg-light text-dark border"]
+            };
+            const [texto, estilo] = estilos[status];
+            etiqueta.className = `badge petshop-status ${estilo}`;
+            etiqueta.textContent = texto;
+        }
+
         function preencherLinhaDetalhe(id, valor) {
             const linha = document.getElementById(id);
             linha.hidden = !valor;
@@ -262,6 +289,10 @@
                 petshop.nome_fantasia;
             document.getElementById("petshopDetalheResumo").textContent =
                 [petshop.cidade, petshop.estado].filter(Boolean).join(" · ");
+            atualizarEtiquetaHorario(
+                document.getElementById("petshopStatusHorario"),
+                statusHorario(petshop)
+            );
 
             const foto = document.getElementById("petshopDetalheFoto");
             const placeholder = document.getElementById("petshopFotoPlaceholder");
@@ -345,6 +376,28 @@
             "click",
             fecharDetalhesPetshop
         );
+        document.getElementById("filtroTodosHorarios").addEventListener(
+            "click",
+            () => {
+                mostrarSomenteAbertos = false;
+                document.getElementById("filtroTodosHorarios")
+                    .setAttribute("aria-pressed", "true");
+                document.getElementById("filtroAbertosHorarios")
+                    .setAttribute("aria-pressed", "false");
+                renderizarPetshops(false);
+            }
+        );
+        document.getElementById("filtroAbertosHorarios").addEventListener(
+            "click",
+            () => {
+                mostrarSomenteAbertos = true;
+                document.getElementById("filtroTodosHorarios")
+                    .setAttribute("aria-pressed", "false");
+                document.getElementById("filtroAbertosHorarios")
+                    .setAttribute("aria-pressed", "true");
+                renderizarPetshops(false);
+            }
+        );
         document.getElementById("verPetshopNoMapa").addEventListener(
             "click",
             () => {
@@ -385,34 +438,58 @@
             marcadores = [];
             marcadoresPorPetshop.clear();
             marcadorSelecionado = undefined;
-            const localizacoes = petshops.filter((petshop) =>
-                petshop.ativo
-                && Number.isFinite(petshop.latitude)
-                && Number.isFinite(petshop.longitude)
-            );
-            const semLocalizacao = petshops.filter((petshop) =>
-                petshop.ativo
-                && (!Number.isFinite(petshop.latitude)
-                    || !Number.isFinite(petshop.longitude))
-            );
-            const ordenados = localizacoes.map((petshop) => ({
+            const agora = new Date();
+            const ativos = petshops.filter((petshop) => petshop.ativo).map((petshop) => ({
                 ...petshop,
+                statusHorario: statusHorario(petshop, agora),
                 distancia: referenciaBusca
+                    && Number.isFinite(petshop.latitude)
+                    && Number.isFinite(petshop.longitude)
                     ? distanciaKm(referenciaBusca, petshop)
                     : null
-            })).sort((a, b) => {
+            }));
+            const prioridadeStatus = {
+                aberto: 0,
+                fechado: 1,
+                desconhecido: 2
+            };
+            const compararPetshops = (a, b) => {
+                const diferencaStatus =
+                    prioridadeStatus[a.statusHorario] - prioridadeStatus[b.statusHorario];
+                if (diferencaStatus !== 0) return diferencaStatus;
+                if (a.distancia === null && b.distancia === null) return 0;
                 if (a.distancia === null) return 1;
                 if (b.distancia === null) return -1;
                 return a.distancia - b.distancia;
-            });
+            };
+            const ordenados = ativos.filter((petshop) =>
+                Number.isFinite(petshop.latitude)
+                && Number.isFinite(petshop.longitude)
+            ).sort(compararPetshops);
+            const semLocalizacao = ativos.filter((petshop) =>
+                !Number.isFinite(petshop.latitude)
+                || !Number.isFinite(petshop.longitude)
+            ).sort(compararPetshops);
+            const todosOrdenados = [...ordenados, ...semLocalizacao]
+                .sort(compararPetshops);
+            const listados = mostrarSomenteAbertos
+                ? todosOrdenados.filter((petshop) => petshop.statusHorario === "aberto")
+                : todosOrdenados;
+            const marcadoresVisiveis = mostrarSomenteAbertos
+                ? ordenados.filter((petshop) => petshop.statusHorario === "aberto")
+                : ordenados;
+            assinaturaHorarioAtual = JSON.stringify(
+                ativos.map((petshop) => [petshop.id, petshop.statusHorario])
+            );
 
             listaPetshops.replaceChildren();
-            if (ordenados.length === 0 && semLocalizacao.length === 0) {
+            if (ativos.length === 0) {
                 if (petshopSelecionadoId !== null) {
                     fecharDetalhesPetshop();
                 }
                 listaPetshops.textContent =
                     "Ainda não há pet shops ativos cadastrados.";
+                document.getElementById("resultadoFiltroHorarios").textContent = "";
                 return;
             }
             if (semLocalizacao.length > 0) {
@@ -424,7 +501,92 @@
             } else {
                 mapaFeedback.hidden = true;
             }
-            ordenados.forEach((petshop) => {
+            if (listados.length === 0) {
+                listaPetshops.textContent =
+                    "Nenhum estabelecimento com horário cadastrado consta aberto agora.";
+            } else {
+                listados.forEach((petshop) => {
+                    const item = document.createElement("article");
+                    item.className = "petshop-item";
+                    const titulo = document.createElement("h3");
+                    titulo.className = "h6 fw-bold mb-1";
+                    if (
+                        Number.isFinite(petshop.latitude)
+                        && Number.isFinite(petshop.longitude)
+                    ) {
+                        const abrirDetalhesLista = document.createElement("button");
+                        abrirDetalhesLista.type = "button";
+                        abrirDetalhesLista.className =
+                            "btn btn-link link-dark text-start text-decoration-none p-0 fw-bold";
+                        abrirDetalhesLista.textContent = petshop.nome_fantasia;
+                        abrirDetalhesLista.addEventListener("click", () => {
+                            selecionarPetshop(petshop, true);
+                        });
+                        titulo.append(abrirDetalhesLista);
+                    } else {
+                        titulo.textContent = petshop.nome_fantasia;
+                    }
+                    const etiqueta = document.createElement("span");
+                    atualizarEtiquetaHorario(etiqueta, petshop.statusHorario);
+                    const detalhes = document.createElement("p");
+                    detalhes.className = "text-muted mb-2 mt-1";
+                    detalhes.textContent = enderecoPetshop(petshop);
+                    const acoes = document.createElement("div");
+                    acoes.className = "d-flex flex-wrap gap-2";
+                    if (
+                        Number.isFinite(petshop.latitude)
+                        && Number.isFinite(petshop.longitude)
+                        && mapa
+                        && mapaPronto
+                    ) {
+                        const mostrar = document.createElement("button");
+                        mostrar.type = "button";
+                        mostrar.className = "btn btn-sm btn-outline-primary";
+                        mostrar.textContent = "Ver no mapa";
+                        mostrar.addEventListener("click", () => {
+                            selecionarPetshop(petshop, true);
+                        });
+                        acoes.append(mostrar);
+                    } else if (
+                        !Number.isFinite(petshop.latitude)
+                        || !Number.isFinite(petshop.longitude)
+                    ) {
+                        const aviso = document.createElement("span");
+                        aviso.className = "small text-muted";
+                        aviso.textContent =
+                            "Localização pendente; ainda não aparece como marcador no mapa.";
+                        acoes.append(aviso);
+                    }
+                    if (petshop.distancia !== null) {
+                        const distancia = document.createElement("span");
+                        distancia.className = "small text-muted align-self-center";
+                        distancia.textContent = `${petshop.distancia.toFixed(1)} km`;
+                        acoes.append(distancia);
+                    }
+                    if (petshop.telefone) {
+                        const ligar = document.createElement("a");
+                        ligar.className = "btn btn-sm btn-outline-success";
+                        ligar.href = `tel:${petshop.telefone.replace(/[^\d+]/g, "")}`;
+                        ligar.textContent = "Ligar";
+                        acoes.append(ligar);
+                    }
+                    item.append(titulo, etiqueta, detalhes, acoes);
+                    listaPetshops.append(item);
+                });
+            }
+
+            const horariosDesconhecidos = ativos.filter(
+                (petshop) => petshop.statusHorario === "desconhecido"
+            ).length;
+            document.getElementById("resultadoFiltroHorarios").textContent =
+                mostrarSomenteAbertos
+                    ? `${listados.length} estabelecimento(s) aberto(s) agora.`
+                        + (horariosDesconhecidos
+                            ? ` ${horariosDesconhecidos} sem horário informado não aparecem nesta seleção.`
+                            : "")
+                    : "Os estabelecimentos abertos aparecem primeiro; os fechados são identificados na lista.";
+
+            marcadoresVisiveis.forEach((petshop) => {
                 let marker;
                 if (mapa && mapaPronto) {
                     const popup = document.createElement("div");
@@ -441,6 +603,8 @@
                     }
                     const nome = document.createElement("strong");
                     nome.textContent = petshop.nome_fantasia;
+                    const etiqueta = document.createElement("div");
+                    atualizarEtiquetaHorario(etiqueta, petshop.statusHorario);
                     const endereco = document.createElement("div");
                     endereco.className = "small text-muted";
                     endereco.textContent = enderecoPetshop(petshop);
@@ -452,7 +616,7 @@
                         evento.stopPropagation();
                         selecionarPetshop(petshop);
                     });
-                    popup.append(nome, endereco, abrirDetalhes);
+                    popup.append(nome, etiqueta, endereco, abrirDetalhes);
                     marker = new maplibregl.Marker()
                         .setLngLat([petshop.longitude, petshop.latitude])
                         .setPopup(new maplibregl.Popup().setDOMContent(popup))
@@ -463,76 +627,11 @@
                     marcadores.push(marker);
                     marcadoresPorPetshop.set(petshop.id, marker);
                 }
-
-                const item = document.createElement("article");
-                item.className = "petshop-item";
-                const titulo = document.createElement("h3");
-                titulo.className = "h6 fw-bold mb-1";
-                const abrirDetalhesLista = document.createElement("button");
-                abrirDetalhesLista.type = "button";
-                abrirDetalhesLista.className =
-                    "btn btn-link link-dark text-start text-decoration-none p-0 fw-bold";
-                abrirDetalhesLista.textContent = petshop.nome_fantasia;
-                abrirDetalhesLista.addEventListener("click", () => {
-                    selecionarPetshop(petshop, true);
-                });
-                titulo.append(abrirDetalhesLista);
-                const detalhes = document.createElement("p");
-                detalhes.className = "text-muted mb-2";
-                detalhes.textContent = enderecoPetshop(petshop);
-                const acoes = document.createElement("div");
-                acoes.className = "d-flex flex-wrap gap-2";
-                if (mapa && mapaPronto) {
-                    const mostrar = document.createElement("button");
-                    mostrar.type = "button";
-                    mostrar.className = "btn btn-sm btn-outline-primary";
-                    mostrar.textContent = "Ver no mapa";
-                    mostrar.addEventListener("click", () => {
-                        selecionarPetshop(petshop, true);
-                    });
-                    acoes.append(mostrar);
-                }
-                if (petshop.distancia !== null) {
-                    const distancia = document.createElement("span");
-                    distancia.className = "small text-muted align-self-center";
-                    distancia.textContent = `${petshop.distancia.toFixed(1)} km`;
-                    acoes.append(distancia);
-                }
-                if (petshop.telefone) {
-                    const ligar = document.createElement("a");
-                    ligar.className = "btn btn-sm btn-outline-success";
-                    ligar.href = `tel:${petshop.telefone.replace(/[^\d+]/g, "")}`;
-                    ligar.textContent = "Ligar";
-                    acoes.append(ligar);
-                }
-                item.append(titulo, detalhes, acoes);
-                listaPetshops.append(item);
-            });
-
-            semLocalizacao.forEach((petshop) => {
-                const item = document.createElement("article");
-                item.className = "petshop-item";
-                const titulo = document.createElement("h3");
-                titulo.className = "h6 fw-bold mb-1";
-                titulo.textContent = petshop.nome_fantasia;
-                const detalhes = document.createElement("p");
-                detalhes.className = "text-muted mb-2";
-                detalhes.textContent = [
-                    [petshop.endereco, petshop.numero].filter(Boolean).join(", "),
-                    petshop.bairro,
-                    `${petshop.cidade}/${petshop.estado}`,
-                    petshop.cep ? `CEP ${petshop.cep}` : null
-                ].filter(Boolean).join(" · ");
-                const aviso = document.createElement("span");
-                aviso.className = "small text-muted";
-                aviso.textContent = "Localização pendente; ainda não aparece como marcador no mapa.";
-                item.append(titulo, detalhes, aviso);
-                listaPetshops.append(item);
             });
 
             if (mapa && mapaPronto && ajustarEnquadramento) {
                 const bounds = new maplibregl.LngLatBounds();
-                ordenados.slice(0, referenciaBusca ? 5 : ordenados.length).forEach((petshop) => {
+                marcadoresVisiveis.slice(0, referenciaBusca ? 5 : marcadoresVisiveis.length).forEach((petshop) => {
                     bounds.extend([petshop.longitude, petshop.latitude]);
                 });
                 if (referenciaBusca) {
@@ -558,6 +657,8 @@
                 );
                 if (
                     selecionado
+                    && (!mostrarSomenteAbertos
+                        || statusHorario(selecionado, agora) === "aberto")
                     && Number.isFinite(selecionado.latitude)
                     && Number.isFinite(selecionado.longitude)
                 ) {
@@ -579,7 +680,9 @@
                     document.getElementById("cepPetshops").value
                 );
                 renderizarPetshops();
-                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${referenciaBusca.cep}.`;
+                feedback.textContent = mostrarSomenteAbertos
+                    ? `Pet shops abertos agora, ordenados pela proximidade do CEP ${referenciaBusca.cep}.`
+                    : `Pet shops ordenados pela proximidade do CEP ${referenciaBusca.cep}.`;
             } catch (error) {
                 feedback.textContent = error.message || "Não foi possível localizar esse CEP.";
             } finally {
@@ -622,8 +725,21 @@
                 carregarPetshops(true);
             }
         }, 30000);
+        window.setInterval(() => {
+            if (document.hidden) return;
+            const assinatura = JSON.stringify(
+                petshops.filter((petshop) => petshop.ativo).map((petshop) => [
+                    petshop.id,
+                    statusHorario(petshop)
+                ])
+            );
+            if (assinatura !== assinaturaHorarioAtual) {
+                renderizarPetshops(false);
+            }
+        }, 60000);
         document.addEventListener("visibilitychange", () => {
             if (!document.hidden) {
+                renderizarPetshops(false);
                 carregarPetshops(true);
             }
         });

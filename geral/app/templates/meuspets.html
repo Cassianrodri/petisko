@@ -127,7 +127,7 @@
             </div>
 
             <div id="petsFeedback" class="alert" role="status" aria-live="polite" hidden></div>
-            <section id="meuPetshop" class="pet-card d-none" aria-live="polite"></section>
+            <div id="meusPetshops" class="d-grid gap-3" aria-live="polite"></div>
             <div id="listaPets"></div>
 
             <div class="text-center mt-4">
@@ -142,7 +142,7 @@
     <script>
         const listaPets = document.getElementById("listaPets");
         const petsFeedback = document.getElementById("petsFeedback");
-        const meuPetshop = document.getElementById("meuPetshop");
+        const meusPetshops = document.getElementById("meusPetshops");
         const linkCadastrarVeterinario = document.getElementById("linkCadastrarVeterinario");
         const linkCadastrarPetshop = document.getElementById("linkCadastrarPetshop");
 
@@ -242,9 +242,9 @@
             }
         }
 
-        async function carregarMeuPetshop() {
-            const petshop = await PETiskoAPI.request("/api/petshops/me");
-            meuPetshop.classList.remove("d-none");
+        function renderizarPetshop(petshop) {
+            const cardPetshop = document.createElement("section");
+            cardPetshop.className = "pet-card";
             const details = document.createElement("div");
             details.className = "flex-grow-1";
             const name = document.createElement("h5");
@@ -438,7 +438,10 @@
                     await PETiskoAPI.request(`/api/petshops/${encodeURIComponent(petshop.id)}`, {
                         method: "DELETE"
                     });
-                    meuPetshop.remove();
+                    cardPetshop.remove();
+                    linkCadastrarPetshop.textContent = meusPetshops.children.length
+                        ? "Cadastrar outro pet shop"
+                        : "Cadastrar pet shop";
                     PETiskoAPI.showMessage(petsFeedback, "Cadastro de pet shop excluído.", "success");
                 }
             );
@@ -452,7 +455,24 @@
                 mapaContainer,
                 excluir
             );
-            meuPetshop.append(details);
+            cardPetshop.append(details);
+            meusPetshops.append(cardPetshop);
+        }
+
+        async function carregarMeusPetshops() {
+            const petshops = await PETiskoAPI.request("/api/petshops/meus");
+            meusPetshops.replaceChildren();
+            petshops.forEach(renderizarPetshop);
+            linkCadastrarPetshop.textContent = petshops.length
+                ? "Cadastrar outro pet shop"
+                : "Cadastrar pet shop";
+            if (petshops.length === 0) {
+                PETiskoAPI.showMessage(
+                    petsFeedback,
+                    "Você ainda não cadastrou nenhum pet shop.",
+                    "info"
+                );
+            }
         }
 
         async function carregarPagina() {
@@ -470,17 +490,7 @@
                     linkCadastrarVeterinario.hidden = true;
                 }
 
-                try {
-                    await carregarMeuPetshop();
-                    linkCadastrarPetshop.hidden = true;
-                } catch (error) {
-                    if (error.status !== 404) {
-                        throw error;
-                    }
-                    linkCadastrarPetshop.hidden = false;
-                    PETiskoAPI.showMessage(petsFeedback, "Você ainda não cadastrou um pet shop.", "info");
-                }
-
+                await carregarMeusPetshops();
                 await carregarPets();
             } catch (error) {
                 PETiskoAPI.showMessage(petsFeedback, error.message);

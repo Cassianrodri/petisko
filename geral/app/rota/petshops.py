@@ -91,17 +91,6 @@ def cadastrar_petshop():
             "erro": "Usuário não encontrado"
         }), 404
 
-    
-
-    petshop_existente = PetShop.query.filter_by(
-        usuario_id=usuario_id
-    ).first()
-
-    if petshop_existente:
-        return jsonify({
-            "erro": "Este usuário já possui cadastro de petshop"
-        }), 409
-
     dados = request.get_json()
 
     if not dados:
@@ -236,8 +225,24 @@ def listar_petshops_para_mapa():
             if petshop.latitude is not None else None,
             "longitude": float(petshop.longitude)
             if petshop.longitude is not None else None,
+            "horario_funcionamento": petshop.horario_funcionamento,
             "ativo": True,
         }
+        for petshop in petshops
+    ]), 200
+
+
+@petshops_bp.route("/meus", methods=["GET"])
+@exigir_tipo("tutor", "petshop")
+def buscar_meus_petshops():
+    usuario_id = get_jwt_identity()
+    petshops = PetShop.query.filter_by(
+        usuario_id=usuario_id
+    ).order_by(
+        PetShop.id.asc()
+    ).all()
+    return jsonify([
+        transformar_petshop(petshop)
         for petshop in petshops
     ]), 200
 
@@ -246,7 +251,11 @@ def listar_petshops_para_mapa():
 @exigir_tipo("tutor", "petshop")
 def buscar_meu_petshop():
     usuario_id = get_jwt_identity()
-    petshop = PetShop.query.filter_by(usuario_id=usuario_id).first()
+    petshop = PetShop.query.filter_by(
+        usuario_id=usuario_id
+    ).order_by(
+        PetShop.id.asc()
+    ).first()
     if not petshop:
         return jsonify({"erro": "Você ainda não cadastrou um pet shop"}), 404
 

@@ -110,6 +110,8 @@ class WebIntegrationTests(unittest.TestCase):
         with self.client.get("/cadastropetshop.html") as response:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"buscarCep", response.data)
+            self.assertIn(b"access_token", response.data)
+            self.assertIn(b"Entre ou crie uma conta para cadastrar o pet shop", response.data)
             self.assertNotIn(b"obterLocalizacaoPetshop", response.data)
             self.assertNotIn(b"navigator.geolocation", response.data)
 
@@ -132,7 +134,8 @@ class WebIntegrationTests(unittest.TestCase):
 
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
-        self.assertIn(b"api/petshops/me", my_pets_page.data)
+        self.assertIn(b"api/petshops/meus", my_pets_page.data)
+        self.assertIn(b"Cadastrar outro pet shop", my_pets_page.data)
         self.assertIn(b"Excluir pet", my_pets_page.data)
         profile_page = self.client.get("/perfil.html")
         self.assertIn(b"excluirContaVeterinario", profile_page.data)
@@ -387,12 +390,37 @@ class WebIntegrationTests(unittest.TestCase):
                     },
                 )
                 self.assertEqual(petshop.status_code, 201)
+                second_petshop = self.client.post(
+                    "/api/petshops",
+                    headers=headers,
+                    json={
+                        "nome_fantasia": f"Filial {account_type}",
+                        "endereco": "Rua Dois, 20",
+                        "cidade": "Ponta Grossa",
+                        "estado": "PR",
+                        "latitude": -25.096,
+                        "longitude": -50.162,
+                    },
+                )
+                self.assertEqual(second_petshop.status_code, 201)
+                meus_petshops = self.client.get(
+                    "/api/petshops/meus",
+                    headers=headers,
+                )
+                self.assertEqual(meus_petshops.status_code, 200)
+                self.assertEqual(
+                    [
+                        item["nome_fantasia"]
+                        for item in meus_petshops.get_json()
+                    ],
+                    [f"Loja {account_type}", f"Filial {account_type}"],
+                )
                 self.assertEqual(
                     self.client.get(
                         "/api/petshops/me",
                         headers=headers,
-                    ).status_code,
-                    200,
+                    ).get_json()["id"],
+                    petshop.get_json()["petshop"]["id"],
                 )
                 self.assertEqual(
                     self.client.get(
@@ -433,6 +461,10 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertIn(b'id="petshopLocationMap"', response.data)
         self.assertIn(b"new maplibregl.Marker({ draggable: true })", response.data)
+        self.assertIn(
+            "Segunda a sexta: 09:00-18:00; sábado: fechado".encode(),
+            response.data,
+        )
 
     def test_existing_petshop_can_add_location_and_appear_on_map(self):
         headers = self.criar_conta(
@@ -1126,6 +1158,7 @@ class WebIntegrationTests(unittest.TestCase):
                 "cnpj": "12.345.678/0001-90",
                 "latitude": -23.5505,
                 "longitude": -46.6333,
+                "horario_funcionamento": "Segunda a sexta: 09:00-18:00; sábado: fechado",
             },
         )
         self.assertEqual(petshop.status_code, 201)
@@ -1137,6 +1170,10 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(petshops_map.status_code, 200)
         self.assertEqual(petshops_map.get_json()[0]["cep"], "01001-000")
         self.assertTrue(petshops_map.get_json()[0]["ativo"])
+        self.assertEqual(
+            petshops_map.get_json()[0]["horario_funcionamento"],
+            "Segunda a sexta: 09:00-18:00; sábado: fechado",
+        )
         self.assertNotIn("email", petshops_map.get_json()[0])
         self.assertNotIn("cnpj", petshops_map.get_json()[0])
         map_page = self.client.get("/mapa.html")
@@ -1145,6 +1182,9 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="petshopDetalhes"', map_page.data)
         self.assertIn(b"selecionarPetshop(petshop)", map_page.data)
         self.assertIn(b"marcadoresPorPetshop.set(petshop.id, marker)", map_page.data)
+        self.assertIn(b"hours.js", map_page.data)
+        self.assertIn(b'id="filtroAbertosHorarios"', map_page.data)
+        self.assertIn(b"PETiskoHours.status", map_page.data)
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", map_page.data)
         self.assertNotIn(b"{s}.tile.openstreetmap.org", map_page.data)
         self.assertNotIn(b"navigator.geolocation", map_page.data)
