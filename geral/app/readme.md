@@ -31,7 +31,7 @@ feed de animais perdidos atualizam automaticamente a cada 30 segundos enquanto
 a página estiver aberta.
 
 Contas dos tipos tutor e pet shop podem usar o mesmo login para cadastrar pets
-e um estabelecimento. A conta de veterinário continua com permissões próprias.
+e um estabelecimento.
 
 O formulário de suporte envia a mensagem pelo servidor diretamente para
 `petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
@@ -76,8 +76,8 @@ responsável e alergias, aplique a migração no banco gerenciado antes de usar
 essas funções. No SQLite local, as novas tabelas são criadas ao iniciar a
 aplicação.
 
-Crie uma conta no formulário de cadastro e selecione o perfil de tutor,
-veterinário ou pet shop. Após entrar, os cadastros correspondentes ficam
+Crie uma conta no formulário de cadastro e selecione o perfil de tutor ou pet
+shop. Após entrar, os cadastros correspondentes ficam
 disponíveis na página "Meus Pets".
 
 O perfil do pet aceita sexo, cor e microchip; a foto pode ser enviada no
@@ -111,15 +111,5 @@ Na página "Meus Pets", o tutor pode excluir somente os próprios pets. A
 exclusão é bloqueada quando há consultas vinculadas, para preservar o
 prontuário; sem consultas, alertas, vacinas, acessos e notificações do pet
 também são removidos. A conta de pet shop pode excluir somente o próprio
-estabelecimento. Veterinários podem excluir a própria conta na página de
-perfil; consultas e vacinas são mantidas, e o cadastro profissional ligado a
-consultas fica anonimizado e sem vínculo de login. A exclusão da conta é
-bloqueada caso ela ainda possua pets cadastrados. Essas permissões são
+estabelecimento. Essas permissões são
 validadas pela API, independentemente dos botões apresentados no site.
-
-Em bancos gerenciados, aplique a migração após a atualização para permitir que
-cadastros profissionais anonimizados mantenham as consultas:
-
-```bash
-flask --app run db upgrade
-```

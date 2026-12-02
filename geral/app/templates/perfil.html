@@ -153,16 +153,6 @@
                 </a>
             </div>
 
-            <section id="excluirContaVeterinario" class="border border-danger rounded-3 p-3 mb-4 d-none">
-                <h5 class="fw-bold text-danger mb-2">Excluir conta de veterinário</h5>
-                <p class="small text-muted mb-3">
-                    O login e os dados pessoais serão removidos. Consultas e registros de vacinação serão preservados; os dados pessoais do cadastro profissional serão removidos.
-                </p>
-                <button id="excluirContaVeterinarioBotao" type="button" class="btn btn-outline-danger">
-                    Excluir minha conta definitivamente
-                </button>
-            </section>
-
             <!-- Seção de Posts do Utilizador (Animais Perdidos e Encontrados) -->
             <div class="user-posts-section">
                 <h5 class="fw-bold mb-3"><i class="bi bi-megaphone-fill text-warning me-2"></i>Meus Alertas (Perdidos e Encontrados)</h5>
@@ -231,9 +221,6 @@
                 document.getElementById("perfilEmail").value = usuarioAtual.email || "";
                 document.getElementById("perfilTelefone").value = usuarioAtual.telefone || "";
                 document.getElementById("perfilCpf").value = usuarioAtual.cpf || "";
-                if (usuarioAtual.tipo === "veterinario") {
-                    document.getElementById("excluirContaVeterinario").classList.remove("d-none");
-                }
                 await carregarMeusAlertas();
             } catch (error) {
                 PETiskoAPI.showMessage(perfilFeedback, error.message);
@@ -260,31 +247,6 @@
             } catch (error) {
                 PETiskoAPI.showMessage(perfilFeedback, error.message);
             } finally {
-                botao.disabled = false;
-            }
-        });
-
-        document.getElementById("excluirContaVeterinarioBotao").addEventListener("click", async (event) => {
-            const botao = event.currentTarget;
-            if (!window.confirm(
-                "Excluir permanentemente sua conta de veterinário? Você perderá o acesso ao login. As consultas e registros de vacinação serão mantidos, e os dados pessoais do seu cadastro profissional serão removidos."
-            )) {
-                return;
-            }
-
-            botao.disabled = true;
-            try {
-                const resultado = await PETiskoAPI.request("/api/auth/perfil", {
-                    method: "DELETE"
-                });
-                localStorage.removeItem("access_token");
-                localStorage.removeItem("usuario");
-                sessionStorage.removeItem("access_token");
-                sessionStorage.removeItem("usuario");
-                PETiskoAPI.showMessage(perfilFeedback, resultado.mensagem, "success");
-                window.setTimeout(() => window.location.assign("/login.html"), 1200);
-            } catch (error) {
-                PETiskoAPI.showMessage(perfilFeedback, error.message);
                 botao.disabled = false;
             }
         });

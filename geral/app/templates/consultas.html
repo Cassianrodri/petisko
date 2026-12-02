@@ -106,10 +106,6 @@
                             <option value="" selected disabled>Escolha o pet...</option>
                         </select>
                     </div>
-                    <div class="col-md-6">
-                        <label for="veterinario" class="form-label">Clínica / Veterinário *</label>
-                        <input type="text" class="form-control" id="veterinario" placeholder="Ex: Dr. Silva / Clínica PetCare" required>
-                    </div>
                 </div>
 
                 <div class="row g-3 mb-3">
@@ -140,7 +136,6 @@
                     <thead class="table-dark">
                         <tr>
                             <th>Pet</th>
-                            <th>Veterinário / Local</th>
                             <th>Data</th>
                             <th>Hora</th>
                             <th>Registro</th>
@@ -149,7 +144,7 @@
                     </thead>
                     <tbody id="listaConsultas">
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Nenhuma consulta agendada no momento.</td>
+                            <td colspan="5" class="text-center text-muted py-4">Nenhuma consulta agendada no momento.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -172,7 +167,7 @@
         function exibirConsultasVazias(mensagem) {
             const linha = document.createElement("tr");
             const celula = document.createElement("td");
-            celula.colSpan = 6;
+            celula.colSpan = 5;
             celula.className = "text-center text-muted py-4";
             celula.textContent = mensagem;
             linha.append(celula);
@@ -202,7 +197,6 @@
                     const data = dataHora[0].split("-");
                     const cells = [
                         pet ? pet.nome : "Pet",
-                        consulta.veterinario || "Atendimento veterinário",
                         `${data[2]}/${data[1]}/${data[0]}`,
                         dataHora[1] ? dataHora[1].slice(0, 5) : "—",
                         "Registrada",
@@ -256,7 +250,6 @@
                     method: "POST",
                     body: JSON.stringify({
                         pet_id: Number(consultaPetSelect.value),
-                        veterinario: document.getElementById("veterinario").value,
                         data_consulta: `${document.getElementById("dataConsulta").value}T${document.getElementById("horaConsulta").value}`,
                         motivo: document.getElementById("motivo").value
                     })

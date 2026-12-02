@@ -41,11 +41,6 @@ class Vacina(db.Model):
         nullable=True
     )
 
-    veterinario = db.Column(
-        db.String(150),
-        nullable=True
-    )
-
     observacoes = db.Column(
         db.Text,
         nullable=True

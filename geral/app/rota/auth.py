@@ -8,14 +8,7 @@ from flask_jwt_extended import (
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from app.extt import db
-from app.modelo.animal_perdido import AnimalPerdido
-from app.modelo.consulta import Consulta
-from app.modelo.notificacao import Notificacao
-from app.modelo.pet import Pet
-from app.modelo.petshop import PetShop
 from app.modelo.usuario import Usuario
-from app.modelo.veterinario import Veterinario
-from app.seguranca.permissoes import exigir_tipo
 
 
 auth_bp = Blueprint(
@@ -50,7 +43,6 @@ def cadastrar_usuario():
 
     if not isinstance(tipo, str) or tipo not in {
         "tutor",
-        "veterinario",
         "petshop",
     }:
         return jsonify({
@@ -250,59 +242,4 @@ def atualizar_perfil():
             "cpf": usuario.cpf,
             "tipo": usuario.tipo
         }
-    }), 200
-
-
-@auth_bp.route("/perfil", methods=["DELETE"])
-@exigir_tipo("veterinario")
-def excluir_conta_veterinario():
-    usuario_id = get_jwt_identity()
-    usuario = Usuario.query.get(usuario_id)
-    if not usuario:
-        return jsonify({"erro": "Usuário não encontrado"}), 404
-
-    if Pet.query.filter_by(usuario_id=usuario.id).first():
-        return jsonify({
-            "erro": (
-                "A conta ainda possui pets cadastrados. Remova ou transfira "
-                "esses cadastros antes de excluir a conta."
-            )
-        }), 409
-
-    veterinario = Veterinario.query.filter_by(
-        usuario_id=usuario.id
-    ).first()
-    if veterinario:
-        tem_consultas = Consulta.query.filter_by(
-            veterinario_id=veterinario.id
-        ).first()
-        if tem_consultas:
-            veterinario.usuario_id = None
-            veterinario.telefone_profissional = None
-            veterinario.endereco = None
-            veterinario.cidade = None
-            veterinario.estado = None
-            veterinario.descricao = None
-            veterinario.foto = None
-        else:
-            db.session.delete(veterinario)
-
-    db.session.query(AnimalPerdido).filter_by(
-        usuario_id=usuario.id
-    ).delete(synchronize_session=False)
-    db.session.query(Notificacao).filter_by(
-        usuario_id=usuario.id
-    ).delete(synchronize_session=False)
-    db.session.query(PetShop).filter_by(
-        usuario_id=usuario.id
-    ).delete(synchronize_session=False)
-    db.session.delete(usuario)
-    db.session.commit()
-
-    return jsonify({
-        "mensagem": (
-            "Conta excluída. Consultas e registros de vacinação foram "
-            "preservados; os dados pessoais do cadastro profissional foram "
-            "removidos."
-        )
     }), 200

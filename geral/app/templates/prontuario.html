@@ -90,7 +90,7 @@
             <a href="meuspets.html" class="text-dark fs-5 text-decoration-none">
                 <i class="bi bi-arrow-left"></i> Voltar
             </a>
-            <span class="fw-bold fs-5 text-dark"><i class="bi bi-file-medical text-primary me-2"></i>Prontuário Médico - Veterinário</span>
+            <span class="fw-bold fs-5 text-dark"><i class="bi bi-file-medical text-primary me-2"></i>Prontuário do Pet</span>
             <a href="index.html" class="text-decoration-none text-dark fw-bold fs-5">
                 <i class="bi bi-paw-fill text-warning"></i>
             </a>
@@ -176,11 +176,10 @@
                                         <th>Vacina</th>
                                         <th>Data Aplicação</th>
                                         <th>Próxima Dose</th>
-                                        <th>Veterinário</th>
                                     </tr>
                                 </thead>
                                 <tbody id="listaVacinas">
-                                    <tr><td colspan="4" class="text-muted">Carregando...</td></tr>
+                                    <tr><td colspan="3" class="text-muted">Carregando...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -220,10 +219,6 @@
                             <input id="dataConsultaProntuario" type="date" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Veterinário / Clínica *</label>
-                            <input id="veterinarioConsultaProntuario" type="text" class="form-control" placeholder="Ex: Dr. Carlos Santos" required>
-                        </div>
-                        <div class="mb-3">
                             <label class="form-label fw-bold">Motivo / Diagnóstico *</label>
                             <textarea id="motivoConsultaProntuario" class="form-control" rows="3" placeholder="Descreva a consulta..." required></textarea>
                         </div>
@@ -257,10 +252,6 @@
                                 <label class="form-label fw-bold">Próxima Dose</label>
                                 <input id="proximaDoseProntuario" type="date" class="form-control">
                             </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Veterinário Responsável *</label>
-                            <input id="veterinarioVacinaProntuario" type="text" class="form-control" placeholder="Ex: Dr. Carlos Santos" required>
                         </div>
                         <button type="submit" class="btn btn-success w-100">Salvar Vacina</button>
                     </form>
@@ -387,7 +378,7 @@
             if (vacinas.length === 0) {
                 const linha = document.createElement("tr");
                 const celula = document.createElement("td");
-                celula.colSpan = 4;
+                celula.colSpan = 3;
                 celula.className = "text-muted";
                 celula.textContent = "Nenhuma vacina cadastrada para este pet.";
                 linha.append(celula);
@@ -400,7 +391,6 @@
                 adicionarCelula(linha, vacina.nome);
                 adicionarCelula(linha, formatarData(vacina.data_aplicacao));
                 adicionarCelula(linha, formatarData(vacina.proxima_dose));
-                adicionarCelula(linha, vacina.veterinario);
                 vacinasBody.append(linha);
             });
         }
@@ -554,9 +544,6 @@
                         data_consulta: document.getElementById(
                             "dataConsultaProntuario"
                         ).value,
-                        veterinario: document.getElementById(
-                            "veterinarioConsultaProntuario"
-                        ).value,
                         motivo: document.getElementById(
                             "motivoConsultaProntuario"
                         ).value
@@ -585,9 +572,6 @@
                         proxima_dose: document.getElementById(
                             "proximaDoseProntuario"
                         ).value || null,
-                        veterinario: document.getElementById(
-                            "veterinarioVacinaProntuario"
-                        ).value
                     },
                     "modalVacina",
                     "Vacina salva no prontuário."

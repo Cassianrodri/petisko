@@ -32,7 +32,6 @@ def transformar_vacina(vacina):
             if vacina.proxima_dose
             else None
         ),
-        "veterinario": vacina.veterinario,
         "observacoes": vacina.observacoes,
         "criado_em": str(vacina.criado_em)
     }
@@ -127,7 +126,6 @@ def cadastrar_vacina():
         lote=dados.get("lote"),
         data_aplicacao=data_aplicacao_obj,
         proxima_dose=proxima_dose,
-        veterinario=dados.get("veterinario"),
         observacoes=dados.get("observacoes"),
         criado_em=datetime.utcnow()
     )
@@ -341,9 +339,6 @@ def editar_vacina(vacina_id):
 
         else:
             vacina.proxima_dose = None
-
-    if "veterinario" in dados:
-        vacina.veterinario = dados["veterinario"]
 
     if "observacoes" in dados:
         vacina.observacoes = dados["observacoes"]

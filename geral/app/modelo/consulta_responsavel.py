@@ -14,9 +14,11 @@ class ConsultaResponsavel(db.Model):
         index=True,
     )
     data_consulta = db.Column(db.DateTime, nullable=False)
-    veterinario = db.Column(db.String(150), nullable=False)
     motivo = db.Column(db.String(255), nullable=True)
+    diagnostico = db.Column(db.Text, nullable=True)
+    tratamento = db.Column(db.Text, nullable=True)
     observacoes = db.Column(db.Text, nullable=True)
+    retorno = db.Column(db.Date, nullable=True)
     criado_em = db.Column(
         db.DateTime,
         default=datetime.utcnow,

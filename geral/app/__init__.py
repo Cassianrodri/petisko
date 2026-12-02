@@ -1,4 +1,5 @@
 from pathlib import Path
+import sys
 
 from flask import Flask, abort, jsonify, render_template
 from config import Config
@@ -6,13 +7,11 @@ from .extt import db, migrate, jwt, cors
 
 from app.modelo.usuario import Usuario
 from app.modelo.pet import Pet
-from app.modelo.veterinario import Veterinario
 from app.modelo.petshop import PetShop
 from app.modelo.animal_perdido import AnimalPerdido
 from app.modelo.vacina import Vacina
 from app.modelo.alergia import Alergia
 from app.modelo.consulta_responsavel import ConsultaResponsavel
-from app.modelo.consulta import Consulta
 from app.modelo.notificacao import Notificacao
 from app.modelo.artigo import Artigo
 from app.modelo.acesso_pet import AcessoPet
@@ -21,7 +20,6 @@ from app.rota.usuarios import usuario_bp
 from app.rota.pets import pets_bp
 from app.rota.auth import auth_bp
 from app.rota.artigos import artigos_bp
-from app.rota.veterinarios import veterinarios_bp
 from app.rota.petshops import petshops_bp
 from app.rota.animais_perdidos import animais_perdidos_bp
 from app.rota.acessos_pets import acessos_pets_bp
@@ -43,7 +41,10 @@ def create_app():
     jwt.init_app(app)
     cors.init_app(app)
 
-    if app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:"):
+    if (
+        app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:")
+        and "db" not in sys.argv[1:]
+    ):
         with app.app_context():
             db.create_all()
 
@@ -51,7 +52,6 @@ def create_app():
     app.register_blueprint(auth_bp)
     app.register_blueprint(pets_bp)
     app.register_blueprint(artigos_bp)
-    app.register_blueprint(veterinarios_bp)
     app.register_blueprint(petshops_bp)
     app.register_blueprint(animais_perdidos_bp)
     app.register_blueprint(acessos_pets_bp)

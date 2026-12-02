@@ -9,7 +9,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.extt import db
 from app.modelo.acesso_pet import AcessoPet
 from app.modelo.animal_perdido import AnimalPerdido
-from app.modelo.consulta import Consulta
 from app.modelo.consulta_responsavel import ConsultaResponsavel
 from app.modelo.alergia import Alergia
 from app.modelo.notificacao import Notificacao
@@ -344,10 +343,7 @@ def excluir_pet(pet_id):
             "erro": "Pet não encontrado"
         }), 404
 
-    if (
-        Consulta.query.filter_by(pet_id=pet.id).first()
-        or ConsultaResponsavel.query.filter_by(pet_id=pet.id).first()
-    ):
+    if ConsultaResponsavel.query.filter_by(pet_id=pet.id).first():
         return jsonify({
             "erro": (
                 "Este pet tem consultas no prontuário e não pode ser excluído. "

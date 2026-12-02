@@ -29,7 +29,6 @@ def cadastrar_usuario():
     cpf = dados.get("cpf")
     if not isinstance(tipo, str) or tipo not in {
         "tutor",
-        "veterinario",
         "petshop",
     }:
         return jsonify({
