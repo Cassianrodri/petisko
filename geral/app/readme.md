@@ -33,23 +33,24 @@ a página estiver aberta.
 Contas dos tipos tutor e pet shop podem usar o mesmo login para cadastrar pets
 e um estabelecimento. A conta de veterinário continua com permissões próprias.
 
-Para habilitar o envio do formulário de suporte por e-mail, configure no arquivo
-`.env` as credenciais SMTP do provedor:
+O formulário de suporte envia a mensagem pelo servidor diretamente para
+`petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
+para `geral/.env` e preencha `SMTP_PASSWORD` com uma senha de app da conta Gmail:
 
 ```text
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USERNAME=suportepetisko@gmail.com
+SMTP_USERNAME=helenajoliess@gmail.com
 SMTP_PASSWORD=senha-de-app-do-gmail
-SMTP_FROM_EMAIL=suportepetisko@gmail.com
-SUPPORT_EMAIL=suportepetisko@gmail.com
+SMTP_FROM_EMAIL=helenajoliess@gmail.com
+SUPPORT_EMAIL=petiskosuporte@gmail.com
 ```
 
-No Gmail, use uma senha de app com a verificação em duas etapas ativada, não a
-senha normal da conta. Mantenha essas credenciais apenas em variáveis de
-ambiente/`.env` e reinicie o servidor depois de configurá-las. Sem SMTP
-configurado, o formulário informa que não conseguiu enviar e oferece abrir o
-aplicativo de e-mail do visitante.
+No Gmail, ative a verificação em duas etapas e gere uma senha de app; não use a
+senha normal da conta. Mantenha `geral/.env` local e nunca publique essa senha.
+Depois de configurá-la, reinicie o servidor. Sem a senha de app, o Gmail recusa
+o envio automático e o formulário oferece abrir o aplicativo de e-mail do
+visitante como alternativa.
 
 Para produção, configure `DATABASE_URL` nas variáveis de ambiente do provedor
 do site e aplique as migrações antes de iniciar o serviço:

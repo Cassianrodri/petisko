@@ -241,7 +241,7 @@ class WebIntegrationTests(unittest.TestCase):
             "SMTP_USERNAME": None,
             "SMTP_PASSWORD": None,
             "SMTP_FROM_EMAIL": None,
-            "SUPPORT_EMAIL": "suportepetisko@gmail.com",
+            "SUPPORT_EMAIL": "petiskosuporte@gmail.com",
         }
         with patch.dict(self.app.config, smtp_config):
             response = self.client.post(
@@ -264,7 +264,7 @@ class WebIntegrationTests(unittest.TestCase):
             "SMTP_USERNAME": "support@example.com",
             "SMTP_PASSWORD": "test-app-password",
             "SMTP_FROM_EMAIL": "support@example.com",
-            "SUPPORT_EMAIL": "suportepetisko@gmail.com",
+            "SUPPORT_EMAIL": "petiskosuporte@gmail.com",
         }
         with (
             patch.dict(self.app.config, smtp_config),
@@ -289,7 +289,7 @@ class WebIntegrationTests(unittest.TestCase):
             timeout=10,
         )
         email_enviado = smtp.send_message.call_args.args[0]
-        self.assertEqual(email_enviado["To"], "suportepetisko@gmail.com")
+        self.assertEqual(email_enviado["To"], "petiskosuporte@gmail.com")
         self.assertEqual(email_enviado["Reply-To"], "pessoa@example.com")
         self.assertIn("Preciso de ajuda.", email_enviado.get_content())
 
@@ -300,7 +300,7 @@ class WebIntegrationTests(unittest.TestCase):
             "SMTP_USERNAME": "support@example.com",
             "SMTP_PASSWORD": "test-app-password",
             "SMTP_FROM_EMAIL": "support@example.com",
-            "SUPPORT_EMAIL": "suportepetisko@gmail.com",
+            "SUPPORT_EMAIL": "petiskosuporte@gmail.com",
         }
         with (
             patch.dict(self.app.config, smtp_config),
