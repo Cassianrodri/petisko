@@ -88,6 +88,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="animaisPerdidosHome"', home_page.data)
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', home_page.data)
         self.assertIn(b"EXEMPLO", home_page.data)
+        self.assertNotIn(b"chat.html", home_page.data)
+        self.assertEqual(self.client.get("/chat.html").status_code, 404)
 
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", home_page.data)
         with self.client.get("/static/js/api.js") as response:
@@ -154,6 +156,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertNotIn(b"veterinario", profile_page.data.lower())
         lost_animals_page = self.client.get("/animaisperdidos.html")
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', lost_animals_page.data)
+        self.assertNotIn(b"chat.html", lost_animals_page.data)
         self.assertIn(b'id="alertaForm" hidden', lost_animals_page.data)
         self.assertIn(b'id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden', lost_animals_page.data)
         self.assertIn(b"EXEMPLO", lost_animals_page.data)
@@ -163,6 +166,8 @@ class WebIntegrationTests(unittest.TestCase):
         )
         settings_page = self.client.get("/configuracoes.html")
         self.assertIn(b'id="modoTelaEscura"', settings_page.data)
+        tips_page = self.client.get("/dicas.html")
+        self.assertNotIn(b"chat.html", tips_page.data)
         support_page = self.client.get("/suporte.html")
         self.assertIn(b'fetch(\'/api/suporte\'', support_page.data)
         self.assertNotIn(b"formsubmit.co", support_page.data)

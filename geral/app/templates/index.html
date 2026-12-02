@@ -158,30 +158,6 @@
             color: #6c757d;
         }
 
-        /* Botão Flutuante do Chat */
-        .floating-chat-btn {
-            position: fixed;
-            bottom: 25px;
-            right: 25px;
-            width: 60px;
-            height: 60px;
-            background-color: #212529;
-            color: #ffffff;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-            text-decoration: none;
-            z-index: 1050;
-            transition: transform 0.2s, background-color 0.2s;
-        }
-        .floating-chat-btn:hover {
-            transform: scale(1.08);
-            background-color: #000000;
-            color: #fcae49;
-        }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
@@ -373,11 +349,6 @@
     </div>
 
     <div style="height: 60px;"></div>
-
-    <!-- Botão Flutuante de Acesso ao Chat -->
-    <a href="chat.html" class="floating-chat-btn" title="Abrir Chat Direct">
-        <i class="bi bi-chat-dots-fill"></i>
-    </a>
 
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script src="{{ url_for('static', filename='js/location.js') }}"></script>
