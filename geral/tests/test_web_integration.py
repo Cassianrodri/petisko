@@ -19,7 +19,12 @@ from app.modelo.petshop import PetShop
 from app.modelo.notificacao import Notificacao
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
-from config import Config, get_database_uri, get_secret_key
+from config import (
+    Config,
+    get_database_uri,
+    get_secret_key,
+    validate_production_config,
+)
 
 
 class PinterestColumnCounter(HTMLParser):
@@ -1936,6 +1941,76 @@ class DatabaseConfigurationTests(unittest.TestCase):
         self.assertEqual(url.drivername, "postgresql+psycopg")
         self.assertEqual(url.password, "p@ss")
         self.assertEqual(url.host, "db.example")
+
+    def test_production_config_requires_secrets_database_and_https_origins(self):
+        config = {
+            "APP_ENV": "production",
+            "SECRET_KEY": "s" * 40,
+            "JWT_SECRET_KEY": "j" * 40,
+            "DATABASE_URL": "postgresql://db.example/petisko",
+            "SQLALCHEMY_DATABASE_URI": "postgresql+psycopg://db.example/petisko",
+            "CORS_ORIGINS": ["https://petisko.example"],
+            "UPLOAD_FOLDER": "/mnt/petisko-uploads",
+            "LAYOUT_EDITOR_ENABLED": False,
+        }
+        validate_production_config(config)
+
+        invalid_configs = (
+            {**config, "SECRET_KEY": "curta"},
+            {**config, "JWT_SECRET_KEY": "chave-jwt-desenvolvimento-petisko"},
+            {**config, "JWT_SECRET_KEY": config["SECRET_KEY"]},
+            {**config, "DATABASE_URL": None},
+            {**config, "SQLALCHEMY_DATABASE_URI": "sqlite:///local.db"},
+            {**config, "UPLOAD_FOLDER": None},
+            {**config, "CORS_ORIGINS": ["*"]},
+            {**config, "CORS_ORIGINS": ["http://petisko.example"]},
+            {**config, "LAYOUT_EDITOR_ENABLED": True},
+        )
+        for invalid_config in invalid_configs:
+            with self.subTest(config=invalid_config):
+                with self.assertRaises(RuntimeError):
+                    validate_production_config(invalid_config)
+
+    def test_app_factory_uses_persistent_upload_root_and_cors_allowlist(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with (
+                patch.object(Config, "UPLOAD_FOLDER", temporary_directory),
+                patch.object(Config, "CORS_ORIGINS", ["https://petisko.example"]),
+                patch.object(
+                    Config,
+                    "SQLALCHEMY_DATABASE_URI",
+                    "sqlite://",
+                ),
+            ):
+                app = create_app()
+
+            self.assertEqual(
+                app.config["PET_UPLOAD_FOLDER"],
+                os.path.join(temporary_directory, "pets"),
+            )
+            self.assertEqual(
+                app.config["PETSHOP_UPLOAD_FOLDER"],
+                os.path.join(temporary_directory, "petshops"),
+            )
+
+            response = app.test_client().get(
+                "/",
+                headers={"Origin": "https://petisko.example"},
+            )
+            self.assertEqual(
+                response.headers.get("Access-Control-Allow-Origin"),
+                "https://petisko.example",
+            )
+            response = app.test_client().get(
+                "/",
+                headers={"Origin": "https://other.example"},
+            )
+            self.assertIsNone(
+                response.headers.get("Access-Control-Allow-Origin")
+            )
+            with app.app_context():
+                db.drop_all()
+                db.engine.dispose()
 
     def test_legacy_mysql_variables_escape_credentials(self):
         with patch.dict(
