@@ -2,6 +2,7 @@ from datetime import timedelta
 import os
 from pathlib import Path
 import secrets
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from sqlalchemy.engine import URL, make_url
@@ -79,9 +80,83 @@ def get_database_uri():
     return url.render_as_string(hide_password=False)
 
 
+def validate_production_config(config):
+    app_env = config.get("APP_ENV", "development").lower()
+    if app_env not in {"development", "production"}:
+        raise RuntimeError("APP_ENV deve ser 'development' ou 'production'.")
+
+    if app_env != "production":
+        return
+
+    required_secrets = {
+        "SECRET_KEY": "chave-desenvolvimento-petisko",
+        "JWT_SECRET_KEY": "chave-jwt-desenvolvimento-petisko",
+    }
+    for name, development_value in required_secrets.items():
+        value = config.get(name)
+        if (
+            not isinstance(value, str)
+            or not value.strip()
+            or len(value) < 32
+            or value == development_value
+        ):
+            raise RuntimeError(
+                f"{name} deve ser definido com um segredo de pelo menos "
+                "32 caracteres em produção."
+            )
+    if config["SECRET_KEY"] == config["JWT_SECRET_KEY"]:
+        raise RuntimeError(
+            "Use segredos diferentes para SECRET_KEY e JWT_SECRET_KEY."
+        )
+
+    if not config.get("DATABASE_URL"):
+        raise RuntimeError("DATABASE_URL é obrigatório em produção.")
+    if make_url(config["SQLALCHEMY_DATABASE_URI"]).get_backend_name() == "sqlite":
+        raise RuntimeError("SQLite não pode ser usado em produção.")
+    if not config.get("UPLOAD_FOLDER"):
+        raise RuntimeError(
+            "UPLOAD_FOLDER deve apontar para um volume persistente em produção."
+        )
+
+    origins = config.get("CORS_ORIGINS") or []
+    if not origins or "*" in origins:
+        raise RuntimeError(
+            "Configure CORS_ORIGINS com as origens HTTPS do site em produção."
+        )
+    for origin in origins:
+        parsed_origin = urlsplit(origin)
+        if (
+            parsed_origin.scheme != "https"
+            or not parsed_origin.netloc
+            or parsed_origin.path not in {"", "/"}
+            or parsed_origin.query
+            or parsed_origin.fragment
+        ):
+            raise RuntimeError(
+                "Cada origem em CORS_ORIGINS deve ser uma origem HTTPS, "
+                "sem caminho."
+            )
+
+    if config.get("LAYOUT_EDITOR_ENABLED"):
+        raise RuntimeError(
+            "LAYOUT_EDITOR_ENABLED não pode estar ativo em produção."
+        )
+
+
 class Config:
+    APP_ENV = os.getenv("APP_ENV", "development").lower()
+    DATABASE_URL = os.getenv("DATABASE_URL")
     SECRET_KEY = get_secret_key("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = get_database_uri()
+    CORS_ORIGINS = [
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "*" if APP_ENV != "production" else "",
+        ).split(",")
+        if origin.strip()
+    ]
+    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER")
     LAYOUT_EDITOR_ENABLED = os.getenv(
         "LAYOUT_EDITOR_ENABLED",
         "",

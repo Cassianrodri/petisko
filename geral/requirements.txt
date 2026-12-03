@@ -6,3 +6,4 @@ Flask-CORS
 python-dotenv
 mysql-connector-python
 psycopg[binary]
+gunicorn

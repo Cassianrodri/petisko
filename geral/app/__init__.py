@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 
 from flask import Flask, abort, jsonify, render_template
-from config import Config
+from config import Config, validate_production_config
 from .extt import db, migrate, jwt, cors
 
 from app.modelo.usuario import Usuario
@@ -33,19 +33,23 @@ from app.servico.notificacoes_agendadas import processar_lembretes_agendados
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
-    app.config.setdefault(
-        "PET_UPLOAD_FOLDER",
-        str(Path(app.instance_path) / "uploads" / "pets")
+    validate_production_config(app.config)
+
+    upload_folder = Path(
+        app.config.get("UPLOAD_FOLDER") or Path(app.instance_path) / "uploads"
     )
-    app.config.setdefault(
-        "PETSHOP_UPLOAD_FOLDER",
-        str(Path(app.instance_path) / "uploads" / "petshops")
-    )
+    app.config["UPLOAD_FOLDER"] = str(upload_folder)
+    app.config["PET_UPLOAD_FOLDER"] = app.config.get(
+        "PET_UPLOAD_FOLDER"
+    ) or str(upload_folder / "pets")
+    app.config["PETSHOP_UPLOAD_FOLDER"] = app.config.get(
+        "PETSHOP_UPLOAD_FOLDER"
+    ) or str(upload_folder / "petshops")
 
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
-    cors.init_app(app)
+    cors.init_app(app, origins=app.config["CORS_ORIGINS"])
 
     if (
         app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite:")

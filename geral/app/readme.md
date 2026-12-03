@@ -73,11 +73,56 @@ e `DB_PASSWORD` também são aceitas quando o host não for local.
 Depois de configurar o acesso ao banco gerenciado, aplique as migrações:
 
 ```bash
-flask --app run db upgrade
+flask --app run:app db upgrade
 ```
 
 Em SQLite local, execute o mesmo comando após atualizações com migrações antes
 de usar as funcionalidades alteradas.
+
+## Publicação em produção
+
+Configure estas variáveis no painel da hospedagem; não publique valores
+secretos no repositório:
+
+```text
+APP_ENV=production
+SECRET_KEY=<segredo aleatório com pelo menos 32 caracteres>
+JWT_SECRET_KEY=<outro segredo aleatório com pelo menos 32 caracteres>
+DATABASE_URL=<URL fornecida pelo banco gerenciado>
+CORS_ORIGINS=https://seu-dominio.example
+LAYOUT_EDITOR_ENABLED=false
+UPLOAD_FOLDER=<caminho de volume persistente da hospedagem>
+SMTP_HOST=<servidor SMTP>
+SMTP_PORT=587
+SMTP_USERNAME=<conta SMTP>
+SMTP_PASSWORD=<senha de app ou credencial SMTP>
+SMTP_FROM_EMAIL=<remetente autorizado>
+SUPPORT_EMAIL=<endereço que recebe as mensagens>
+```
+
+`CORS_ORIGINS` aceita uma lista de origens HTTPS separadas por vírgula. Em
+produção, a inicialização falha se os segredos estiverem ausentes ou curtos,
+se o banco for SQLite, se as origens não estiverem configuradas ou se o editor
+visual estiver habilitado. `UPLOAD_FOLDER` também é obrigatório e deve apontar
+para um volume persistente. Gere `SECRET_KEY` e `JWT_SECRET_KEY` de forma
+independente; não reutilize os valores de desenvolvimento.
+
+Instale as dependências e inicie o site com um servidor WSGI, por exemplo:
+
+```bash
+pip install -r requirements.txt
+gunicorn --bind 0.0.0.0:$PORT run:app
+```
+
+O caminho de `UPLOAD_FOLDER` precisa apontar para um volume persistente, pois as
+fotos dos pets e pet shops são gravadas em subpastas `pets` e `petshops`.
+Configure no provedor o backup do banco e do armazenamento de fotos.
+
+O projeto ainda não implementa o comando de processamento de notificações nem
+define a regra/fuso horário dos lembretes. Não agende um worker até essa
+funcionalidade estar implementada e testada. Também valide no ambiente publicado
+cadastro, login, consultas, vacinas, fotos, mapas/CEP, SMTP e restauração dos
+backups antes de liberar o site.
 
 Crie uma conta no formulário de cadastro e selecione o perfil de tutor ou pet
 shop. Após entrar, os cadastros correspondentes ficam
