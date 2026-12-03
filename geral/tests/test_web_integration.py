@@ -19,7 +19,7 @@ from app.modelo.petshop import PetShop
 from app.modelo.notificacao import Notificacao
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
-from config import Config, get_database_uri
+from config import Config, get_database_uri, get_secret_key
 
 
 class PinterestColumnCounter(HTMLParser):
@@ -332,6 +332,48 @@ class WebIntegrationTests(unittest.TestCase):
                     position = menu_data.find(link)
                     self.assertGreater(position, last_position)
                     last_position = position
+
+    def test_header_shortcuts_are_consistent_with_page_exceptions(self):
+        pages = (
+            ("/", "index"),
+            ("/index.html", "index"),
+            ("/vacinas.html", "both"),
+            ("/consultas.html", "both"),
+            ("/meuspets.html", "both"),
+            ("/mapa.html", "both"),
+            ("/animaisperdidos.html", "both"),
+            ("/dicas.html", "both"),
+            ("/perfil.html", "perfil"),
+            ("/configuracoes.html", "both"),
+            ("/suporte.html", "both"),
+            ("/prontuario.html?pet_id=1", "both"),
+            ("/login.html", "both"),
+            ("/cadastro.html", "both"),
+            ("/cadastropet.html", "both"),
+            ("/cadastropetshop.html", "both"),
+        )
+        for path, expected_shortcuts in pages:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                html = response.get_data(as_text=True)
+                self.assertIn("data-page-shortcuts", html)
+                shortcuts = html.split("data-page-shortcuts", 1)[1].split(
+                    "</nav>",
+                    1,
+                )[0]
+                has_profile = 'aria-label="Meu perfil"' in shortcuts
+                has_home = 'aria-label="Página inicial"' in shortcuts
+
+                if expected_shortcuts == "index":
+                    self.assertTrue(has_profile)
+                    self.assertFalse(has_home)
+                elif expected_shortcuts == "perfil":
+                    self.assertFalse(has_profile)
+                    self.assertTrue(has_home)
+                else:
+                    self.assertTrue(has_profile)
+                    self.assertTrue(has_home)
 
     def test_support_message_requires_smtp_configuration(self):
         smtp_config = {
@@ -1830,6 +1872,15 @@ class DeveloperLayoutEditorTests(unittest.TestCase):
 
 
 class DatabaseConfigurationTests(unittest.TestCase):
+    def test_secret_keys_are_required_in_production(self):
+        with patch.dict(
+            os.environ,
+            {"APP_ENV": "production", "SECRET_KEY": ""},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "SECRET_KEY"):
+                get_secret_key("SECRET_KEY")
+
     def test_database_defaults_to_sqlite_without_configuration(self):
         with patch.dict(os.environ, {}, clear=True):
             url = make_url(get_database_uri())

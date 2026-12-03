@@ -1,11 +1,25 @@
 from datetime import timedelta
 import os
 from pathlib import Path
+import secrets
 
 from dotenv import load_dotenv
 from sqlalchemy.engine import URL, make_url
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
+
+
+def get_secret_key(variable_name):
+    secret = os.getenv(variable_name)
+    if secret:
+        return secret
+
+    if os.getenv("APP_ENV", "development").lower() == "production":
+        raise RuntimeError(
+            f"Configure {variable_name} in the production environment."
+        )
+
+    return secrets.token_urlsafe(48)
 
 
 def get_database_uri():
@@ -66,7 +80,7 @@ def get_database_uri():
 
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "chave-desenvolvimento-petisko")
+    SECRET_KEY = get_secret_key("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = get_database_uri()
     LAYOUT_EDITOR_ENABLED = os.getenv(
         "LAYOUT_EDITOR_ENABLED",
@@ -88,9 +102,6 @@ class Config:
         "petiskosuporte@gmail.com",
     )
 
-    JWT_SECRET_KEY = os.getenv(
-        "JWT_SECRET_KEY",
-        "chave-jwt-desenvolvimento-petisko"
-    )
+    JWT_SECRET_KEY = get_secret_key("JWT_SECRET_KEY")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=30)
