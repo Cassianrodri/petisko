@@ -529,10 +529,66 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn("localização", response.get_json()["erro"])
         self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
 
+    def test_petshop_registration_uploads_and_serves_photo(self):
+        headers = self.criar_conta("petshop-com-foto@example.com")
+        dados_petshop = {
+            "nome_fantasia": "Pet Shop com Foto",
+            "endereco": "Rua Um, 10",
+            "cidade": "Ponta Grossa",
+            "estado": "PR",
+            "latitude": "-25.095",
+            "longitude": "-50.161",
+        }
+        with tempfile.TemporaryDirectory() as upload_folder, patch.dict(
+            self.app.config,
+            {"PETSHOP_UPLOAD_FOLDER": upload_folder},
+        ):
+            imagem = b"\x89PNG\r\n\x1a\nimage data"
+            response = self.client.post(
+                "/api/petshops",
+                headers=headers,
+                data={
+                    **dados_petshop,
+                    "foto": (BytesIO(imagem), "fachada.png"),
+                },
+                content_type="multipart/form-data",
+            )
+
+            self.assertEqual(response.status_code, 201)
+            petshop_id = response.get_json()["petshop"]["id"]
+            foto_url = response.get_json()["petshop"]["foto"]
+            self.assertEqual(foto_url, f"/api/petshops/{petshop_id}/foto")
+
+            with self.client.get(foto_url) as foto:
+                self.assertEqual(foto.status_code, 200)
+                self.assertEqual(foto.mimetype, "image/png")
+                self.assertEqual(foto.data, imagem)
+
+            petshops_mapa = self.client.get("/api/petshops/mapa").get_json()
+            self.assertEqual(petshops_mapa[0]["foto"], foto_url)
+
+            imagem_invalida = self.client.post(
+                "/api/petshops",
+                headers=headers,
+                data={
+                    **dados_petshop,
+                    "nome_fantasia": "Pet Shop com Imagem Inválida",
+                    "latitude": "-25.096",
+                    "foto": (BytesIO(b"not an image"), "fachada.png"),
+                },
+                content_type="multipart/form-data",
+            )
+            self.assertEqual(imagem_invalida.status_code, 400)
+            self.assertIn(
+                "imagem válida",
+                imagem_invalida.get_json()["erro"],
+            )
+
     def test_petshop_registration_automatically_locates_completed_cep(self):
         response = self.client.get("/cadastropetshop.html")
 
         self.assertEqual(response.status_code, 200)
+        self.assertIn(b'id="fotoPetshopArquivo"', response.data)
         self.assertIn(b"cepInput.addEventListener", response.data)
         self.assertIn(b"window.setTimeout(buscarEnderecoPorCep, 500)", response.data)
         self.assertIn(b"latitudePetshop", response.data)

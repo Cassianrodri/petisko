@@ -1,6 +1,11 @@
 
+from pathlib import Path
+from uuid import uuid4
+
 from flask import Blueprint, request, jsonify
+from flask import current_app, send_from_directory, url_for
 from flask_jwt_extended import jwt_required, get_jwt_identity
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
@@ -14,6 +19,26 @@ petshops_bp = Blueprint(
     url_prefix="/api/petshops"
 )
 
+FORMATOS_FOTO = {
+    ".jpg": ("jpeg", lambda conteudo: conteudo.startswith(b"\xff\xd8\xff")),
+    ".jpeg": ("jpeg", lambda conteudo: conteudo.startswith(b"\xff\xd8\xff")),
+    ".png": ("png", lambda conteudo: conteudo.startswith(b"\x89PNG\r\n\x1a\n")),
+    ".webp": (
+        "webp",
+        lambda conteudo: conteudo.startswith(b"RIFF") and conteudo[8:12] == b"WEBP",
+    ),
+}
+
+
+def foto_petshop_url(petshop):
+    if not petshop.foto:
+        return None
+
+    caminho = Path(petshop.foto)
+    if caminho.name == petshop.foto and caminho.suffix.lower() in FORMATOS_FOTO:
+        return url_for("petshops.obter_foto_petshop", petshop_id=petshop.id)
+
+    return petshop.foto
 
 
 def transformar_petshop(petshop):
@@ -37,7 +62,7 @@ def transformar_petshop(petshop):
         if petshop.longitude is not None else None,
         "descricao": petshop.descricao,
         "horario_funcionamento": petshop.horario_funcionamento,
-        "foto": petshop.foto,
+        "foto": foto_petshop_url(petshop),
         "ativo": petshop.ativo,
         "criado_em": str(petshop.criado_em)
     }
@@ -91,7 +116,7 @@ def cadastrar_petshop():
             "erro": "Usuário não encontrado"
         }), 404
 
-    dados = request.get_json()
+    dados = request.get_json(silent=True) or request.form
 
     if not dados:
         return jsonify({
@@ -154,7 +179,27 @@ def cadastrar_petshop():
             "erro": "Informe a localização do pet shop para que ele apareça no mapa"
         }), 400
 
-    
+    arquivo = request.files.get("foto")
+    foto = dados.get("foto")
+    if arquivo and arquivo.filename:
+        extensao = Path(arquivo.filename).suffix.lower()
+        formato = FORMATOS_FOTO.get(extensao)
+        if not formato:
+            return jsonify({
+                "erro": "Formato inválido. Envie uma imagem JPG, PNG ou WEBP."
+            }), 400
+
+        assinatura = arquivo.read(12)
+        arquivo.seek(0)
+        if not formato[1](assinatura):
+            return jsonify({
+                "erro": "O arquivo enviado não corresponde a uma imagem válida."
+            }), 400
+
+        foto = f"{uuid4().hex}{extensao}"
+    else:
+        arquivo = None
+
     petshop = PetShop(
         usuario_id=usuario_id,
         nome_fantasia=nome_fantasia,
@@ -174,18 +219,48 @@ def cadastrar_petshop():
         horario_funcionamento=dados.get(
             "horario_funcionamento"
         ),
-        foto=dados.get("foto"),
+        foto=foto,
         ativo=True
     )
 
+    caminho_arquivo = None
+    if arquivo:
+        diretorio = Path(current_app.config["PETSHOP_UPLOAD_FOLDER"])
+        diretorio.mkdir(parents=True, exist_ok=True)
+        caminho_arquivo = diretorio / foto
+        arquivo.save(caminho_arquivo)
+
     db.session.add(petshop)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        if caminho_arquivo:
+            caminho_arquivo.unlink(missing_ok=True)
+        raise
 
     return jsonify({
         "mensagem": "PetShop cadastrado com sucesso",
         "petshop": transformar_petshop(petshop)
     }), 201
 
+
+@petshops_bp.route("/<int:petshop_id>/foto", methods=["GET"])
+def obter_foto_petshop(petshop_id):
+    petshop = db.session.get(PetShop, petshop_id)
+    if not petshop or not petshop.foto:
+        return jsonify({"erro": "Foto do pet shop não encontrada"}), 404
+
+    caminho = Path(petshop.foto)
+    formato = FORMATOS_FOTO.get(caminho.suffix.lower())
+    if caminho.name != petshop.foto or not formato:
+        return jsonify({"erro": "Foto do pet shop não encontrada"}), 404
+
+    return send_from_directory(
+        current_app.config["PETSHOP_UPLOAD_FOLDER"],
+        caminho.name,
+        mimetype=f"image/{formato[0]}",
+    )
 
 
 @petshops_bp.route("", methods=["GET"])
@@ -221,6 +296,7 @@ def listar_petshops_para_mapa():
             "cidade": petshop.cidade,
             "estado": petshop.estado,
             "cep": petshop.cep,
+            "foto": foto_petshop_url(petshop),
             "latitude": float(petshop.latitude)
             if petshop.latitude is not None else None,
             "longitude": float(petshop.longitude)

@@ -100,6 +100,11 @@
                     <textarea class="form-control" id="descricaoPetshop" rows="3"></textarea>
                 </div>
                 <div class="mb-3">
+                    <label class="form-label" for="fotoPetshopArquivo">Foto do pet shop</label>
+                    <input class="form-control" id="fotoPetshopArquivo" type="file" accept="image/jpeg,image/png,image/webp">
+                    <small class="form-text text-muted">Opcional. Envie uma imagem JPG, PNG ou WEBP de até 5 MB.</small>
+                </div>
+                <div class="mb-3">
                     <fieldset>
                         <legend class="form-label">Horário de funcionamento</legend>
                         <p class="form-text text-muted">
@@ -148,7 +153,6 @@
         let buscaCepEmAndamento = null;
         let cepComLocalizacao = "";
         let mapaLocalizacao;
-        let mapaLocalizacaoPronto = false;
         let marcadorLocalizacao;
 
         function possuiSessao() {
@@ -180,7 +184,6 @@
             });
             mapaLocalizacao.addControl(new maplibregl.NavigationControl(), "top-right");
             mapaLocalizacao.on("load", () => {
-                mapaLocalizacaoPronto = true;
                 if (latitudeInput.value && longitudeInput.value) {
                     atualizarMarcador(longitudeInput.value, latitudeInput.value, false);
                 }
@@ -194,7 +197,7 @@
         }
 
         function atualizarMarcador(longitude, latitude, focar = true) {
-            if (!mapaLocalizacaoPronto) {
+            if (!mapaLocalizacao) {
                 return;
             }
             if (!marcadorLocalizacao) {
@@ -419,25 +422,37 @@
                     );
                 }
 
+                const dadosPetshop = {
+                    nome_fantasia: document.getElementById("nomeFantasia").value,
+                    razao_social: document.getElementById("razaoSocial").value || null,
+                    cnpj: document.getElementById("cnpj").value || null,
+                    telefone: document.getElementById("telefone").value || null,
+                    email: document.getElementById("email").value || null,
+                    endereco: document.getElementById("enderecoPetshop").value,
+                    numero: document.getElementById("numero").value || null,
+                    bairro: document.getElementById("bairro").value || null,
+                    cidade: document.getElementById("cidadePetshop").value,
+                    estado: document.getElementById("estadoPetshop").value,
+                    cep: document.getElementById("cep").value || null,
+                    descricao: document.getElementById("descricaoPetshop").value || null,
+                    horario_funcionamento: horariosPetshopEditor.obterValor(),
+                    latitude: latitude.value || null,
+                    longitude: longitude.value || null
+                };
+                const dadosFormulario = new FormData();
+                Object.entries(dadosPetshop).forEach(([campo, valor]) => {
+                    if (valor !== null) {
+                        dadosFormulario.append(campo, valor);
+                    }
+                });
+                const foto = document.getElementById("fotoPetshopArquivo").files[0];
+                if (foto) {
+                    dadosFormulario.append("foto", foto);
+                }
+
                 await PETiskoAPI.request("/api/petshops", {
                     method: "POST",
-                    body: JSON.stringify({
-                        nome_fantasia: document.getElementById("nomeFantasia").value,
-                        razao_social: document.getElementById("razaoSocial").value || null,
-                        cnpj: document.getElementById("cnpj").value || null,
-                        telefone: document.getElementById("telefone").value || null,
-                        email: document.getElementById("email").value || null,
-                        endereco: document.getElementById("enderecoPetshop").value,
-                        numero: document.getElementById("numero").value || null,
-                        bairro: document.getElementById("bairro").value || null,
-                        cidade: document.getElementById("cidadePetshop").value,
-                        estado: document.getElementById("estadoPetshop").value,
-                        cep: document.getElementById("cep").value || null,
-                        descricao: document.getElementById("descricaoPetshop").value || null,
-                        horario_funcionamento: horariosPetshopEditor.obterValor(),
-                        latitude: latitude.value || null,
-                        longitude: longitude.value || null
-                    })
+                    body: dadosFormulario
                 });
 
                 PETiskoAPI.showMessage(feedback, "Cadastro do pet shop realizado com sucesso.", "success");
