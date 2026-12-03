@@ -221,6 +221,10 @@
                             <input id="dataConsultaProntuario" type="date" class="form-control" required>
                         </div>
                         <div class="mb-3">
+                            <label class="form-label fw-bold" for="horaConsultaProntuario">Horário da Consulta *</label>
+                            <input id="horaConsultaProntuario" type="time" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label fw-bold">Motivo / Diagnóstico *</label>
                             <textarea id="motivoConsultaProntuario" class="form-control" rows="3" placeholder="Descreva a consulta..." required></textarea>
                         </div>
@@ -251,8 +255,16 @@
                                 <input id="dataVacinaProntuario" type="date" class="form-control" required>
                             </div>
                             <div class="col-md-6">
+                                <label class="form-label fw-bold" for="horaVacinaProntuario">Horário da Aplicação</label>
+                                <input id="horaVacinaProntuario" type="time" class="form-control">
+                            </div>
+                            <div class="col-md-6">
                                 <label class="form-label fw-bold">Próxima Dose</label>
                                 <input id="proximaDoseProntuario" type="date" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold" for="horaProximaDoseProntuario">Horário da Próxima Dose</label>
+                                <input id="horaProximaDoseProntuario" type="time" class="form-control">
                             </div>
                         </div>
                         <button type="submit" class="btn btn-success w-100">Salvar Vacina</button>
@@ -391,8 +403,14 @@
             vacinas.forEach((vacina) => {
                 const linha = document.createElement("tr");
                 adicionarCelula(linha, vacina.nome);
-                adicionarCelula(linha, formatarData(vacina.data_aplicacao));
-                adicionarCelula(linha, formatarData(vacina.proxima_dose));
+                adicionarCelula(
+                    linha,
+                    `${formatarData(vacina.data_aplicacao)}${vacina.hora_aplicacao ? ` ${vacina.hora_aplicacao}` : ""}`
+                );
+                adicionarCelula(
+                    linha,
+                    `${formatarData(vacina.proxima_dose)}${vacina.hora_proxima_dose ? ` ${vacina.hora_proxima_dose}` : ""}`
+                );
                 vacinasBody.append(linha);
             });
         }
@@ -408,7 +426,8 @@
                 const registro = document.createElement("article");
                 registro.className = "recent-item";
                 const data = document.createElement("strong");
-                data.textContent = formatarData(consulta.data_consulta.split(" ")[0]);
+                const [dataConsulta, horaConsulta] = consulta.data_consulta.split(" ");
+                data.textContent = `${formatarData(dataConsulta)}${horaConsulta ? ` ${horaConsulta.slice(0, 5)}` : ""}`;
                 const motivo = document.createElement("p");
                 motivo.className = "mb-1";
                 motivo.textContent = consulta.motivo || "Consulta";
@@ -545,6 +564,8 @@
                         pet_id: Number(petId),
                         data_consulta: document.getElementById(
                             "dataConsultaProntuario"
+                        ).value + "T" + document.getElementById(
+                            "horaConsultaProntuario"
                         ).value,
                         motivo: document.getElementById(
                             "motivoConsultaProntuario"
@@ -571,8 +592,14 @@
                         data_aplicacao: document.getElementById(
                             "dataVacinaProntuario"
                         ).value,
+                        hora_aplicacao: document.getElementById(
+                            "horaVacinaProntuario"
+                        ).value || null,
                         proxima_dose: document.getElementById(
                             "proximaDoseProntuario"
+                        ).value || null,
+                        hora_proxima_dose: document.getElementById(
+                            "horaProximaDoseProntuario"
                         ).value || null,
                     },
                     "modalVacina",

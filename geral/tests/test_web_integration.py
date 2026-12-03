@@ -1094,6 +1094,81 @@ class WebIntegrationTests(unittest.TestCase):
             0,
         )
 
+    def test_vaccine_schedule_persists_times_and_uses_them_for_notifications(self):
+        headers = self.criar_conta("horarios-vacina@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        pet_id = pet_response.get_json()["pet"]["id"]
+        application_at = datetime.utcnow() + timedelta(days=3)
+        next_dose_at = datetime.utcnow() + timedelta(days=10)
+
+        with patch(
+            "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+        ):
+            response = self.client.post(
+                "/api/vacinas/cadastrar",
+                headers=headers,
+                json={
+                    "pet_id": pet_id,
+                    "nome": "Antirrábica",
+                    "data_aplicacao": application_at.date().isoformat(),
+                    "hora_aplicacao": "14:30",
+                    "proxima_dose": next_dose_at.date().isoformat(),
+                    "hora_proxima_dose": "09:45",
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        vacina = response.get_json()["vacina"]
+        self.assertEqual(vacina["hora_aplicacao"], "14:30")
+        self.assertEqual(vacina["hora_proxima_dose"], "09:45")
+
+        with self.app.app_context():
+            saved_vaccine = Vacina.query.filter_by(pet_id=pet_id).one()
+            self.assertEqual(
+                saved_vaccine.hora_aplicacao.strftime("%H:%M"),
+                "14:30",
+            )
+            self.assertEqual(
+                saved_vaccine.hora_proxima_dose.strftime("%H:%M"),
+                "09:45",
+            )
+            application_notification = Notificacao.query.filter_by(
+                origem=f"vacina:{saved_vaccine.id}:aplicacao"
+            ).one()
+            next_dose_notification = Notificacao.query.filter_by(
+                origem=f"vacina:{saved_vaccine.id}:proxima-dose"
+            ).one()
+            self.assertEqual(
+                application_notification.evento_em,
+                datetime.combine(application_at.date(), datetime.strptime(
+                    "14:30",
+                    "%H:%M",
+                ).time()),
+            )
+            self.assertEqual(
+                next_dose_notification.evento_em,
+                datetime.combine(next_dose_at.date(), datetime.strptime(
+                    "09:45",
+                    "%H:%M",
+                ).time()),
+            )
+
+        invalid_time = self.client.post(
+            "/api/vacinas/cadastrar",
+            headers=headers,
+            json={
+                "pet_id": pet_id,
+                "nome": "V8",
+                "data_aplicacao": application_at.date().isoformat(),
+                "hora_aplicacao": "25:61",
+            },
+        )
+        self.assertEqual(invalid_time.status_code, 400)
+
     def test_due_schedule_reminder_sends_email_and_reopens_notification(self):
         headers = self.criar_conta("lembrete@example.com")
         pet_response = self.client.post(

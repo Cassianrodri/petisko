@@ -96,8 +96,18 @@
                         <input type="date" class="form-control" id="dataAplicacao" required>
                     </div>
                     <div class="col-md-6">
+                        <label for="horaAplicacao" class="form-label">Horário da Aplicação</label>
+                        <input type="time" class="form-control" id="horaAplicacao">
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
                         <label for="proximaDose" class="form-label">Próxima Dose (Previsão)</label>
                         <input type="date" class="form-control" id="proximaDose">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="horaProximaDose" class="form-label">Horário da Próxima Dose</label>
+                        <input type="time" class="form-control" id="horaProximaDose">
                     </div>
                 </div>
 
@@ -178,8 +188,8 @@
                     [
                         pet ? pet.nome : "Pet",
                         vacina.nome,
-                        formatarData(vacina.data_aplicacao),
-                        formatarData(vacina.proxima_dose)
+                        `${formatarData(vacina.data_aplicacao)}${vacina.hora_aplicacao ? ` ${vacina.hora_aplicacao}` : ""}`,
+                        `${formatarData(vacina.proxima_dose)}${vacina.hora_proxima_dose ? ` ${vacina.hora_proxima_dose}` : ""}`
                     ].forEach((valor) => {
                         const celula = document.createElement("td");
                         celula.textContent = valor;
@@ -230,7 +240,9 @@
                         pet_id: Number(vacinaPetSelect.value),
                         nome: document.getElementById("nomeVacina").value,
                         data_aplicacao: document.getElementById("dataAplicacao").value,
-                        proxima_dose: document.getElementById("proximaDose").value || null
+                        hora_aplicacao: document.getElementById("horaAplicacao").value || null,
+                        proxima_dose: document.getElementById("proximaDose").value || null,
+                        hora_proxima_dose: document.getElementById("horaProximaDose").value || null
                     })
                 });
                 PETiskoAPI.showMessage(

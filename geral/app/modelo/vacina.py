@@ -36,8 +36,18 @@ class Vacina(db.Model):
         nullable=False
     )
 
+    hora_aplicacao = db.Column(
+        db.Time,
+        nullable=True
+    )
+
     proxima_dose = db.Column(
         db.Date,
+        nullable=True
+    )
+
+    hora_proxima_dose = db.Column(
+        db.Time,
         nullable=True
     )
 

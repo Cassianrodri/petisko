@@ -1,6 +1,6 @@
 
 from flask import Blueprint, request, jsonify
-from datetime import datetime
+from datetime import datetime, time
 from flask_jwt_extended import (
     get_jwt_identity,
     verify_jwt_in_request,
@@ -32,9 +32,19 @@ def transformar_vacina(vacina):
         "fabricante": vacina.fabricante,
         "lote": vacina.lote,
         "data_aplicacao": str(vacina.data_aplicacao),
+        "hora_aplicacao": (
+            vacina.hora_aplicacao.strftime("%H:%M")
+            if vacina.hora_aplicacao
+            else None
+        ),
         "proxima_dose": (
             str(vacina.proxima_dose)
             if vacina.proxima_dose
+            else None
+        ),
+        "hora_proxima_dose": (
+            vacina.hora_proxima_dose.strftime("%H:%M")
+            if vacina.hora_proxima_dose
             else None
         ),
         "observacoes": vacina.observacoes,
@@ -128,13 +138,35 @@ def cadastrar_vacina():
                 "erro": "proxima_dose deve estar no formato YYYY-MM-DD"
             }), 400
 
+    try:
+        hora_aplicacao = (
+            datetime.strptime(dados["hora_aplicacao"], "%H:%M").time()
+            if dados.get("hora_aplicacao")
+            else None
+        )
+        hora_proxima_dose = (
+            datetime.strptime(dados["hora_proxima_dose"], "%H:%M").time()
+            if dados.get("hora_proxima_dose")
+            else None
+        )
+    except (TypeError, ValueError):
+        return jsonify({
+            "erro": "Os horários devem estar no formato HH:MM"
+        }), 400
+    if hora_proxima_dose and not proxima_dose:
+        return jsonify({
+            "erro": "Informe a data da próxima dose para definir um horário."
+        }), 400
+
     vacina = Vacina(
         pet_id=pet_id,
         nome=nome,
         fabricante=dados.get("fabricante"),
         lote=dados.get("lote"),
         data_aplicacao=data_aplicacao_obj,
+        hora_aplicacao=hora_aplicacao,
         proxima_dose=proxima_dose,
+        hora_proxima_dose=hora_proxima_dose,
         observacoes=dados.get("observacoes"),
         criado_em=datetime.utcnow()
     )
@@ -143,7 +175,11 @@ def cadastrar_vacina():
     db.session.flush()
 
     notificacoes = []
-    if data_aplicacao_obj > datetime.utcnow().date():
+    evento_aplicacao = datetime.combine(
+        data_aplicacao_obj,
+        hora_aplicacao or time.min,
+    )
+    if evento_aplicacao > datetime.utcnow():
         notificacoes.append(registrar_agendamento(
             usuario_id=pet.usuario_id,
             pet_id=pet.id,
@@ -151,13 +187,18 @@ def cadastrar_vacina():
             tipo="vacina",
             origem=f"vacina:{vacina.id}:aplicacao",
             titulo=f"Vacina agendada: {vacina.nome}",
-            evento_em=datetime.combine(
-                data_aplicacao_obj,
-                datetime.min.time(),
-            ),
+            evento_em=evento_aplicacao,
             descricao=f"Vacina {vacina.nome}",
         ))
-    if proxima_dose and proxima_dose > datetime.utcnow().date():
+    evento_proxima_dose = (
+        datetime.combine(
+            proxima_dose,
+            hora_proxima_dose or time.min,
+        )
+        if proxima_dose
+        else None
+    )
+    if evento_proxima_dose and evento_proxima_dose > datetime.utcnow():
         notificacoes.append(registrar_agendamento(
             usuario_id=pet.usuario_id,
             pet_id=pet.id,
@@ -165,10 +206,7 @@ def cadastrar_vacina():
             tipo="vacina",
             origem=f"vacina:{vacina.id}:proxima-dose",
             titulo=f"Próxima dose: {vacina.nome}",
-            evento_em=datetime.combine(
-                proxima_dose,
-                datetime.min.time(),
-            ),
+            evento_em=evento_proxima_dose,
             descricao=f"Próxima dose da vacina {vacina.nome}",
         ))
 
@@ -374,6 +412,21 @@ def editar_vacina(vacina_id):
                 "erro": "data_aplicacao deve estar no formato YYYY-MM-DD"
             }), 400
 
+    for campo in ("hora_aplicacao", "hora_proxima_dose"):
+        if campo in dados:
+            try:
+                setattr(
+                    vacina,
+                    campo,
+                    datetime.strptime(dados[campo], "%H:%M").time()
+                    if dados[campo]
+                    else None,
+                )
+            except (TypeError, ValueError):
+                return jsonify({
+                    "erro": "Os horários devem estar no formato HH:MM"
+                }), 400
+
     if "proxima_dose" in dados:
 
         if dados["proxima_dose"]:
@@ -391,6 +444,16 @@ def editar_vacina(vacina_id):
 
         else:
             vacina.proxima_dose = None
+            vacina.hora_proxima_dose = None
+
+    if (
+        "hora_proxima_dose" in dados
+        and dados["hora_proxima_dose"]
+        and not vacina.proxima_dose
+    ):
+        return jsonify({
+            "erro": "Informe a data da próxima dose para definir um horário."
+        }), 400
 
     if "observacoes" in dados:
         vacina.observacoes = dados["observacoes"]
@@ -407,7 +470,7 @@ def editar_vacina(vacina_id):
             titulo=f"Vacina agendada: {vacina.nome}",
             evento_em=datetime.combine(
                 vacina.data_aplicacao,
-                datetime.min.time(),
+                vacina.hora_aplicacao or time.min,
             ),
             descricao=f"Vacina {vacina.nome}",
         ))
@@ -421,7 +484,7 @@ def editar_vacina(vacina_id):
             titulo=f"Próxima dose: {vacina.nome}",
             evento_em=datetime.combine(
                 vacina.proxima_dose,
-                datetime.min.time(),
+                vacina.hora_proxima_dose or time.min,
             ),
             descricao=f"Próxima dose da vacina {vacina.nome}",
         ))
