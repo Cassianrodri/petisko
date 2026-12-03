@@ -20,6 +20,19 @@
             z-index: 1;
         }
         .toolbar label { font-weight: 700; }
+        .editor-brand {
+            display: inline-flex;
+            flex: 0 0 auto;
+            width: 9rem;
+            height: 3.25rem;
+            overflow: hidden;
+        }
+        .editor-brand img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
         .toolbar select, .toolbar button {
             min-height: 2.4rem;
             padding: 0.45rem 0.75rem;
@@ -58,6 +71,9 @@
 </head>
 <body>
     <header class="toolbar">
+        <a class="editor-brand" href="/" title="Página inicial" aria-label="PETisko - página inicial">
+            <img src="{{ url_for('static', filename='images/logo-petisko.png') }}" alt="PETisko">
+        </a>
         <label for="pageSelect">Página</label>
         <select id="pageSelect">
             {% for page in pages %}
@@ -93,8 +109,9 @@
         <span id="selectedElement" aria-live="polite">Selecione um elemento</span>
         <span id="editorStatus" role="status" aria-live="polite"></span>
         <p class="editor-help">
-            Ative o modo, arraste para mover e redimensione pelas alças azuis ou pelos
-            campos de largura e altura. Se selecionar o texto dentro de um card, use
+            Ative o modo e arraste qualquer elemento visual, incluindo imagens e ícones,
+            para mover. Redimensione pelas alças azuis ou pelos campos de largura e altura.
+            Se selecionar o texto dentro de um card, use
             "Selecionar pai" até selecionar o card. Duplo clique em um texto simples para editá-lo;
             use os controles de cor e fonte. Para trocar o fundo amarelo, selecione o
             fundo da página.

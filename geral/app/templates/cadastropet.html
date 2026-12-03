@@ -54,10 +54,12 @@
     <!-- Header -->
     <header class="bg-white border-bottom py-2 px-3">
         <div class="container-fluid d-flex align-items-center justify-content-between">
-            <a href="meuspets.html" class="text-dark fs-5 text-decoration-none">
-                <i class="bi bi-arrow-left"></i> Voltar
-            </a>
-            <span class="fw-bold fs-5 text-dark"><i class="bi bi-paw-fill text-warning me-1"></i>PETisko</span>
+            <div class="d-flex align-items-center gap-3">
+                <a href="meuspets.html" class="text-dark fs-5 text-decoration-none">
+                    <i class="bi bi-arrow-left"></i> Voltar
+                </a>
+                {% include "_logo_site.inc" %}
+            </div>
             {% include "_atalhos_cabecalho.inc" %}
         </div>
     </header>

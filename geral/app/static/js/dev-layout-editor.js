@@ -22,9 +22,7 @@
         "LINK",
         "META",
         "TITLE",
-        "BASE",
-        "SVG",
-        "PATH"
+        "BASE"
     ]);
 
     let activePage = pageSelect.value;
@@ -296,9 +294,11 @@
         if (!editing || event.button !== 0) {
             return;
         }
-        const target = event.target instanceof preview.contentWindow.Element
+        const eventTarget = event.target instanceof preview.contentWindow.Element
             ? event.target
             : null;
+        const svgTarget = eventTarget && eventTarget.closest("svg");
+        const target = svgTarget || eventTarget;
         if (
             !target
             || target.closest("[data-dev-layout-overlay]")
@@ -327,6 +327,8 @@
         if (target === previewDocument.body) {
             return;
         }
+        event.preventDefault();
+        event.stopPropagation();
         drag = {
             element: target,
             pointerId: event.pointerId,
@@ -337,7 +339,6 @@
             segments,
             moved: false
         };
-        event.stopPropagation();
         target.setPointerCapture(event.pointerId);
     }
 
@@ -617,6 +618,11 @@
             previewDocument.addEventListener("pointerup", finishResize, true);
             previewDocument.addEventListener("pointercancel", finishDrag, true);
             previewDocument.addEventListener("pointercancel", finishResize, true);
+            previewDocument.addEventListener("dragstart", (event) => {
+                if (editing) {
+                    event.preventDefault();
+                }
+            }, true);
             previewDocument.addEventListener("dblclick", beginTextEditing, true);
             previewDocument.addEventListener("click", (event) => {
                 if (
@@ -625,7 +631,7 @@
                         && event.target.isContentEditable)
                 ) {
                     event.preventDefault();
-                    event.stopPropagation();
+                    event.stopImmediatePropagation();
                 }
             }, true);
             previewDocument.addEventListener("scroll", updateSelectionOverlay, true);
@@ -719,7 +725,7 @@
         updateSelectionOverlay();
         setStatus(
             editing
-                ? "Arraste para mover. Clique para selecionar; use as alças azuis para redimensionar."
+                ? "Arraste qualquer elemento visual, incluindo imagens e ícones, para mover."
                 : "Modo de edição desativado."
         );
     });

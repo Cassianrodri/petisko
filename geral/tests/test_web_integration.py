@@ -357,6 +357,7 @@ class WebIntegrationTests(unittest.TestCase):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 html = response.get_data(as_text=True)
+                self.assertIn("data-site-logo", html)
                 self.assertIn("data-page-shortcuts", html)
                 shortcuts = html.split("data-page-shortcuts", 1)[1].split(
                     "</nav>",
@@ -374,6 +375,10 @@ class WebIntegrationTests(unittest.TestCase):
                 else:
                     self.assertTrue(has_profile)
                     self.assertTrue(has_home)
+
+        with self.client.get("/static/images/logo-petisko.png") as logo:
+            self.assertEqual(logo.status_code, 200)
+            self.assertEqual(logo.mimetype, "image/png")
 
     def test_support_message_requires_smtp_configuration(self):
         smtp_config = {
@@ -1869,6 +1874,44 @@ class DeveloperLayoutEditorTests(unittest.TestCase):
                     ).get_json()["items"],
                     [],
                 )
+
+    def test_editor_saves_positions_for_svg_icons_and_images(self):
+        items = [
+            {
+                "segments": [
+                    {"tag": "svg", "id": "search-icon", "classes": [], "nth": 1}
+                ],
+                "x": 12,
+                "y": -5,
+            },
+            {
+                "segments": [
+                    {"tag": "img", "id": "site-logo", "classes": [], "nth": 1}
+                ],
+                "x": -8,
+                "y": 14,
+            },
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            css_path = os.path.join(directory, "layout-overrides.css")
+            with open(css_path, "w", encoding="utf-8") as css_file:
+                css_file.write("")
+            with patch(
+                "app.rota.dev_layout_editor.layout_css_path",
+                return_value=Path(css_path),
+            ):
+                saved = self.client.post(
+                    "/__dev/layout-editor/save",
+                    json={"page": "index", "items": items},
+                )
+                self.assertEqual(saved.status_code, 200)
+                with open(css_path, encoding="utf-8") as css_file:
+                    css = css_file.read()
+
+        self.assertIn("body > svg#search-icon", css)
+        self.assertIn("translate: 12px -5px !important;", css)
+        self.assertIn("body > img#site-logo", css)
+        self.assertIn("translate: -8px 14px !important;", css)
 
 
 class DatabaseConfigurationTests(unittest.TestCase):

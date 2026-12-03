@@ -175,9 +175,12 @@
         <div class="container-fluid py-2 px-3">
             <div class="row align-items-center justify-content-between">
                 <div class="col-auto">
-                    <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-controls="menuLateral">
-                        <i class="bi bi-list"></i>
-                    </button>
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-controls="menuLateral">
+                            <i class="bi bi-list"></i>
+                        </button>
+                        {% include "_logo_site.inc" %}
+                    </div>
                 </div>
 
                 <div class="col-auto d-flex align-items-center gap-3 text-secondary" style="font-size: 0.85rem;">
