@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
@@ -6,6 +6,11 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 from app.extt import db
 from app.modelo.consulta_responsavel import ConsultaResponsavel
 from app.modelo.pet import Pet
+from app.servico.notificacoes_agendadas import (
+    cancelar_agendamento,
+    enviar_confirmacao,
+    registrar_agendamento,
+)
 
 
 consultas_bp = Blueprint(
@@ -82,6 +87,18 @@ def cadastrar_consulta():
     if erro:
         return erro
 
+    retorno = None
+    if dados.get("retorno"):
+        try:
+            retorno = datetime.strptime(
+                dados["retorno"],
+                "%Y-%m-%d",
+            ).date()
+        except ValueError:
+            return jsonify({
+                "erro": "retorno deve estar no formato YYYY-MM-DD"
+            }), 400
+
     consulta = ConsultaResponsavel(
         pet_id=pet.id,
         data_consulta=data_consulta_obj,
@@ -89,14 +106,50 @@ def cadastrar_consulta():
         observacoes=dados.get("observacoes"),
         diagnostico=dados.get("diagnostico"),
         tratamento=dados.get("tratamento"),
+        retorno=retorno,
     )
     db.session.add(consulta)
+    db.session.flush()
+    notificacoes = [registrar_agendamento(
+        usuario_id=pet.usuario_id,
+        pet_id=pet.id,
+        pet_nome=pet.nome,
+        tipo="consulta",
+        origem=f"consulta:{consulta.id}:agendamento",
+        titulo="Consulta ou exame agendado",
+        evento_em=data_consulta_obj,
+        descricao=consulta.motivo or "Consulta ou exame",
+    )]
+    if consulta.retorno:
+        notificacoes.append(registrar_agendamento(
+            usuario_id=pet.usuario_id,
+            pet_id=pet.id,
+            pet_nome=pet.nome,
+            tipo="retorno",
+            origem=f"consulta:{consulta.id}:retorno",
+            titulo="Retorno veterinário agendado",
+            evento_em=datetime.combine(consulta.retorno, time.min),
+            descricao="Retorno veterinário",
+        ))
+    else:
+        cancelar_agendamento(f"consulta:{consulta.id}:retorno")
     db.session.commit()
+    emails_enviados = [
+        enviar_confirmacao(notificacao)
+        for notificacao in notificacoes
+        if notificacao
+    ]
 
-    return jsonify({
+    resposta = {
         "mensagem": "Consulta cadastrada com sucesso",
         "consulta": transformar_consulta(consulta),
-    }), 201
+    }
+    if any(not email_enviado for email_enviado in emails_enviados):
+        resposta["aviso_email"] = (
+            "Agendamento salvo e notificação registrada, mas o e-mail não foi "
+            "enviado. Verifique a configuração SMTP."
+        )
+    return jsonify(resposta), 201
 
 
 @consultas_bp.route("/pet/<int:pet_id>", methods=["GET"])
@@ -177,8 +230,43 @@ def editar_consulta(consulta_id):
                 "erro": "retorno deve estar no formato YYYY-MM-DD"
             }), 400
 
+    pet = db.session.get(Pet, consulta.pet_id)
+    notificacoes = [registrar_agendamento(
+        usuario_id=pet.usuario_id,
+        pet_id=pet.id,
+        pet_nome=pet.nome,
+        tipo="consulta",
+        origem=f"consulta:{consulta.id}:agendamento",
+        titulo="Consulta ou exame agendado",
+        evento_em=consulta.data_consulta,
+        descricao=consulta.motivo or "Consulta ou exame",
+    )]
+    if consulta.retorno:
+        notificacoes.append(registrar_agendamento(
+            usuario_id=pet.usuario_id,
+            pet_id=pet.id,
+            pet_nome=pet.nome,
+            tipo="retorno",
+            origem=f"consulta:{consulta.id}:retorno",
+            titulo="Retorno veterinário agendado",
+            evento_em=datetime.combine(consulta.retorno, time.min),
+            descricao="Retorno veterinário",
+        ))
+    else:
+        cancelar_agendamento(f"consulta:{consulta.id}:retorno")
     db.session.commit()
-    return jsonify({
+    emails_enviados = [
+        enviar_confirmacao(notificacao)
+        for notificacao in notificacoes
+        if notificacao
+    ]
+    resposta = {
         "mensagem": "Consulta atualizada com sucesso",
         "consulta": transformar_consulta(consulta),
-    }), 200
+    }
+    if any(not email_enviado for email_enviado in emails_enviados):
+        resposta["aviso_email"] = (
+            "Agendamento atualizado, mas o e-mail não foi enviado. "
+            "Verifique a configuração SMTP."
+        )
+    return jsonify(resposta), 200

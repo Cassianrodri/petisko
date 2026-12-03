@@ -62,7 +62,6 @@
             </a>
             <div class="d-flex align-items-center gap-3 text-secondary">
                 <i class="bi bi-search fs-5"></i>
-                <i class="bi bi-bell-fill fs-5"></i>
                 <a href="perfil.html" class="text-secondary text-decoration-none">
                     <i class="bi bi-person-circle fs-4 text-dark"></i>
                 </a>
@@ -229,7 +228,7 @@
             const botao = consultaForm.querySelector("button[type='submit']");
             botao.disabled = true;
             try {
-                await PETiskoAPI.request("/api/consultas/cadastrar", {
+                const resultado = await PETiskoAPI.request("/api/consultas/cadastrar", {
                     method: "POST",
                     body: JSON.stringify({
                         pet_id: Number(consultaPetSelect.value),
@@ -239,8 +238,9 @@
                 });
                 PETiskoAPI.showMessage(
                     consultasFeedback,
-                    "Consulta salva com sucesso.",
-                    "success"
+                    resultado.aviso_email
+                        || "Consulta salva com sucesso. Um e-mail de confirmação foi enviado.",
+                    resultado.aviso_email ? "warning" : "success"
                 );
                 const petId = consultaPetSelect.value;
                 consultaForm.reset();

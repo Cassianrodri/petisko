@@ -25,8 +25,10 @@ from app.rota.animais_perdidos import animais_perdidos_bp
 from app.rota.acessos_pets import acessos_pets_bp
 from app.rota.consultas import consultas_bp
 from app.rota.vacinas import vacinas_bp
+from app.rota.notificacoes import notificacoes_bp
 from app.rota.alergias import alergias_bp
 from app.rota.suporte import suporte_bp
+from app.servico.notificacoes_agendadas import processar_lembretes_agendados
 
 def create_app():
     app = Flask(__name__)
@@ -61,12 +63,22 @@ def create_app():
     app.register_blueprint(acessos_pets_bp)
     app.register_blueprint(consultas_bp)
     app.register_blueprint(vacinas_bp)
+    app.register_blueprint(notificacoes_bp)
     app.register_blueprint(alergias_bp)
     app.register_blueprint(suporte_bp)
     if app.config["LAYOUT_EDITOR_ENABLED"]:
         from app.rota.dev_layout_editor import dev_layout_editor_bp
 
         app.register_blueprint(dev_layout_editor_bp)
+
+    @app.cli.command("processar-notificacoes")
+    def processar_notificacoes():
+        """Envia confirmações pendentes e lembretes de agendamentos."""
+        confirmacoes, lembretes = processar_lembretes_agendados()
+        print(
+            f"Confirmações verificadas: {confirmacoes}; "
+            f"lembretes verificados: {lembretes}."
+        )
 
     @app.errorhandler(413)
     def arquivo_muito_grande(_erro):

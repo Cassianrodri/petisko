@@ -135,3 +135,127 @@ html[data-bs-theme="dark"] .table {
     --bs-table-hover-bg: #334155;
     --bs-table-hover-color: #ffffff;
 }
+
+.site-global-search {
+    position: relative;
+    width: clamp(180px, 24vw, 320px);
+}
+
+.site-search-form {
+    display: flex;
+    width: 100%;
+}
+
+.site-search-input {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 20px;
+    background: #fff;
+    color: #212529;
+    outline: none;
+}
+
+.site-search-input:focus {
+    border-color: #fcae49;
+    box-shadow: 0 0 0 3px rgba(252, 174, 73, 0.25);
+}
+
+.site-search-results {
+    position: absolute;
+    z-index: 1080;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(360px, 85vw);
+    overflow: hidden;
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+
+.site-search-results a,
+.site-search-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    color: #212529;
+    text-decoration: none;
+}
+
+.site-search-results a:hover {
+    background: #fff3df;
+}
+
+.site-search-results a + a {
+    border-top: 1px solid #eef0f2;
+}
+
+.site-search-results small {
+    color: #6c757d;
+}
+
+.notification-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 1px solid #eef0f2;
+    background: #fff;
+    color: #334155;
+    text-align: left;
+}
+
+.notification-item:hover {
+    background: #fff8ec;
+}
+
+.notification-item.unread {
+    border-left: 3px solid #fcae49;
+    background: #fffaf1;
+}
+
+.notification-item small {
+    color: #6c757d;
+}
+
+@media (max-width: 767.98px) {
+    .site-global-search {
+        width: 160px;
+    }
+}
+
+html[data-bs-theme="dark"] .site-search-input,
+html[data-bs-theme="dark"] .site-search-results {
+    background: #1f2937;
+    color: #e5e7eb;
+    border-color: #475569;
+}
+
+html[data-bs-theme="dark"] .site-search-results a {
+    color: #e5e7eb;
+}
+
+html[data-bs-theme="dark"] .site-search-results a:hover {
+    background: #334155;
+}
+
+html[data-bs-theme="dark"] .notification-item,
+html[data-bs-theme="dark"] .notification-item.unread {
+    background: #1f2937;
+    color: #e5e7eb;
+    border-bottom-color: #475569;
+}
+
+html[data-bs-theme="dark"] .notification-item:hover {
+    background: #334155;
+}

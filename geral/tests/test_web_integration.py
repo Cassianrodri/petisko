@@ -3,7 +3,7 @@ import os
 import runpy
 import tempfile
 from pathlib import Path
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 from io import BytesIO
 from unittest.mock import patch
@@ -16,6 +16,7 @@ from app import create_app
 from app.extt import db
 from app.modelo.pet import Pet
 from app.modelo.petshop import PetShop
+from app.modelo.notificacao import Notificacao
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
 from config import Config, get_database_uri
@@ -1018,6 +1019,126 @@ class WebIntegrationTests(unittest.TestCase):
             ).status_code,
             403,
         )
+
+    def test_future_schedules_send_email_and_create_private_notifications(self):
+        headers = self.criar_conta("agenda@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        pet_id = pet_response.get_json()["pet"]["id"]
+        appointment_at = datetime.utcnow() + timedelta(days=4)
+
+        with patch(
+            "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+        ) as send_email:
+            response = self.client.post(
+                "/api/consultas/cadastrar",
+                headers=headers,
+                json={
+                    "pet_id": pet_id,
+                    "data_consulta": appointment_at.isoformat(timespec="minutes"),
+                    "motivo": "Exame de sangue",
+                },
+            )
+            vaccine_response = self.client.post(
+                "/api/vacinas/cadastrar",
+                headers=headers,
+                json={
+                    "pet_id": pet_id,
+                    "nome": "Antirrábica",
+                    "data_aplicacao": date.today().isoformat(),
+                    "proxima_dose": (date.today() + timedelta(days=8)).isoformat(),
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(vaccine_response.status_code, 201)
+        self.assertNotIn("aviso_email", response.get_json())
+        self.assertNotIn("aviso_email", vaccine_response.get_json())
+        self.assertEqual(send_email.call_count, 2)
+        self.assertEqual(send_email.call_args.args[0], "agenda@example.com")
+
+        notifications = self.client.get(
+            "/api/notificacoes",
+            headers=headers,
+        )
+        self.assertEqual(notifications.status_code, 200)
+        result = notifications.get_json()
+        self.assertEqual(result["nao_lidas"], 2)
+        self.assertEqual(len(result["notificacoes"]), 2)
+        self.assertTrue(any(
+            "Exame de sangue" in item["mensagem"]
+            for item in result["notificacoes"]
+        ))
+        other_headers = self.criar_conta("agenda-outro@example.com")
+        self.assertEqual(
+            self.client.get(
+                "/api/notificacoes",
+                headers=other_headers,
+            ).get_json()["nao_lidas"],
+            0,
+        )
+
+        marked = self.client.post(
+            "/api/notificacoes/lidas",
+            headers=headers,
+        )
+        self.assertEqual(marked.status_code, 200)
+        self.assertEqual(
+            self.client.get(
+                "/api/notificacoes",
+                headers=headers,
+            ).get_json()["nao_lidas"],
+            0,
+        )
+
+    def test_due_schedule_reminder_sends_email_and_reopens_notification(self):
+        headers = self.criar_conta("lembrete@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Nino", "especie": "Cachorro"},
+        )
+        now = datetime.utcnow()
+        with self.app.app_context():
+            pet_id = pet_response.get_json()["pet"]["id"]
+            user = Usuario.query.filter_by(email="lembrete@example.com").first()
+            notification = Notificacao(
+                usuario_id=user.id,
+                pet_id=pet_id,
+                titulo="Consulta agendada",
+                mensagem="Agendamento: consulta para Nino.",
+                tipo="consulta",
+                origem="consulta:reminder-test:agendamento",
+                evento_em=now + timedelta(hours=12),
+                data_lembrete=now - timedelta(minutes=1),
+                email_confirmacao_enviado_em=now - timedelta(days=1),
+            )
+            db.session.add(notification)
+            db.session.commit()
+            notification_id = notification.id
+
+            with patch(
+                "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+            ) as send_email:
+                from app.servico.notificacoes_agendadas import (
+                    processar_lembretes_agendados,
+                )
+
+                processar_lembretes_agendados(now)
+
+            send_email.assert_called_once()
+            saved_notification = db.session.get(Notificacao, notification_id)
+            self.assertIsNotNone(saved_notification.email_lembrete_enviado_em)
+            self.assertFalse(saved_notification.lida)
+
+        reminder_list = self.client.get(
+            "/api/notificacoes",
+            headers=headers,
+        ).get_json()
+        self.assertTrue(reminder_list["notificacoes"][0]["titulo"].startswith("Lembrete:"))
 
     def test_lost_animals_are_publicly_visible_without_pet_registration(self):
         public_page = self.client.get("/animaisperdidos.html")

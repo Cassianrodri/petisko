@@ -45,6 +45,37 @@ class Notificacao(db.Model):
         nullable=True
     )
 
+    evento_em = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    origem = db.Column(
+        db.String(120),
+        nullable=True,
+        unique=True
+    )
+
+    email_confirmacao_enviado_em = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    email_confirmacao_tentado_em = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    email_lembrete_enviado_em = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    email_lembrete_tentado_em = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
     lida = db.Column(
         db.Boolean,
         default=False,

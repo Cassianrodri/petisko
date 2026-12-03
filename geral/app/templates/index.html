@@ -184,21 +184,28 @@
                     <i class="bi bi-search fs-5 clickable-icon"></i>
                     
                     <div class="dropdown">
-                        <span role="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                        <button class="btn btn-link p-0 text-secondary position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" aria-label="Notificações">
                             <i class="bi bi-bell-fill fs-5 clickable-icon text-secondary"></i>
-                        </span>
+                            <span id="notificationUnreadCount" class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle" hidden>0</span>
+                        </button>
                         <div class="dropdown-menu dropdown-menu-end notification-dropdown p-0">
                             <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-white sticky-top">
                                 <span class="fw-bold text-dark fs-6">Notificações</span>
                                 <div class="d-flex align-items-center gap-2 text-secondary fs-6">
-                                    <i class="bi bi-check2 clickable-icon" title="Marcar como lidas"></i>
+                                    <button id="markNotificationsRead" class="btn btn-link p-0 text-secondary" type="button" title="Marcar todas como lidas" aria-label="Marcar todas como lidas">
+                                        <i class="bi bi-check2 clickable-icon"></i>
+                                    </button>
                                     <i class="bi bi-gear clickable-icon" title="Configurações"></i>
-                                    <i class="bi bi-x-lg clickable-icon" title="Fechar" data-bs-toggle="dropdown"></i>
+                                    <button class="btn btn-link p-0 text-secondary" type="button" data-notification-close title="Fechar notificações" aria-label="Fechar notificações">
+                                        <i class="bi bi-x-lg clickable-icon"></i>
+                                    </button>
                                 </div>
                             </div>
-                            <div class="text-center py-4 px-3 text-muted">
+                            <div id="notificationsList" class="notification-list">
+                                <div class="text-center py-4 px-3 text-muted">
                                 <i class="bi bi-bell-slash fs-3 d-block mb-2"></i>
-                                <small>Nenhuma notificação no momento.</small>
+                                <small>Carregando notificações...</small>
+                                </div>
                             </div>
                         </div>
                     </div>

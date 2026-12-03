@@ -10,6 +10,11 @@ from app.extt import db
 from app.modelo.vacina import Vacina
 from app.modelo.pet import Pet
 from app.modelo.acesso_pet import AcessoPet
+from app.servico.notificacoes_agendadas import (
+    cancelar_agendamento,
+    enviar_confirmacao,
+    registrar_agendamento,
+)
 
 
 vacinas_bp = Blueprint(
@@ -93,6 +98,10 @@ def cadastrar_vacina():
                 )
             }), 403
 
+    pet = db.session.get(Pet, pet_id)
+    if not pet:
+        return jsonify({"erro": "Pet não encontrado"}), 404
+
     try:
         data_aplicacao_obj = datetime.strptime(
             data_aplicacao,
@@ -131,12 +140,55 @@ def cadastrar_vacina():
     )
 
     db.session.add(vacina)
-    db.session.commit()
+    db.session.flush()
 
-    return jsonify({
+    notificacoes = []
+    if data_aplicacao_obj > datetime.utcnow().date():
+        notificacoes.append(registrar_agendamento(
+            usuario_id=pet.usuario_id,
+            pet_id=pet.id,
+            pet_nome=pet.nome,
+            tipo="vacina",
+            origem=f"vacina:{vacina.id}:aplicacao",
+            titulo=f"Vacina agendada: {vacina.nome}",
+            evento_em=datetime.combine(
+                data_aplicacao_obj,
+                datetime.min.time(),
+            ),
+            descricao=f"Vacina {vacina.nome}",
+        ))
+    if proxima_dose and proxima_dose > datetime.utcnow().date():
+        notificacoes.append(registrar_agendamento(
+            usuario_id=pet.usuario_id,
+            pet_id=pet.id,
+            pet_nome=pet.nome,
+            tipo="vacina",
+            origem=f"vacina:{vacina.id}:proxima-dose",
+            titulo=f"Próxima dose: {vacina.nome}",
+            evento_em=datetime.combine(
+                proxima_dose,
+                datetime.min.time(),
+            ),
+            descricao=f"Próxima dose da vacina {vacina.nome}",
+        ))
+
+    db.session.commit()
+    emails_enviados = [
+        enviar_confirmacao(notificacao)
+        for notificacao in notificacoes
+        if notificacao
+    ]
+
+    resposta = {
         "mensagem": "Vacina cadastrada com sucesso",
         "vacina": transformar_vacina(vacina)
-    }), 201
+    }
+    if any(not email_enviado for email_enviado in emails_enviados):
+        resposta["aviso_email"] = (
+            "Vacina salva e notificação registrada, mas o e-mail não foi "
+            "enviado. Verifique a configuração SMTP."
+        )
+    return jsonify(resposta), 201
 
 
 @vacinas_bp.route("/pet/<int:pet_id>", methods=["GET"])
@@ -343,9 +395,53 @@ def editar_vacina(vacina_id):
     if "observacoes" in dados:
         vacina.observacoes = dados["observacoes"]
 
-    db.session.commit()
+    pet = db.session.get(Pet, vacina.pet_id)
+    notificacoes = []
+    if vacina.data_aplicacao:
+        notificacoes.append(registrar_agendamento(
+            usuario_id=pet.usuario_id,
+            pet_id=pet.id,
+            pet_nome=pet.nome,
+            tipo="vacina",
+            origem=f"vacina:{vacina.id}:aplicacao",
+            titulo=f"Vacina agendada: {vacina.nome}",
+            evento_em=datetime.combine(
+                vacina.data_aplicacao,
+                datetime.min.time(),
+            ),
+            descricao=f"Vacina {vacina.nome}",
+        ))
+    if vacina.proxima_dose:
+        notificacoes.append(registrar_agendamento(
+            usuario_id=pet.usuario_id,
+            pet_id=pet.id,
+            pet_nome=pet.nome,
+            tipo="vacina",
+            origem=f"vacina:{vacina.id}:proxima-dose",
+            titulo=f"Próxima dose: {vacina.nome}",
+            evento_em=datetime.combine(
+                vacina.proxima_dose,
+                datetime.min.time(),
+            ),
+            descricao=f"Próxima dose da vacina {vacina.nome}",
+        ))
+    else:
+        cancelar_agendamento(f"vacina:{vacina.id}:proxima-dose")
 
-    return jsonify({
+    db.session.commit()
+    emails_enviados = [
+        enviar_confirmacao(notificacao)
+        for notificacao in notificacoes
+        if notificacao
+    ]
+
+    resposta = {
         "mensagem": "Vacina atualizada com sucesso",
         "vacina": transformar_vacina(vacina)
-    }), 200
+    }
+    if any(not email_enviado for email_enviado in emails_enviados):
+        resposta["aviso_email"] = (
+            "Vacina atualizada, mas o e-mail não foi enviado. "
+            "Verifique a configuração SMTP."
+        )
+    return jsonify(resposta), 200

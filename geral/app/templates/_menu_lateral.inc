@@ -17,6 +17,7 @@
             <a href="perfil.html" class="list-group-item list-group-item-action{% if active_page == 'perfil' %} fw-bold active{% endif %}">perfil</a>
             <a href="configuracoes.html" class="list-group-item list-group-item-action{% if active_page == 'configuracoes' %} fw-bold active{% endif %}">configurações</a>
             <a href="suporte.html" class="list-group-item list-group-item-action{% if active_page == 'suporte' %} fw-bold active{% endif %}">suporte</a>
+            <a href="/login.html" data-logout class="list-group-item list-group-item-action" hidden>Sair</a>
         </div>
     </div>
 </div>

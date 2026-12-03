@@ -1,0 +1,180 @@
+from datetime import datetime, timedelta
+import smtplib
+
+from flask import current_app
+from sqlalchemy import or_
+
+from app.extt import db
+from app.modelo.notificacao import Notificacao
+from app.modelo.usuario import Usuario
+from app.servico.email_notificacoes import enviar_email_notificacao
+
+
+def registrar_agendamento(
+    *,
+    usuario_id,
+    pet_id,
+    pet_nome,
+    tipo,
+    origem,
+    titulo,
+    evento_em,
+    descricao,
+):
+    agora = datetime.utcnow()
+    notificacao = Notificacao.query.filter_by(origem=origem).first()
+    if evento_em <= agora:
+        if notificacao:
+            notificacao.evento_em = evento_em
+            notificacao.data_lembrete = None
+        return None
+
+    data_lembrete = evento_em - timedelta(days=1)
+    if data_lembrete <= agora:
+        data_lembrete = None
+
+    mensagem = (
+        f"Agendamento: {descricao} para {pet_nome}. "
+        f"Data e hora: {evento_em.strftime('%d/%m/%Y às %H:%M')}."
+    )
+    if notificacao is None:
+        notificacao = Notificacao(
+            usuario_id=usuario_id,
+            pet_id=pet_id,
+            tipo=tipo,
+            origem=origem,
+            criado_em=agora,
+        )
+        db.session.add(notificacao)
+
+    if (
+        notificacao.id is not None
+        and notificacao.evento_em == evento_em
+        and notificacao.titulo is not None
+        and notificacao.mensagem is not None
+        and notificacao.titulo.removeprefix("Lembrete: ") == titulo
+        and notificacao.mensagem.removeprefix("Amanhã: ") == mensagem
+    ):
+        return notificacao
+
+    notificacao.titulo = titulo
+    notificacao.mensagem = mensagem
+    notificacao.evento_em = evento_em
+    notificacao.data_lembrete = data_lembrete
+    notificacao.lida = False
+    notificacao.email_confirmacao_enviado_em = None
+    notificacao.email_confirmacao_tentado_em = None
+    notificacao.email_lembrete_enviado_em = None
+    notificacao.email_lembrete_tentado_em = None
+    return notificacao
+
+
+def cancelar_agendamento(origem):
+    notificacao = Notificacao.query.filter_by(origem=origem).first()
+    if not notificacao:
+        return
+    notificacao.titulo = "Agendamento cancelado"
+    notificacao.mensagem = "Este agendamento foi cancelado ou removido."
+    notificacao.evento_em = None
+    notificacao.data_lembrete = None
+    notificacao.email_confirmacao_enviado_em = None
+    notificacao.email_confirmacao_tentado_em = datetime.utcnow()
+    notificacao.email_lembrete_enviado_em = None
+    notificacao.email_lembrete_tentado_em = None
+
+
+def enviar_confirmacao(notificacao):
+    if not notificacao or notificacao.email_confirmacao_enviado_em:
+        return True
+
+    agora = datetime.utcnow()
+    notificacao.email_confirmacao_tentado_em = agora
+    db.session.commit()
+
+    usuario = db.session.get(Usuario, notificacao.usuario_id)
+    if not usuario:
+        current_app.logger.error(
+            "Não foi possível enviar notificação %s: usuário inexistente.",
+            notificacao.id,
+        )
+        return False
+
+    lembrete = (
+        "\n\nVocê receberá um lembrete por e-mail um dia antes."
+        if notificacao.data_lembrete
+        else ""
+    )
+    try:
+        enviar_email_notificacao(
+            usuario.email,
+            notificacao.titulo,
+            notificacao.mensagem + lembrete,
+        )
+    except (OSError, RuntimeError, smtplib.SMTPException):
+        current_app.logger.exception(
+            "Falha ao enviar confirmação de agendamento para notificação %s.",
+            notificacao.id,
+        )
+        return False
+
+    notificacao.email_confirmacao_enviado_em = datetime.utcnow()
+    db.session.commit()
+    return True
+
+
+def processar_lembretes_agendados(agora=None):
+    agora = agora or datetime.utcnow()
+    tentativas_pendentes = Notificacao.query.filter(
+        Notificacao.origem.isnot(None),
+        Notificacao.email_confirmacao_enviado_em.is_(None),
+        or_(
+            Notificacao.email_confirmacao_tentado_em.is_(None),
+            Notificacao.email_confirmacao_tentado_em <= agora - timedelta(days=1),
+        ),
+        Notificacao.evento_em > agora,
+    ).all()
+    for notificacao in tentativas_pendentes:
+        enviar_confirmacao(notificacao)
+
+    lembretes = Notificacao.query.filter(
+        Notificacao.origem.isnot(None),
+        Notificacao.data_lembrete.isnot(None),
+        Notificacao.data_lembrete <= agora,
+        Notificacao.evento_em > agora,
+        Notificacao.email_lembrete_enviado_em.is_(None),
+        or_(
+            Notificacao.email_lembrete_tentado_em.is_(None),
+            Notificacao.email_lembrete_tentado_em
+            <= agora - timedelta(days=1),
+        ),
+    ).all()
+    for notificacao in lembretes:
+        usuario = db.session.get(Usuario, notificacao.usuario_id)
+        if not usuario:
+            current_app.logger.error(
+                "Não foi possível enviar lembrete %s: usuário inexistente.",
+                notificacao.id,
+            )
+            continue
+        notificacao.email_lembrete_tentado_em = agora
+        db.session.commit()
+        try:
+            enviar_email_notificacao(
+                usuario.email,
+                f"Lembrete: {notificacao.titulo}",
+                f"Amanhã: {notificacao.mensagem}",
+            )
+        except (OSError, RuntimeError, smtplib.SMTPException):
+            current_app.logger.exception(
+                "Falha ao enviar lembrete de agendamento %s.",
+                notificacao.id,
+            )
+            continue
+
+        notificacao.titulo = f"Lembrete: {notificacao.titulo}"
+        notificacao.mensagem = f"Amanhã: {notificacao.mensagem}"
+        notificacao.lida = False
+        notificacao.email_lembrete_enviado_em = agora
+        db.session.commit()
+
+    return len(tentativas_pendentes), len(lembretes)
