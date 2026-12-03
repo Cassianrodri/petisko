@@ -90,6 +90,7 @@
             margin: 0;
             display: -webkit-box;
             -webkit-line-clamp: 2;
+            line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
@@ -128,7 +129,6 @@
                 <i class="bi bi-paw-fill me-1 text-warning"></i>PETisko - Central de Dicas
             </a>
             <div class="d-flex align-items-center gap-3">
-                <a href="chat.html" class="text-dark fs-5" title="Chat Direct"><i class="bi bi-chat-dots-fill"></i></a>
                 <a href="perfil.html" class="text-secondary text-decoration-none"><i class="bi bi-person-circle fs-4 text-dark"></i></a>
             </div>
         </div>
@@ -152,44 +152,44 @@
         <!-- Abas de Navegação das Dicas (5 Partes) -->
         <ul class="nav nav-pills tips-nav-tabs" id="pills-tab" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="pills-todas-tab" data-bs-toggle="pill" data-bs-target="#pills-todas" type="button">Todas (80)</button>
+                <button class="nav-link active" id="pills-todas-tab" data-bs-toggle="pill" data-bs-target="#pills-todas" type="button" role="tab" aria-controls="pills-todas" aria-selected="true">Todas (80)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-nutricao-tab" data-bs-toggle="pill" data-bs-target="#pills-nutricao" type="button">Nutrição (20)</button>
+                <button class="nav-link" id="pills-nutricao-tab" data-bs-toggle="pill" data-bs-target="#pills-nutricao" type="button" role="tab" aria-controls="pills-nutricao" aria-selected="false">Nutrição (20)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-higiene-tab" data-bs-toggle="pill" data-bs-target="#pills-higiene" type="button">Higiene (20)</button>
+                <button class="nav-link" id="pills-higiene-tab" data-bs-toggle="pill" data-bs-target="#pills-higiene" type="button" role="tab" aria-controls="pills-higiene" aria-selected="false">Higiene (20)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-vacinacao-tab" data-bs-toggle="pill" data-bs-target="#pills-vacinacao" type="button">Vacinação (20)</button>
+                <button class="nav-link" id="pills-vacinacao-tab" data-bs-toggle="pill" data-bs-target="#pills-vacinacao" type="button" role="tab" aria-controls="pills-vacinacao" aria-selected="false">Vacinação (20)</button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="pills-posse-tab" data-bs-toggle="pill" data-bs-target="#pills-posse" type="button">Posse Responsável (20)</button>
+                <button class="nav-link" id="pills-posse-tab" data-bs-toggle="pill" data-bs-target="#pills-posse" type="button" role="tab" aria-controls="pills-posse" aria-selected="false">Posse Responsável (20)</button>
             </li>
         </ul>
 
         <!-- Conteúdo das Abas -->
         <div class="tab-content" id="pills-tabContent">
-            <div class="tab-pane fade show active" id="pills-todas" role="tabpanel">
+            <div class="tab-pane fade show active" id="pills-todas" role="tabpanel" aria-labelledby="pills-todas-tab" tabindex="0">
                 <div id="grid-todas" class="pinterest-grid"></div>
             </div>
-            <div class="tab-pane fade" id="pills-nutricao" role="tabpanel">
+            <div class="tab-pane fade" id="pills-nutricao" role="tabpanel" aria-labelledby="pills-nutricao-tab" tabindex="0">
                 <div id="grid-nutricao" class="pinterest-grid"></div>
             </div>
-            <div class="tab-pane fade" id="pills-higiene" role="tabpanel">
+            <div class="tab-pane fade" id="pills-higiene" role="tabpanel" aria-labelledby="pills-higiene-tab" tabindex="0">
                 <div id="grid-higiene" class="pinterest-grid"></div>
             </div>
-            <div class="tab-pane fade" id="pills-vacinacao" role="tabpanel">
+            <div class="tab-pane fade" id="pills-vacinacao" role="tabpanel" aria-labelledby="pills-vacinacao-tab" tabindex="0">
                 <div id="grid-vacinacao" class="pinterest-grid"></div>
             </div>
-            <div class="tab-pane fade" id="pills-posse" role="tabpanel">
+            <div class="tab-pane fade" id="pills-posse" role="tabpanel" aria-labelledby="pills-posse-tab" tabindex="0">
                 <div id="grid-posse" class="pinterest-grid"></div>
             </div>
         </div>
     </div>
 
     <!-- Modal / Janela Flutuante com Barra de Rolagem Interna -->
-    <div class="modal fade" id="modalDicaDetalhe" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="modalDicaDetalhe" tabindex="-1" aria-hidden="true" aria-labelledby="modalTitulo">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 <div class="modal-header bg-dark text-white">
@@ -814,15 +814,23 @@
             const infoCat = nomesCategorias[dica.categoria];
 
             return `
-                <div class="pinterest-card" onclick="abrirDicaPorId(${dica.id})">
-                    <img src="${dica.imagem}" alt="${dica.titulo}" loading="lazy">
+                <div class="pinterest-card" role="button" tabindex="0"
+                     onclick="abrirDicaPorId(${dica.id})"
+                     onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirDicaPorId(${dica.id}); }">
+                    <img src="${dica.imagem}" alt="${escapeHTML(dica.titulo)}" loading="lazy">
                     <div class="pinterest-card-body">
                         <span class="badge ${infoCat.badgeClass} badge-categoria mb-1">${infoCat.label}</span>
-                        <h6>${dica.titulo}</h6>
-                        <p>${dica.resumo}</p>
+                        <h6>${escapeHTML(dica.titulo)}</h6>
+                        <p>${escapeHTML(dica.resumo)}</p>
                     </div>
                 </div>
             `;
+        }
+
+        function escapeHTML(value) {
+            const elemento = document.createElement('div');
+            elemento.textContent = value;
+            return elemento.innerHTML;
         }
 
         function renderizarGrid(containerId, lista, termoBusca) {
@@ -838,7 +846,7 @@
             if (!filtradas.length) {
                 container.innerHTML = `
                     <div class="text-center bg-white rounded-3 p-4 shadow-sm" style="column-span: all;">
-                        <p class="mb-0 text-muted">Nenhuma dica encontrada para "<strong>${termoBusca}</strong>".</p>
+                        <p class="mb-0 text-muted">Nenhuma dica encontrada para "<strong>${escapeHTML(termoBusca)}</strong>".</p>
                     </div>
                 `;
                 return;
@@ -859,19 +867,22 @@
             renderizarGrid('grid-posse', dicasData.filter(d => d.categoria === 'posse'), termo);
         }
 
+        function ativarAbaPeloHash() {
+            const hash = window.location.hash.replace('#', '');
+            if (!hash) return;
+
+            const categoria = hash.startsWith('pills-') ? hash : `pills-${hash}`;
+            const tabTrigger = document.querySelector(`button[data-bs-target="#${categoria}"]`);
+            if (tabTrigger) {
+                bootstrap.Tab.getOrCreateInstance(tabTrigger).show();
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             renderizarTudo();
-
-            const hash = window.location.hash;
-            if (hash) {
-                const targetId = hash.replace('#', '#pills-');
-                const tabTrigger = document.querySelector(`button[data-bs-target="${targetId}"]`);
-                if (tabTrigger) {
-                    const tab = new bootstrap.Tab(tabTrigger);
-                    tab.show();
-                }
-            }
+            ativarAbaPeloHash();
         });
+        window.addEventListener('hashchange', ativarAbaPeloHash);
     </script>
 </body>
 </html>

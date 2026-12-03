@@ -113,7 +113,7 @@
             <h2 class="text-center fw-bold mb-2 text-dark" style="font-size: 1.8rem;">Configurações da Conta</h2>
             <p class="text-center text-muted mb-4" style="font-size: 0.9rem;">Gerencie suas preferências e canais de comunicação</p>
 
-            <form onsubmit="event.preventDefault(); alert('Configurações salvas com sucesso!');">
+            <form id="configuracoesForm">
 
                 <section class="mb-4" aria-labelledby="aparenciaTitulo">
                     <div class="section-title" id="aparenciaTitulo">
@@ -201,6 +201,7 @@
                 </div>
 
                 <!-- Botão de Salvar -->
+                <div id="configuracoesFeedback" class="alert alert-info" role="status" aria-live="polite" hidden></div>
                 <div class="text-center">
                     <button type="submit" class="btn btn-custom">Salvar Alterações</button>
                 </div>
@@ -214,5 +215,14 @@
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById("configuracoesForm").addEventListener("submit", (event) => {
+            event.preventDefault();
+            const feedback = document.getElementById("configuracoesFeedback");
+            feedback.textContent =
+                "Esta tela é demonstrativa: notificações, dados pessoais e senha ainda não são salvos. O modo escuro é salvo neste dispositivo.";
+            feedback.hidden = false;
+        });
+    </script>
 </body>
 </html>

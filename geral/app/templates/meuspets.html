@@ -377,6 +377,7 @@
                 }
                 if (!marcador) {
                     marcador = new maplibregl.Marker({ draggable: true })
+                        .setLngLat([longitude, latitude])
                         .addTo(mapa);
                     marcador.on("dragend", () => {
                         const ponto = marcador.getLngLat();
