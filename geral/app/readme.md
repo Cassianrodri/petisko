@@ -94,6 +94,8 @@ No cadastro de pet shop, a busca de CEP preenche o endereço com o ViaCEP e
 tenta localizar o endereço completo com o Nominatim/OpenStreetMap. O CEP e o
 geocodificador podem apontar apenas para uma posição aproximada: informe o
 número e clique no mapa ou arraste o marcador para ajustar a posição exata.
+Também é possível enviar uma foto JPG, PNG ou WEBP de até 5 MB no próprio
+cadastro; ela será exibida nos detalhes do pet shop no mapa.
 Quem já tem um cadastro pode atualizar pelo CEP e corrigir o ponto em "Meus
 Pets". O mapa usa tiles vetoriais do OpenFreeMap com MapLibre e exibe a
 atribuição requerida a OpenFreeMap, OpenMapTiles e OpenStreetMap.

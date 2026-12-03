@@ -297,7 +297,10 @@
             const foto = document.getElementById("petshopDetalheFoto");
             const placeholder = document.getElementById("petshopFotoPlaceholder");
             const fotoValida = typeof petshop.foto === "string"
-                && /^https?:\/\//i.test(petshop.foto);
+                && (
+                    /^https?:\/\//i.test(petshop.foto)
+                    || /^\/api\/petshops\/\d+\/foto$/.test(petshop.foto)
+                );
             foto.hidden = !fotoValida;
             placeholder.hidden = fotoValida;
             if (fotoValida) {
@@ -593,7 +596,10 @@
                     popup.className = "petshop-map-popup";
                     if (
                         typeof petshop.foto === "string"
-                        && /^https?:\/\//i.test(petshop.foto)
+                        && (
+                            /^https?:\/\//i.test(petshop.foto)
+                            || /^\/api\/petshops\/\d+\/foto$/.test(petshop.foto)
+                        )
                     ) {
                         const foto = document.createElement("img");
                         foto.className = "petshop-popup-photo";

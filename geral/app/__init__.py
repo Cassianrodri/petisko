@@ -35,6 +35,10 @@ def create_app():
         "PET_UPLOAD_FOLDER",
         str(Path(app.instance_path) / "uploads" / "pets")
     )
+    app.config.setdefault(
+        "PETSHOP_UPLOAD_FOLDER",
+        str(Path(app.instance_path) / "uploads" / "petshops")
+    )
 
     db.init_app(app)
     migrate.init_app(app, db)
