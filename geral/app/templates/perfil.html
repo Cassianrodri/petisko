@@ -71,6 +71,7 @@
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
 <body>
+    {% set active_page = "perfil" %}
 
     <!-- Topo / Header minimalista -->
     <header class="bg-white border-bottom py-2 px-3 sticky-top">
@@ -88,25 +89,7 @@
     </header>
 
     <!-- Menu Lateral Retrátil -->
-    <div class="offcanvas offcanvas-start" tabindex="-1" id="menuLateral">
-        <div class="offcanvas-header border-bottom">
-            <h5 class="offcanvas-title fw-bold"><i class="bi bi-paw-fill me-2 text-warning"></i>PETisko</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
-        </div>
-        <div class="offcanvas-body p-0">
-            <div class="list-group list-group-flush">
-                <a href="index.html" class="list-group-item list-group-item-action">página inicial</a>
-                <a href="perfil.html" class="list-group-item list-group-item-action active">perfil</a>
-                <a href="vacinas.html" class="list-group-item list-group-item-action">vacinas</a>
-                <a href="consultas.html" class="list-group-item list-group-item-action">consultas</a>
-                <a href="meuspets.html" class="list-group-item list-group-item-action">meus pets</a>
-                <a href="mapa.html" class="list-group-item list-group-item-action">pet shops perto de mim</a>
-                <a href="animaisperdidos.html" class="list-group-item list-group-item-action">animais perdidos</a>
-                <a href="configuracoes.html" class="list-group-item list-group-item-action">configurações</a>
-                <a href="suporte.html" class="list-group-item list-group-item-action">suporte</a>
-            </div>
-        </div>
-    </div>
+    {% include "_menu_lateral.inc" %}
 
     <!-- Container Principal do Perfil -->
     <div class="container">

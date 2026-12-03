@@ -83,13 +83,15 @@
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
 <body>
+    {% set active_page = "meuspets" %}
+    {% include "_menu_lateral.inc" %}
 
     <!-- Header -->
     <header class="bg-white border-bottom py-2 px-3">
         <div class="container-fluid d-flex align-items-center justify-content-between">
-            <a href="meuspets.html" class="text-dark fs-5 text-decoration-none">
-                <i class="bi bi-arrow-left"></i> Voltar
-            </a>
+            <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-controls="menuLateral">
+                <i class="bi bi-list"></i>
+            </button>
             <span class="fw-bold fs-5 text-dark"><i class="bi bi-file-medical text-primary me-2"></i>Prontuário do Pet</span>
             <a href="index.html" class="text-decoration-none text-dark fw-bold fs-5">
                 <i class="bi bi-paw-fill text-warning"></i>

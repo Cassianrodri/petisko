@@ -274,9 +274,12 @@ class WebIntegrationTests(unittest.TestCase):
             "animaisperdidos.html",
             "configuracoes.html",
             "consultas.html",
+            "dicas.html",
             "index.html",
+            "mapa.html",
             "meuspets.html",
             "perfil.html",
+            "prontuario.html",
             "suporte.html",
             "vacinas.html",
         )
@@ -285,7 +288,8 @@ class WebIntegrationTests(unittest.TestCase):
             (b'href="perfil.html"', b">perfil</a>"),
             (b'href="meuspets.html"', b">meus pets</a>"),
             (b'href="vacinas.html"', b">vacinas</a>"),
-            (b'href="consultas.html"', b">consultas</a>"),
+            (b'href="consultas.html"', b">consultas &amp; exames</a>"),
+            (b'href="dicas.html"', b">dicas para tutores</a>"),
             (b'href="animaisperdidos.html"', b">animais perdidos</a>"),
             (b'href="mapa.html"', b">pet shops perto de mim</a>"),
             (b'href="suporte.html"', b">suporte</a>"),
@@ -303,6 +307,30 @@ class WebIntegrationTests(unittest.TestCase):
                 self.assertIn(b'data-bs-dismiss="offcanvas"', response.data)
                 self.assertIn(b"bootstrap.bundle.min.js", response.data)
                 self.assertNotIn(b">mais</a>", response.data.lower())
+
+        menu_order = (
+            b'href="index.html"',
+            b'href="vacinas.html"',
+            b'href="consultas.html"',
+            b'href="meuspets.html"',
+            b'href="mapa.html"',
+            b'href="animaisperdidos.html"',
+            b'href="dicas.html"',
+            b'href="perfil.html"',
+            b'href="configuracoes.html"',
+            b'href="suporte.html"',
+        )
+        for page in pages:
+            with self.subTest(page=page, menu_order=True):
+                response = self.client.get(f"/{page}")
+                menu_start = response.data.find(b'id="menuLateral"')
+                self.assertGreaterEqual(menu_start, 0)
+                menu_data = response.data[menu_start:]
+                last_position = -1
+                for link in menu_order:
+                    position = menu_data.find(link)
+                    self.assertGreater(position, last_position)
+                    last_position = position
 
     def test_support_message_requires_smtp_configuration(self):
         smtp_config = {
