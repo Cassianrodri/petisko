@@ -1,5 +1,12 @@
 @import url("layout-overrides.css");
 
+body {
+    background-image: url("../images/pet-pattern.png");
+    background-repeat: repeat;
+    background-position: top left;
+    background-size: 25vw 25vw;
+}
+
 html[data-bs-theme="dark"] {
     color-scheme: dark;
 }
