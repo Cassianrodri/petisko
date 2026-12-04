@@ -236,7 +236,8 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold" for="alertaContato">Telefone para contato</label>
-                    <input id="alertaContato" type="tel" class="form-control" maxlength="100">
+                    <input id="alertaContato" type="tel" class="form-control" maxlength="20" autocomplete="tel" aria-describedby="alertaContatoAjuda">
+                    <div id="alertaContatoAjuda" class="form-text">Informe um telefone brasileiro com DDD, por exemplo (42) 99999-0000.</div>
                 </div>
                 <input id="alertaLatitude" type="hidden">
                 <input id="alertaLongitude" type="hidden">

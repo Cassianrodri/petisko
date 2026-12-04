@@ -237,6 +237,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Excluir pet", my_pets_page.data)
         profile_page = self.client.get("/perfil.html")
         self.assertNotIn(b"veterinario", profile_page.data.lower())
+        self.assertIn(b'placeholder="000.000.000-00"', profile_page.data)
+        self.assertIn(b"formatarCpf", profile_page.data)
         lost_animals_page = self.client.get("/animaisperdidos.html")
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', lost_animals_page.data)
         self.assertIn(b"alerta.pode_excluir", lost_animals_page.data)
@@ -778,6 +780,37 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn("localização", response.get_json()["erro"])
         self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
 
+    def test_petshop_registration_and_updates_validate_phone_numbers(self):
+        headers = self.criar_conta("petshop-telefone@example.com")
+        dados_petshop = {
+            "nome_fantasia": "Pet Shop com telefone",
+            "endereco": "Rua Um, 10",
+            "cidade": "Ponta Grossa",
+            "estado": "PR",
+            "latitude": -25.095,
+            "longitude": -50.161,
+        }
+        telefone_invalido = self.client.post(
+            "/api/petshops",
+            headers=headers,
+            json={**dados_petshop, "telefone": "123"},
+        )
+        self.assertEqual(telefone_invalido.status_code, 400)
+
+        petshop = self.client.post(
+            "/api/petshops",
+            headers=headers,
+            json={**dados_petshop, "telefone": "(42) 99999-0000"},
+        )
+        self.assertEqual(petshop.status_code, 201)
+        petshop_id = petshop.get_json()["petshop"]["id"]
+        telefone_invalido_update = self.client.put(
+            f"/api/petshops/{petshop_id}",
+            headers=headers,
+            json={"telefone": "11111111111"},
+        )
+        self.assertEqual(telefone_invalido_update.status_code, 400)
+
     def test_petshop_registration_uploads_and_serves_photo(self):
         headers = self.criar_admin()
         dados_petshop = {
@@ -1070,11 +1103,12 @@ class WebIntegrationTests(unittest.TestCase):
                 "nome": "Tutor Atualizado",
                 "email": "perfil@example.com",
                 "telefone": "(42) 98888-1111",
-                "cpf": "123.456.789-00",
+                "cpf": "529.982.247-25",
             },
         )
         self.assertEqual(update.status_code, 200)
         self.assertEqual(update.get_json()["usuario"]["telefone"], "(42) 98888-1111")
+        self.assertEqual(update.get_json()["usuario"]["cpf"], "52998224725")
 
         created_pet = self.client.post(
             "/api/pets",
@@ -1090,6 +1124,20 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(created_pet.status_code, 201)
         pet_id = created_pet.get_json()["pet"]["id"]
+        invalid_lost_pet = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "pet_id": pet_id,
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Rua das Flores",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "contato": "123",
+            },
+        )
+        self.assertEqual(invalid_lost_pet.status_code, 400)
+
         lost_pet = self.client.post(
             "/api/animais-perdidos",
             headers=headers,
@@ -1112,6 +1160,12 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(animal["pet_sexo"], "Fêmea")
         self.assertEqual(animal["pet_cor"], "Rajada")
         self.assertNotIn("pet_microchip", animal)
+        invalid_contact_update = self.client.put(
+            f"/api/animais-perdidos/{animal['id']}",
+            headers=headers,
+            json={"contato": "123"},
+        )
+        self.assertEqual(invalid_contact_update.status_code, 400)
 
         page = self.client.get("/mapa.html")
         self.assertEqual(page.status_code, 200)
@@ -1641,6 +1695,95 @@ class WebIntegrationTests(unittest.TestCase):
             404,
         )
         self.assertEqual(self.client.get("/api/veterinarios").status_code, 404)
+
+    def test_registration_and_profile_reject_invalid_cpf_and_phone_numbers(self):
+        invalid_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Cadastro inválido",
+                "email": "dados-invalidos@example.com",
+                "senha": "senha-segura",
+                "telefone": "+42 (42) 99999-0000",
+            },
+        )
+        self.assertEqual(invalid_registration.status_code, 400)
+
+        invalid_cpf_registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "CPF inválido",
+                "email": "cpf-invalido@example.com",
+                "senha": "senha-segura",
+                "cpf": "111.111.111-11",
+            },
+        )
+        self.assertEqual(invalid_cpf_registration.status_code, 400)
+
+        invalid_legacy_registration = self.client.post(
+            "/api/usuarios",
+            json={
+                "nome": "Cadastro inválido",
+                "email": "dados-invalidos-legado@example.com",
+                "senha": "senha-segura",
+                "telefone": "(00) 1234-5678",
+            },
+        )
+        self.assertEqual(invalid_legacy_registration.status_code, 400)
+
+        registration = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "Cadastro válido",
+                "email": "dados-validos@example.com",
+                "senha": "senha-segura",
+                "telefone": "(42) 99999-0000",
+                "cpf": "529.982.247-25",
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+        self.assertEqual(registration.get_json()["usuario"]["cpf"], "52998224725")
+
+        duplicate_cpf = self.client.post(
+            "/api/auth/cadastro",
+            json={
+                "nome": "CPF repetido",
+                "email": "cpf-repetido@example.com",
+                "senha": "senha-segura",
+                "cpf": "52998224725",
+            },
+        )
+        self.assertEqual(duplicate_cpf.status_code, 409)
+
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": "dados-validos@example.com", "senha": "senha-segura"},
+        )
+        headers = {
+            "Authorization": f"Bearer {login.get_json()['access_token']}"
+        }
+        invalid_phone_update = self.client.put(
+            "/api/auth/perfil",
+            headers=headers,
+            json={
+                "nome": "Cadastro válido",
+                "email": "dados-validos@example.com",
+                "telefone": "123",
+                "cpf": "529.982.247-25",
+            },
+        )
+        self.assertEqual(invalid_phone_update.status_code, 400)
+
+        invalid_cpf_update = self.client.put(
+            "/api/auth/perfil",
+            headers=headers,
+            json={
+                "nome": "Cadastro válido",
+                "email": "dados-validos@example.com",
+                "telefone": "(42) 99999-0000",
+                "cpf": "529.982.247-24",
+            },
+        )
+        self.assertEqual(invalid_cpf_update.status_code, 400)
 
     def test_pet_photo_upload_and_retrieval_are_limited_to_owner(self):
         registration = self.client.post(

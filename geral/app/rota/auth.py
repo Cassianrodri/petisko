@@ -12,10 +12,25 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extt import db
 from app.modelo.usuario import Usuario
+<<<<<<< HEAD
 from app.seguranca.permissoes import (
     ADMIN_EMAIL,
     ADMIN_IDENTITY,
     sessao_administrador,
+=======
+from app.uti.validators import (
+    formatar_cpf,
+    normalizar_cpf,
+    validar_cpf,
+    validar_telefone,
+)
+
+
+auth_bp = Blueprint(
+    "auth",
+    __name__,
+    url_prefix="/api/auth"
+>>>>>>> 6090b4e (formato)
 )
 
 
@@ -96,18 +111,48 @@ def cadastrar_usuario():
     if tipo != "tutor":
         return jsonify({"erro": "Tipo de conta inválido"}), 400
 
+<<<<<<< HEAD
     email = email.strip().lower()
     if email == ADMIN_EMAIL:
         return jsonify({"erro": "E-mail já cadastrado"}), 409
 
     usuario_existente = Usuario.query.filter(
         func.lower(Usuario.email) == email
+=======
+    if telefone is not None and not isinstance(telefone, str):
+        return jsonify({"erro": "Telefone inválido"}), 400
+    if cpf is not None and not isinstance(cpf, str):
+        return jsonify({"erro": "CPF inválido"}), 400
+
+    telefone = telefone.strip() if telefone else None
+    cpf = cpf.strip() if cpf else None
+    if telefone and not validar_telefone(telefone):
+        return jsonify({
+            "erro": "Informe um telefone brasileiro válido com DDD"
+        }), 400
+    if cpf and not validar_cpf(cpf):
+        return jsonify({"erro": "Informe um CPF válido"}), 400
+    if cpf:
+        cpf = normalizar_cpf(cpf)
+
+    usuario_existente = Usuario.query.filter_by(
+        email=email
+>>>>>>> 6090b4e (formato)
     ).first()
     if usuario_existente:
         return jsonify({"erro": "E-mail já cadastrado"}), 409
 
+<<<<<<< HEAD
     if cpf and Usuario.query.filter_by(cpf=cpf).first():
         return jsonify({"erro": "CPF já cadastrado"}), 409
+=======
+    if cpf and Usuario.query.filter(
+        Usuario.cpf.in_((cpf, formatar_cpf(cpf)))
+    ).first():
+        return jsonify({
+            "erro": "CPF já cadastrado"
+        }), 409
+>>>>>>> 6090b4e (formato)
 
     usuario = Usuario(
         nome=nome.strip(),
@@ -236,10 +281,26 @@ def atualizar_perfil():
     if cpf is not None and not isinstance(cpf, str):
         return jsonify({"erro": "CPF inválido"}), 400
 
+<<<<<<< HEAD
     email = email.strip().lower()
     if email == ADMIN_EMAIL:
         return jsonify({"erro": "E-mail já cadastrado"}), 409
     cpf = cpf.strip() if cpf else None
+=======
+    email = email.strip()
+    telefone = telefone.strip() if telefone else None
+    cpf = cpf.strip() if cpf else None
+    cpf = cpf or None
+    if telefone and not validar_telefone(telefone):
+        return jsonify({
+            "erro": "Informe um telefone brasileiro válido com DDD"
+        }), 400
+    if cpf and not validar_cpf(cpf):
+        return jsonify({"erro": "Informe um CPF válido"}), 400
+    if cpf:
+        cpf = normalizar_cpf(cpf)
+
+>>>>>>> 6090b4e (formato)
     email_existente = Usuario.query.filter(
         func.lower(Usuario.email) == email,
         Usuario.id != usuario.id,
@@ -248,14 +309,19 @@ def atualizar_perfil():
         return jsonify({"erro": "E-mail já cadastrado"}), 409
 
     if cpf and Usuario.query.filter(
+<<<<<<< HEAD
         Usuario.cpf == cpf,
         Usuario.id != usuario.id,
+=======
+        Usuario.cpf.in_((cpf, formatar_cpf(cpf))),
+        Usuario.id != usuario.id
+>>>>>>> 6090b4e (formato)
     ).first():
         return jsonify({"erro": "CPF já cadastrado"}), 409
 
     usuario.nome = nome.strip()
     usuario.email = email
-    usuario.telefone = telefone.strip() if telefone else None
+    usuario.telefone = telefone
     usuario.cpf = cpf
     db.session.commit()
 
