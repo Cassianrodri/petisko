@@ -9,13 +9,21 @@ from flask import (
     send_from_directory,
     url_for,
 )
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import (
+    get_jwt_identity,
+    verify_jwt_in_request,
+)
 from datetime import datetime
 
 from app.extt import db
 from app.modelo.animal_perdido import AnimalPerdido
 from app.modelo.pet import Pet
 from app.modelo.usuario import Usuario
+from app.seguranca.permissoes import (
+    ADMIN_EMAIL,
+    exigir_tipo,
+    sessao_administrador,
+)
 
 
 animais_perdidos_bp = Blueprint(
@@ -108,7 +116,7 @@ def obter_foto_animal_perdido(animal_id):
 
 
 @animais_perdidos_bp.route("", methods=["POST"])
-@jwt_required()
+@exigir_tipo("tutor")
 def cadastrar_animal_perdido():
 
     usuario_id = get_jwt_identity()
@@ -182,7 +190,7 @@ def cadastrar_animal_perdido():
     pet_novo = None
     if dados_pet is not None:
         usuario = db.session.get(Usuario, usuario_id)
-        if not usuario or usuario.tipo not in ("tutor", "petshop"):
+        if not usuario or usuario.tipo != "tutor":
             return jsonify({
                 "erro": "Sua conta não pode cadastrar um novo pet"
             }), 403
@@ -301,6 +309,24 @@ def cadastrar_animal_perdido():
 
 @animais_perdidos_bp.route("", methods=["GET"])
 def listar_animais_perdidos():
+    verify_jwt_in_request(optional=True)
+    identity = get_jwt_identity()
+    administrador = bool(identity and sessao_administrador())
+    usuario_id = None
+
+    if identity and not administrador:
+        try:
+            usuario_id = int(identity)
+        except (TypeError, ValueError):
+            usuario_id = None
+
+        usuario = db.session.get(Usuario, usuario_id) if usuario_id else None
+        if (
+            not usuario
+            or usuario.tipo != "tutor"
+            or usuario.email.strip().lower() == ADMIN_EMAIL
+        ):
+            usuario_id = None
 
     animais = AnimalPerdido.query.filter_by(
         status="perdido"
@@ -308,14 +334,22 @@ def listar_animais_perdidos():
         AnimalPerdido.criado_em.desc()
     ).all()
 
-    return jsonify([
-        transformar_animal(animal, incluir_dados_usuario=False)
-        for animal in animais
-    ]), 200
+    resultado = []
+    for animal in animais:
+        dados_animal = transformar_animal(
+            animal,
+            incluir_dados_usuario=False,
+        )
+        dados_animal["pode_excluir"] = (
+            administrador or animal.usuario_id == usuario_id
+        )
+        resultado.append(dados_animal)
+
+    return jsonify(resultado), 200
 
 
 @animais_perdidos_bp.route("/meus", methods=["GET"])
-@jwt_required()
+@exigir_tipo("tutor")
 def listar_meus_animais_perdidos():
     usuario_id = get_jwt_identity()
     animais = AnimalPerdido.query.filter_by(
@@ -338,7 +372,7 @@ def listar_meus_animais_perdidos():
     "/<int:animal_id>",
     methods=["GET"]
 )
-@jwt_required()
+@exigir_tipo("tutor", "admin")
 def buscar_animal_perdido(animal_id):
 
     animal = AnimalPerdido.query.get(animal_id)
@@ -359,7 +393,7 @@ def buscar_animal_perdido(animal_id):
     "/<int:animal_id>",
     methods=["PUT"]
 )
-@jwt_required()
+@exigir_tipo("tutor")
 def editar_animal_perdido(animal_id):
 
     usuario_id = get_jwt_identity()
@@ -561,7 +595,7 @@ def editar_animal_perdido(animal_id):
     "/<int:animal_id>",
     methods=["DELETE"]
 )
-@jwt_required()
+@exigir_tipo("tutor", "admin")
 def excluir_animal_perdido(animal_id):
 
     usuario_id = get_jwt_identity()
@@ -575,7 +609,10 @@ def excluir_animal_perdido(animal_id):
         }), 404
     
 
-    if str(animal.usuario_id) != str(usuario_id):
+    if (
+        not sessao_administrador()
+        and str(animal.usuario_id) != str(usuario_id)
+    ):
 
         return jsonify({
             "erro": "Você não tem permissão para excluir este anúncio"

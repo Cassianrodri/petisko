@@ -1,8 +1,10 @@
 let tokenRefreshEmAndamento;
 
 async function atualizarAccessToken() {
-    const refreshToken = localStorage.getItem("refresh_token")
-        || sessionStorage.getItem("refresh_token");
+    const armazenamento = localStorage.getItem("refresh_token")
+        ? localStorage
+        : sessionStorage;
+    const refreshToken = armazenamento.getItem("refresh_token");
     if (!refreshToken) return null;
 
     if (!tokenRefreshEmAndamento) {
@@ -23,7 +25,7 @@ async function atualizarAccessToken() {
                     data.erro || data.msg || "Não foi possível renovar sua sessão."
                 );
             }
-            localStorage.setItem("access_token", data.access_token);
+            armazenamento.setItem("access_token", data.access_token);
             return data.access_token;
         })().finally(() => {
             tokenRefreshEmAndamento = null;
@@ -46,7 +48,6 @@ async function enviarRequisicao(url, options, podeRenovar = true) {
     const token = localStorage.getItem("access_token")
         || sessionStorage.getItem("access_token");
     if (token) {
-        localStorage.setItem("access_token", token);
         headers.set("Authorization", `Bearer ${token}`);
     }
 
@@ -80,7 +81,6 @@ async function enviarBlob(url, options, podeRenovar = true) {
     const token = localStorage.getItem("access_token")
         || sessionStorage.getItem("access_token");
     if (token) {
-        localStorage.setItem("access_token", token);
         headers.set("Authorization", `Bearer ${token}`);
     }
 

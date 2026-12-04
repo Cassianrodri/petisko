@@ -185,7 +185,7 @@
             </div>
             <p id="resultadoFiltroHorarios" class="small text-muted" role="status" aria-live="polite"></p>
             <div id="listaPetshops" class="text-muted">Carregando pet shops...</div>
-            <a href="cadastropetshop.html" class="btn btn-outline-dark btn-sm mt-3">Cadastrar meu pet shop</a>
+            <a id="linkCadastrarPetshopMapa" href="cadastropetshop.html" class="btn btn-outline-dark btn-sm mt-3" hidden>Cadastrar pet shop</a>
         </section>
     </main>
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
@@ -196,6 +196,7 @@
     <script>
         const mapaFeedback = document.getElementById("mapaFeedback");
         const listaPetshops = document.getElementById("listaPetshops");
+        const linkCadastrarPetshopMapa = document.getElementById("linkCadastrarPetshopMapa");
         const mapaLayout = document.getElementById("mapaLayout");
         const detalhesPetshop = document.getElementById("petshopDetalhes");
         const maplibreDisponivel = typeof window.maplibregl !== "undefined";
@@ -733,6 +734,17 @@
         }
 
         carregarPetshops();
+        if (PETiskoAPI.hasAccessToken()) {
+            PETiskoAPI.request("/api/auth/perfil")
+                .then((usuario) => {
+                    linkCadastrarPetshopMapa.hidden = usuario.tipo !== "admin";
+                })
+                .catch((error) => {
+                    if (error.status !== 401 && error.status !== 403) {
+                        PETiskoAPI.showMessage(mapaFeedback, error.message);
+                    }
+                });
+        }
         window.setInterval(() => {
             if (!document.hidden) {
                 carregarPetshops(true);

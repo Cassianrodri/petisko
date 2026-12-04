@@ -4,13 +4,11 @@ from uuid import uuid4
 
 from flask import Blueprint, request, jsonify
 from flask import current_app, send_from_directory, url_for
-from flask_jwt_extended import jwt_required, get_jwt_identity
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
 from app.modelo.petshop import PetShop
-from app.modelo.usuario import Usuario
 
 
 petshops_bp = Blueprint(
@@ -104,17 +102,8 @@ def validar_localizacao(dados):
 
 
 @petshops_bp.route("", methods=["POST"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("admin")
 def cadastrar_petshop():
-
-    usuario_id = get_jwt_identity()
-
-    usuario = Usuario.query.get(usuario_id)
-
-    if not usuario:
-        return jsonify({
-            "erro": "Usuário não encontrado"
-        }), 404
 
     dados = request.get_json(silent=True) or request.form
 
@@ -201,7 +190,7 @@ def cadastrar_petshop():
         arquivo = None
 
     petshop = PetShop(
-        usuario_id=usuario_id,
+        usuario_id=None,
         nome_fantasia=nome_fantasia,
         razao_social=dados.get("razao_social"),
         cnpj=cnpj,
@@ -264,7 +253,7 @@ def obter_foto_petshop(petshop_id):
 
 
 @petshops_bp.route("", methods=["GET"])
-@jwt_required()
+@exigir_tipo("admin")
 def listar_petshops():
 
     petshops = PetShop.query.order_by(
@@ -309,12 +298,9 @@ def listar_petshops_para_mapa():
 
 
 @petshops_bp.route("/meus", methods=["GET"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("admin")
 def buscar_meus_petshops():
-    usuario_id = get_jwt_identity()
-    petshops = PetShop.query.filter_by(
-        usuario_id=usuario_id
-    ).order_by(
+    petshops = PetShop.query.order_by(
         PetShop.id.asc()
     ).all()
     return jsonify([
@@ -324,18 +310,11 @@ def buscar_meus_petshops():
 
 
 @petshops_bp.route("/me", methods=["GET"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("admin")
 def buscar_meu_petshop():
-    usuario_id = get_jwt_identity()
-    petshop = PetShop.query.filter_by(
-        usuario_id=usuario_id
-    ).order_by(
-        PetShop.id.asc()
-    ).first()
-    if not petshop:
-        return jsonify({"erro": "Você ainda não cadastrou um pet shop"}), 404
-
-    return jsonify(transformar_petshop(petshop)), 200
+    return jsonify({
+        "erro": "O administrador não possui um pet shop próprio. Consulte /meus."
+    }), 404
 
 
 
@@ -343,7 +322,7 @@ def buscar_meu_petshop():
     "/<int:petshop_id>",
     methods=["GET"]
 )
-@jwt_required()
+@exigir_tipo("admin")
 def buscar_petshop(petshop_id):
 
     petshop = PetShop.query.get(petshop_id)
@@ -363,10 +342,8 @@ def buscar_petshop(petshop_id):
     "/<int:petshop_id>",
     methods=["PUT"]
 )
-@jwt_required()
+@exigir_tipo("admin")
 def editar_petshop(petshop_id):
-
-    usuario_id = get_jwt_identity()
 
     petshop = PetShop.query.get(petshop_id)
 
@@ -374,13 +351,6 @@ def editar_petshop(petshop_id):
         return jsonify({
             "erro": "PetShop não encontrado"
         }), 404
-
-    
-    if str(petshop.usuario_id) != str(usuario_id):
-
-        return jsonify({
-            "erro": "Você não tem permissão para editar este petshop"
-        }), 403
 
     dados = request.get_json()
 
@@ -518,15 +488,9 @@ def editar_petshop(petshop_id):
     "/<int:petshop_id>",
     methods=["DELETE"]
 )
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("admin")
 def excluir_petshop(petshop_id):
-
-    usuario_id = get_jwt_identity()
-
-    petshop = PetShop.query.filter_by(
-        id=petshop_id,
-        usuario_id=usuario_id,
-    ).first()
+    petshop = db.session.get(PetShop, petshop_id)
 
     if not petshop:
 

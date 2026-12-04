@@ -1,8 +1,10 @@
 from flask import Blueprint, request, jsonify
+from sqlalchemy import func
 from werkzeug.security import generate_password_hash
 
 from app.extt import db
 from app.modelo.usuario import Usuario
+from app.seguranca.permissoes import ADMIN_EMAIL
 
 usuario_bp = Blueprint("usuario", __name__, url_prefix="/api/usuarios")
 
@@ -21,21 +23,21 @@ def cadastrar_usuario():
     senha = dados.get("senha")
     tipo = dados.get("tipo", "tutor")
 
-    if not nome or not email or not senha:
+    if not isinstance(nome, str) or not nome.strip() or not isinstance(email, str) or not email.strip() or not isinstance(senha, str) or not senha:
         return jsonify({
             "erro": "Nome, email e senha são obrigatórios"
         }), 400
 
     cpf = dados.get("cpf")
-    if not isinstance(tipo, str) or tipo not in {
-        "tutor",
-        "petshop",
-    }:
+    if tipo != "tutor":
         return jsonify({
             "erro": "Tipo de conta inválido"
         }), 400
 
-    if Usuario.query.filter_by(email=email).first():
+    email = email.strip().lower()
+    if email == ADMIN_EMAIL or Usuario.query.filter(
+        func.lower(Usuario.email) == email
+    ).first():
         return jsonify({
             "erro": "E-mail já cadastrado"
         }), 409
@@ -51,13 +53,13 @@ def cadastrar_usuario():
         }), 409
 
     usuario = Usuario(
-    nome=nome,
-    email=email,
-    senha=generate_password_hash(senha),
-    telefone=dados.get("telefone"),
-    cpf=cpf,
-    tipo=tipo
-)
+        nome=nome.strip(),
+        email=email,
+        senha=generate_password_hash(senha),
+        telefone=dados.get("telefone"),
+        cpf=cpf,
+        tipo="tutor",
+    )
 
     db.session.add(usuario)
     db.session.commit()

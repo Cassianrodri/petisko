@@ -35,8 +35,13 @@ computador cria bancos locais que não se sincronizam. O mapa de pet shops e o
 feed de animais perdidos atualizam automaticamente a cada 30 segundos enquanto
 a página estiver aberta.
 
-Contas dos tipos tutor e pet shop podem usar o mesmo login para cadastrar pets
-e um estabelecimento.
+O cadastro público cria somente contas de tutor. O administrador do PETisko
+usa o e-mail `petiskosuporte@gmail.com` e uma senha configurada fora do código
+na variável `PETISKO_ADMIN_PASSWORD`; essa sessão não cria uma conta no banco
+nem fica salva em `localStorage`. Em desenvolvimento, configure a variável em
+`geral/.env` e mantenha esse arquivo fora do Git. O cadastro e a manutenção de
+pet shops são exclusivos da administração; tutores e visitantes continuam
+podendo consultar o mapa.
 
 O formulário de suporte envia a mensagem pelo servidor diretamente para
 `petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
@@ -49,6 +54,7 @@ SMTP_USERNAME=helenajoliess@gmail.com
 SMTP_PASSWORD=senha-de-app-do-gmail
 SMTP_FROM_EMAIL=helenajoliess@gmail.com
 SUPPORT_EMAIL=petiskosuporte@gmail.com
+PETISKO_ADMIN_PASSWORD=<senha definida somente no servidor>
 ```
 
 No Gmail, ative a verificação em duas etapas e gere uma senha de app; não use a
@@ -98,14 +104,16 @@ SMTP_USERNAME=<conta SMTP>
 SMTP_PASSWORD=<senha de app ou credencial SMTP>
 SMTP_FROM_EMAIL=<remetente autorizado>
 SUPPORT_EMAIL=<endereço que recebe as mensagens>
+PETISKO_ADMIN_PASSWORD=<senha administrativa configurada localmente>
 ```
 
 `CORS_ORIGINS` aceita uma lista de origens HTTPS separadas por vírgula. Em
 produção, a inicialização falha se os segredos estiverem ausentes ou curtos,
 se o banco for SQLite, se as origens não estiverem configuradas ou se o editor
 visual estiver habilitado. `UPLOAD_FOLDER` também é obrigatório e deve apontar
-para um volume persistente. Gere `SECRET_KEY` e `JWT_SECRET_KEY` de forma
-independente; não reutilize os valores de desenvolvimento.
+para um volume persistente. `PETISKO_ADMIN_PASSWORD` também é obrigatória.
+Gere `SECRET_KEY` e `JWT_SECRET_KEY` de forma independente; não reutilize os
+valores de desenvolvimento nem publique a senha administrativa.
 
 Instale as dependências e inicie o site com um servidor WSGI, por exemplo:
 
@@ -124,9 +132,10 @@ funcionalidade estar implementada e testada. Também valide no ambiente publicad
 cadastro, login, consultas, vacinas, fotos, mapas/CEP, SMTP e restauração dos
 backups antes de liberar o site.
 
-Crie uma conta no formulário de cadastro e selecione o perfil de tutor ou pet
-shop. Após entrar, os cadastros correspondentes ficam
-disponíveis na página "Meus Pets".
+Crie uma conta de tutor no formulário de cadastro. Após entrar, os cadastros de
+pets ficam disponíveis na página "Meus Pets". Para acessar as funções de
+administração, configure `PETISKO_ADMIN_PASSWORD` no ambiente do servidor; a
+senha não deve ser escrita em arquivos versionados.
 
 O perfil do pet aceita sexo, cor e microchip; a foto pode ser enviada no
 cadastro ou no prontuário, em JPG, PNG ou WEBP, com limite de 5 MB. Ela aparece
@@ -183,6 +192,7 @@ e o alerta são cadastrados juntos e o pet também fica disponível em "Meus Pet
 Na página "Meus Pets", o tutor pode excluir somente os próprios pets. A
 exclusão é bloqueada quando há consultas vinculadas, para preservar o
 prontuário; sem consultas, alertas, vacinas, acessos e notificações do pet
-também são removidos. A conta de pet shop pode excluir somente o próprio
-estabelecimento. Essas permissões são
-validadas pela API, independentemente dos botões apresentados no site.
+também são removidos. Somente a administração pode cadastrar, editar e
+remover pet shops, e somente a administração ou o responsável pela publicação
+pode remover um anúncio de animal perdido. Essas permissões são validadas pela
+API, independentemente dos botões apresentados no site.

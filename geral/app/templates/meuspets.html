@@ -96,17 +96,23 @@
     <div class="container px-3">
         <div class="content-container">
             <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-3">
-                <h2 class="fw-bold text-dark m-0" style="font-size: 1.6rem;"><i class="bi bi-heart-fill text-danger me-2"></i>Meus Pets</h2>
-                <a id="adicionarPet" href="cadastropet.html" class="btn btn-dark btn-sm rounded-pill px-3 text-decoration-none">+ Adicionar Pet</a>
+                <h2 id="tituloMeusPets" class="fw-bold text-dark m-0" style="font-size: 1.6rem;"><i class="bi bi-heart-fill text-danger me-2"></i>Meus Pets</h2>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 mb-4">
-                <a id="linkCadastrarPetshop" href="/cadastropetshop.html" class="btn btn-outline-dark btn-sm rounded-pill">Cadastrar pet shop</a>
+            <div id="areaTutor" hidden>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a id="adicionarPet" href="cadastropet.html" class="btn btn-dark btn-sm rounded-pill px-3 text-decoration-none">+ Adicionar Pet</a>
+                </div>
+                <div id="listaPets"></div>
             </div>
 
+            <section id="areaAdministrador" hidden>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a id="linkCadastrarPetshop" href="/cadastropetshop.html" class="btn btn-outline-dark btn-sm rounded-pill">Cadastrar pet shop</a>
+                </div>
+                <div id="meusPetshops" class="d-grid gap-3" aria-live="polite"></div>
+            </section>
             <div id="petsFeedback" class="alert" role="status" aria-live="polite" hidden></div>
-            <div id="meusPetshops" class="d-grid gap-3" aria-live="polite"></div>
-            <div id="listaPets"></div>
 
             <div class="text-center mt-4">
                 <a href="index.html" class="btn btn-outline-secondary btn-sm">Voltar para a Home</a>
@@ -123,6 +129,9 @@
         const petsFeedback = document.getElementById("petsFeedback");
         const meusPetshops = document.getElementById("meusPetshops");
         const linkCadastrarPetshop = document.getElementById("linkCadastrarPetshop");
+        const areaTutor = document.getElementById("areaTutor");
+        const areaAdministrador = document.getElementById("areaAdministrador");
+        const tituloMeusPets = document.getElementById("tituloMeusPets");
 
         function criarCampoPet(rotulo, valor) {
             const elemento = document.createElement("span");
@@ -531,8 +540,24 @@
 
         async function carregarPagina() {
             try {
-                await carregarMeusPetshops();
-                await carregarPets();
+                const usuario = await PETiskoAPI.request("/api/auth/perfil");
+                if (usuario.tipo === "admin") {
+                    areaTutor.hidden = true;
+                    areaAdministrador.hidden = false;
+                    tituloMeusPets.textContent = "Gerenciar Pet Shops";
+                    await carregarMeusPetshops();
+                    return;
+                }
+                if (usuario.tipo === "tutor") {
+                    areaTutor.hidden = false;
+                    areaAdministrador.hidden = true;
+                    await carregarPets();
+                    return;
+                }
+                PETiskoAPI.showMessage(
+                    petsFeedback,
+                    "Esta conta não tem acesso a esta página."
+                );
             } catch (error) {
                 PETiskoAPI.showMessage(petsFeedback, error.message);
                 if (error.status === 401) {

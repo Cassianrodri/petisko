@@ -1,9 +1,10 @@
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt_identity
 
 from app.extt import db
 from app.modelo.alergia import Alergia
 from app.modelo.pet import Pet
+from app.seguranca.permissoes import exigir_tipo
 
 
 alergias_bp = Blueprint(
@@ -24,7 +25,7 @@ def transformar_alergia(alergia):
 
 
 @alergias_bp.route("", methods=["POST"])
-@jwt_required()
+@exigir_tipo("tutor")
 def cadastrar_alergia():
     dados = request.get_json()
     if not dados:
@@ -64,7 +65,7 @@ def cadastrar_alergia():
 
 
 @alergias_bp.route("/pet/<int:pet_id>", methods=["GET"])
-@jwt_required()
+@exigir_tipo("tutor")
 def listar_alergias(pet_id):
     pet = db.session.get(Pet, pet_id)
     if not pet:

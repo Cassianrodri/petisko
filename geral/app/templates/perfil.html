@@ -92,7 +92,7 @@
     <!-- Container Principal do Perfil -->
     <div class="container">
         <div class="profile-container">
-            <h3 class="text-center fw-bold mb-4">Dados pessoais</h3>
+            <h3 id="perfilTitulo" class="text-center fw-bold mb-4">Dados pessoais</h3>
             
             <!-- Foto de Perfil -->
             <div class="text-center mb-4">
@@ -129,13 +129,13 @@
 
             <!-- Botão de Redirecionamento para Meus Pets -->
             <div class="text-center mb-4">
-                <a href="meuspets.html" class="btn btn-outline-dark rounded-pill px-4 fw-semibold">
+                <a id="perfilPetsLink" href="meuspets.html" class="btn btn-outline-dark rounded-pill px-4 fw-semibold">
                     <i class="bi bi-shield-fill-check me-2"></i>Ver Meus Pets Cadastrados
                 </a>
             </div>
 
             <!-- Seção de Posts do Utilizador (Animais Perdidos e Encontrados) -->
-            <div class="user-posts-section">
+            <div id="perfilAlertasSection" class="user-posts-section">
                 <h5 class="fw-bold mb-3"><i class="bi bi-megaphone-fill text-warning me-2"></i>Meus Alertas (Perdidos e Encontrados)</h5>
                 <div id="meusAlertas" class="text-muted">Carregando seus alertas...</div>
                 <a href="animaisperdidos.html" class="btn btn-outline-dark btn-sm rounded-pill mt-2">Cadastrar animal perdido</a>
@@ -202,6 +202,24 @@
                 document.getElementById("perfilEmail").value = usuarioAtual.email || "";
                 document.getElementById("perfilTelefone").value = usuarioAtual.telefone || "";
                 document.getElementById("perfilCpf").value = usuarioAtual.cpf || "";
+                if (usuarioAtual.tipo === "admin") {
+                    document.getElementById("perfilTitulo").textContent =
+                        "Administrador PETisko";
+                    perfilForm.querySelectorAll("input").forEach((campo) => {
+                        campo.readOnly = true;
+                    });
+                    document.getElementById("perfilSalvar").hidden = true;
+                    document.getElementById("perfilAlertasSection").hidden = true;
+                    const linkPets = document.getElementById("perfilPetsLink");
+                    linkPets.href = "/meuspets.html";
+                    linkPets.innerHTML = '<i class="bi bi-shop me-2"></i>Gerenciar Pet Shops';
+                    PETiskoAPI.showMessage(
+                        perfilFeedback,
+                        "Perfil administrativo fixo do PETisko.",
+                        "info"
+                    );
+                    return;
+                }
                 await carregarMeusAlertas();
             } catch (error) {
                 PETiskoAPI.showMessage(perfilFeedback, error.message);

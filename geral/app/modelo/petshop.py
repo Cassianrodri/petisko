@@ -13,7 +13,7 @@ class PetShop(db.Model):
     usuario_id = db.Column(
         db.Integer,
         db.ForeignKey("usuarios.id"),
-        nullable=False,
+        nullable=True,
         index=True
     )
 

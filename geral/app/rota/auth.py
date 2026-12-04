@@ -1,33 +1,85 @@
-from flask import Blueprint, request, jsonify
+import hmac
+
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import (
     create_access_token,
     create_refresh_token,
-    jwt_required,
     get_jwt_identity,
+    jwt_required,
 )
-from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy import func
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extt import db
 from app.modelo.usuario import Usuario
-
-
-auth_bp = Blueprint(
-    "auth",
-    __name__,
-    url_prefix="/api/auth"
+from app.seguranca.permissoes import (
+    ADMIN_EMAIL,
+    ADMIN_IDENTITY,
+    sessao_administrador,
 )
 
+
+auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
+
+
+def representar_usuario(usuario):
+    return {
+        "id": usuario.id,
+        "nome": usuario.nome,
+        "email": usuario.email,
+        "telefone": usuario.telefone,
+        "cpf": usuario.cpf,
+        "tipo": usuario.tipo,
+    }
+
+
+def representar_administrador():
+    return {
+        "id": ADMIN_IDENTITY,
+        "nome": "Administrador PETisko",
+        "email": ADMIN_EMAIL,
+        "telefone": None,
+        "cpf": None,
+        "tipo": "admin",
+    }
+
+
+def criar_tokens_administrador():
+    claims = {"tipo": "admin"}
+    return {
+        "access_token": create_access_token(
+            identity=ADMIN_IDENTITY,
+            additional_claims=claims,
+        ),
+        "refresh_token": create_refresh_token(
+            identity=ADMIN_IDENTITY,
+            additional_claims=claims,
+        ),
+        "usuario": representar_administrador(),
+    }
+
+
+def obter_usuario_tutor(identity):
+    try:
+        usuario_id = int(identity)
+    except (TypeError, ValueError):
+        return None
+
+    usuario = db.session.get(Usuario, usuario_id)
+    if (
+        usuario
+        and usuario.tipo == "tutor"
+        and usuario.email.strip().lower() != ADMIN_EMAIL
+    ):
+        return usuario
+    return None
 
 
 @auth_bp.route("/cadastro", methods=["POST"])
 def cadastrar_usuario():
-
     dados = request.get_json()
-
     if not dados:
-        return jsonify({
-            "erro": "Dados não enviados"
-        }), 400
+        return jsonify({"erro": "Dados não enviados"}), 400
 
     nome = dados.get("nome")
     email = dados.get("email")
@@ -36,159 +88,133 @@ def cadastrar_usuario():
     cpf = dados.get("cpf")
     tipo = dados.get("tipo", "tutor")
 
-    if not nome or not email or not senha:
+    if not isinstance(nome, str) or not nome.strip() or not isinstance(email, str) or not email.strip() or not isinstance(senha, str) or not senha:
         return jsonify({
             "erro": "Nome, e-mail e senha são obrigatórios"
         }), 400
 
-    if not isinstance(tipo, str) or tipo not in {
-        "tutor",
-        "petshop",
-    }:
-        return jsonify({
-            "erro": "Tipo de conta inválido"
-        }), 400
+    if tipo != "tutor":
+        return jsonify({"erro": "Tipo de conta inválido"}), 400
 
-    usuario_existente = Usuario.query.filter_by(
-        email=email
+    email = email.strip().lower()
+    if email == ADMIN_EMAIL:
+        return jsonify({"erro": "E-mail já cadastrado"}), 409
+
+    usuario_existente = Usuario.query.filter(
+        func.lower(Usuario.email) == email
     ).first()
-
     if usuario_existente:
-        return jsonify({
-            "erro": "E-mail já cadastrado"
-        }), 409
+        return jsonify({"erro": "E-mail já cadastrado"}), 409
 
     if cpf and Usuario.query.filter_by(cpf=cpf).first():
-        return jsonify({
-            "erro": "CPF já cadastrado"
-        }), 409
+        return jsonify({"erro": "CPF já cadastrado"}), 409
 
     usuario = Usuario(
-        nome=nome,
+        nome=nome.strip(),
         email=email,
         senha=generate_password_hash(senha),
         telefone=telefone,
         cpf=cpf,
-        tipo=tipo
+        tipo="tutor",
     )
-
     db.session.add(usuario)
     db.session.commit()
 
     return jsonify({
         "mensagem": "Usuário cadastrado com sucesso",
-        "usuario": {
-            "id": usuario.id,
-            "nome": usuario.nome,
-            "email": usuario.email,
-            "telefone": usuario.telefone,
-            "cpf": usuario.cpf,
-            "tipo": usuario.tipo
-        }
+        "usuario": representar_usuario(usuario),
     }), 201
-
 
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-
     dados = request.get_json()
-
     if not dados:
-        return jsonify({
-            "erro": "Dados não enviados"
-        }), 400
+        return jsonify({"erro": "Dados não enviados"}), 400
 
     email = dados.get("email")
     senha = dados.get("senha")
-
-    if not email or not senha:
+    if not isinstance(email, str) or not email.strip() or not isinstance(senha, str) or not senha:
         return jsonify({
             "erro": "E-mail e senha são obrigatórios"
         }), 400
 
-    usuario = Usuario.query.filter_by(
-        email=email
+    email = email.strip().lower()
+    if email == ADMIN_EMAIL:
+        admin_password = current_app.config.get("PETISKO_ADMIN_PASSWORD")
+        if (
+            isinstance(admin_password, str)
+            and admin_password
+            and hmac.compare_digest(senha, admin_password)
+        ):
+            return jsonify({
+                "mensagem": "Login realizado com sucesso",
+                **criar_tokens_administrador(),
+            }), 200
+        return jsonify({"erro": "E-mail ou senha inválidos"}), 401
+
+    usuario = Usuario.query.filter(
+        func.lower(Usuario.email) == email
     ).first()
+    if (
+        not usuario
+        or usuario.tipo != "tutor"
+        or not check_password_hash(usuario.senha, senha)
+    ):
+        return jsonify({"erro": "E-mail ou senha inválidos"}), 401
 
-    if not usuario:
-        return jsonify({
-            "erro": "E-mail ou senha inválidos"
-        }), 401
-
-    if not check_password_hash(usuario.senha, senha):
-        return jsonify({
-            "erro": "E-mail ou senha inválidos"
-        }), 401
-
-    token = create_access_token(
-        identity=str(usuario.id)
-    )
-    refresh_token = create_refresh_token(
-        identity=str(usuario.id)
-    )
-
+    identity = str(usuario.id)
     return jsonify({
         "mensagem": "Login realizado com sucesso",
-        "access_token": token,
-        "refresh_token": refresh_token,
-        "usuario": {
-            "id": usuario.id,
-            "nome": usuario.nome,
-            "email": usuario.email,
-            "telefone": usuario.telefone,
-            "cpf": usuario.cpf,
-            "tipo": usuario.tipo
-        }
+        "access_token": create_access_token(identity=identity),
+        "refresh_token": create_refresh_token(identity=identity),
+        "usuario": representar_usuario(usuario),
     }), 200
 
 
 @auth_bp.route("/refresh", methods=["POST"])
 @jwt_required(refresh=True)
 def atualizar_token():
-    usuario_id = get_jwt_identity()
-    usuario = db.session.get(Usuario, usuario_id)
-    if not usuario:
+    identity = get_jwt_identity()
+    if sessao_administrador():
         return jsonify({
-            "erro": "Usuário não encontrado"
-        }), 404
+            "access_token": create_access_token(
+                identity=ADMIN_IDENTITY,
+                additional_claims={"tipo": "admin"},
+            )
+        }), 200
+
+    usuario = obter_usuario_tutor(identity)
+    if not usuario:
+        return jsonify({"erro": "Sessão inválida"}), 401
 
     return jsonify({
         "access_token": create_access_token(identity=str(usuario.id))
     }), 200
 
 
-
-
 @auth_bp.route("/perfil", methods=["GET"])
 @jwt_required()
 def perfil():
+    if sessao_administrador():
+        return jsonify(representar_administrador()), 200
 
-    usuario_id = get_jwt_identity()
-
-    usuario = Usuario.query.get(usuario_id)
-
+    usuario = obter_usuario_tutor(get_jwt_identity())
     if not usuario:
-        return jsonify({
-            "erro": "Usuário não encontrado"
-        }), 404
+        return jsonify({"erro": "Usuário não encontrado"}), 404
 
-    return jsonify({
-        "id": usuario.id,
-        "nome": usuario.nome,
-        "email": usuario.email,
-        "telefone": usuario.telefone,
-        "cpf": usuario.cpf,
-        "tipo": usuario.tipo
-    }), 200
+    return jsonify(representar_usuario(usuario)), 200
 
 
 @auth_bp.route("/perfil", methods=["PUT"])
 @jwt_required()
 def atualizar_perfil():
-    usuario_id = get_jwt_identity()
-    usuario = Usuario.query.get(usuario_id)
+    if sessao_administrador():
+        return jsonify({
+            "erro": "O perfil administrativo não pode ser alterado"
+        }), 403
 
+    usuario = obter_usuario_tutor(get_jwt_identity())
     if not usuario:
         return jsonify({"erro": "Usuário não encontrado"}), 404
 
@@ -210,19 +236,20 @@ def atualizar_perfil():
     if cpf is not None and not isinstance(cpf, str):
         return jsonify({"erro": "CPF inválido"}), 400
 
-    email = email.strip()
+    email = email.strip().lower()
+    if email == ADMIN_EMAIL:
+        return jsonify({"erro": "E-mail já cadastrado"}), 409
     cpf = cpf.strip() if cpf else None
-    cpf = cpf or None
     email_existente = Usuario.query.filter(
-        Usuario.email == email,
-        Usuario.id != usuario.id
+        func.lower(Usuario.email) == email,
+        Usuario.id != usuario.id,
     ).first()
     if email_existente:
         return jsonify({"erro": "E-mail já cadastrado"}), 409
 
     if cpf and Usuario.query.filter(
         Usuario.cpf == cpf,
-        Usuario.id != usuario.id
+        Usuario.id != usuario.id,
     ).first():
         return jsonify({"erro": "CPF já cadastrado"}), 409
 
@@ -234,12 +261,5 @@ def atualizar_perfil():
 
     return jsonify({
         "mensagem": "Perfil atualizado com sucesso",
-        "usuario": {
-            "id": usuario.id,
-            "nome": usuario.nome,
-            "email": usuario.email,
-            "telefone": usuario.telefone,
-            "cpf": usuario.cpf,
-            "tipo": usuario.tipo
-        }
+        "usuario": representar_usuario(usuario),
     }), 200

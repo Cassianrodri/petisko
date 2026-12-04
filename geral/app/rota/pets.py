@@ -3,7 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from flask import Blueprint, current_app, request, jsonify, send_from_directory
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt_identity
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extt import db
@@ -45,7 +45,7 @@ def converter_data_nascimento(valor):
 
 
 @pets_bp.route("/<int:pet_id>/foto", methods=["POST"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("tutor")
 def atualizar_foto_pet(pet_id):
     usuario_id = get_jwt_identity()
     pet = Pet.query.filter_by(
@@ -102,7 +102,7 @@ def atualizar_foto_pet(pet_id):
 
 
 @pets_bp.route("/<int:pet_id>/foto", methods=["GET"])
-@jwt_required()
+@exigir_tipo("tutor")
 def obter_foto_pet(pet_id):
     usuario_id = get_jwt_identity()
     pet = Pet.query.filter_by(
@@ -124,7 +124,7 @@ def obter_foto_pet(pet_id):
 
 
 @pets_bp.route("", methods=["POST"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("tutor")
 def cadastrar_pet():
 
     usuario_id = get_jwt_identity()
@@ -188,7 +188,7 @@ def cadastrar_pet():
 
 
 @pets_bp.route("", methods=["GET"])
-@jwt_required()
+@exigir_tipo("tutor")
 def listar_pets():
 
     usuario_id = get_jwt_identity()
@@ -218,7 +218,7 @@ def listar_pets():
 
 
 @pets_bp.route("/<int:pet_id>", methods=["GET"])
-@jwt_required()
+@exigir_tipo("tutor")
 def buscar_pet(pet_id):
 
     usuario_id = get_jwt_identity()
@@ -251,7 +251,7 @@ def buscar_pet(pet_id):
 
 
 @pets_bp.route("/<int:pet_id>", methods=["PUT"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("tutor")
 def editar_pet(pet_id):
 
     usuario_id = get_jwt_identity()
@@ -328,7 +328,7 @@ def editar_pet(pet_id):
 
 
 @pets_bp.route("/<int:pet_id>", methods=["DELETE"])
-@exigir_tipo("tutor", "petshop")
+@exigir_tipo("tutor")
 def excluir_pet(pet_id):
 
     usuario_id = get_jwt_identity()

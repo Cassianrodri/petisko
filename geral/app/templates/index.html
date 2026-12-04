@@ -484,6 +484,30 @@
                     contato.textContent = `Contato: ${animal.contato}`;
                     corpo.append(contato);
                 }
+                if (!animal.demonstracao && animal.pode_excluir) {
+                    const remover = document.createElement("button");
+                    remover.type = "button";
+                    remover.className = "btn btn-outline-danger btn-sm ms-2";
+                    remover.textContent = "Remover anúncio";
+                    remover.addEventListener("click", async () => {
+                        if (!window.confirm("Deseja remover este anúncio?")) {
+                            return;
+                        }
+                        remover.disabled = true;
+                        try {
+                            await PETiskoAPI.request(
+                                `/api/animais-perdidos/${encodeURIComponent(animal.id)}`,
+                                { method: "DELETE" }
+                            );
+                            await atualizarAnimaisPerdidosHome();
+                        } catch (error) {
+                            window.alert(error.message);
+                        } finally {
+                            remover.disabled = false;
+                        }
+                    });
+                    corpo.append(remover);
+                }
                 card.append(corpo);
                 animaisPerdidosHome.append(card);
             });

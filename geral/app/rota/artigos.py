@@ -1,23 +1,15 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import jwt_required
 
 from app.extt import db
 from app.modelo.artigo import Artigo
-from app.modelo.usuario import Usuario
+from app.seguranca.permissoes import sessao_administrador
 from datetime import datetime
 
 
 
 def verificar_administrador():
-
-    usuario_id = get_jwt_identity()
-
-    usuario = Usuario.query.get(usuario_id)
-
-    if not usuario:
-        return False
-
-    return usuario.tipo == "administrador"
+    return sessao_administrador()
 
 artigos_bp = Blueprint(
     "artigos",

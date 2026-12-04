@@ -140,10 +140,22 @@
                         senha: document.getElementById("senhaLogin").value
                     })
                 });
-                localStorage.setItem("access_token", result.access_token);
-                localStorage.setItem("refresh_token", result.refresh_token);
-                localStorage.setItem("usuario", JSON.stringify(result.usuario));
-                window.location.assign("/meuspets.html");
+                for (const storage of [localStorage, sessionStorage]) {
+                    storage.removeItem("access_token");
+                    storage.removeItem("refresh_token");
+                    storage.removeItem("usuario");
+                }
+
+                if (result.usuario.tipo === "admin") {
+                    sessionStorage.setItem("access_token", result.access_token);
+                    sessionStorage.setItem("refresh_token", result.refresh_token);
+                    window.location.assign("/mapa.html");
+                } else {
+                    localStorage.setItem("access_token", result.access_token);
+                    localStorage.setItem("refresh_token", result.refresh_token);
+                    localStorage.setItem("usuario", JSON.stringify(result.usuario));
+                    window.location.assign("/meuspets.html");
+                }
             } catch (error) {
                 PETiskoAPI.showMessage(feedback, error.message);
             } finally {

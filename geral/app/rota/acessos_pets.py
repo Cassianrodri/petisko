@@ -2,11 +2,12 @@ from flask import Blueprint, request, jsonify
 from datetime import datetime
 import secrets
 
-from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask_jwt_extended import get_jwt_identity
 
 from app.extt import db
 from app.modelo.acesso_pet import AcessoPet
 from app.modelo.pet import Pet
+from app.seguranca.permissoes import exigir_tipo
 
 
 acessos_pets_bp = Blueprint(
@@ -34,7 +35,7 @@ def transformar_acesso(acesso):
     "/pet/<int:pet_id>",
     methods=["POST"]
 )
-@jwt_required()
+@exigir_tipo("tutor")
 def gerar_codigo_acesso(pet_id):
 
     usuario_id = get_jwt_identity()
@@ -116,7 +117,7 @@ def solicitar_acesso():
     "/pet/<int:pet_id>",
     methods=["GET"]
 )
-@jwt_required()
+@exigir_tipo("tutor")
 def listar_acessos(pet_id):
 
     usuario_id = get_jwt_identity()
@@ -152,7 +153,7 @@ def listar_acessos(pet_id):
     "/<int:acesso_id>/aceitar",
     methods=["PUT"]
 )
-@jwt_required()
+@exigir_tipo("tutor")
 def aceitar_acesso(acesso_id):
 
     usuario_id = get_jwt_identity()
@@ -194,7 +195,7 @@ def aceitar_acesso(acesso_id):
     "/<int:acesso_id>/recusar",
     methods=["PUT"]
 )
-@jwt_required()
+@exigir_tipo("tutor")
 def recusar_acesso(acesso_id):
 
     usuario_id = get_jwt_identity()

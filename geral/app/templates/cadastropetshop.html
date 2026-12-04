@@ -38,12 +38,11 @@
         <section class="content-container">
             <h1 class="h3 text-center mb-2">Cadastro de pet shop</h1>
             <p class="text-center text-muted mb-4">
-                Entre com sua conta para cadastrar seu pet shop.
-                <a href="/cadastro.html">Criar conta</a> ou
-                <a href="/login.html">entrar</a>.
+                O cadastro de pet shops está disponível somente para a administração do PETisko.
+                <a href="/login.html">Entrar</a>.
             </p>
             <div id="petshopFeedback" class="alert" role="status" aria-live="polite" hidden></div>
-            <form id="cadastroPetshopForm">
+            <form id="cadastroPetshopForm" hidden>
                 <div class="mb-3">
                     <label class="form-label" for="nomeFantasia">Nome fantasia *</label>
                     <input class="form-control" id="nomeFantasia" maxlength="150" required>
@@ -158,24 +157,39 @@
         let mapaLocalizacao;
         let marcadorLocalizacao;
 
-        function possuiSessao() {
-            return Boolean(
-                localStorage.getItem("access_token")
-                || sessionStorage.getItem("access_token")
-            );
-        }
+        async function verificarAcessoAdministrador() {
+            if (!PETiskoAPI.hasAccessToken()) {
+                PETiskoAPI.showLoginRequired(
+                    feedbackCadastroPetshop,
+                    "Entre como administrador para cadastrar pet shops."
+                );
+                return;
+            }
 
-        if (!possuiSessao()) {
-            formularioCadastroPetshop
-                .querySelectorAll("input, textarea, select, button")
-                .forEach((campo) => {
-                    campo.disabled = true;
-                });
-            PETiskoAPI.showMessage(
-                feedbackCadastroPetshop,
-                "Entre ou crie uma conta para cadastrar o pet shop. Depois, volte a esta página e atualize-a.",
-                "info"
-            );
+            try {
+                const usuario = await PETiskoAPI.request("/api/auth/perfil");
+                if (usuario.tipo !== "admin") {
+                    PETiskoAPI.showMessage(
+                        feedbackCadastroPetshop,
+                        "Somente a administração do PETisko pode cadastrar pet shops.",
+                        "info"
+                    );
+                    return;
+                }
+                formularioCadastroPetshop.hidden = false;
+                feedbackCadastroPetshop.hidden = true;
+                if (mapaLocalizacao) {
+                    mapaLocalizacao.resize();
+                }
+            } catch (error) {
+                PETiskoAPI.showMessage(
+                    feedbackCadastroPetshop,
+                    error.status === 401
+                        ? "Entre como administrador para cadastrar pet shops."
+                        : error.message,
+                    error.status === 401 ? "info" : "danger"
+                );
+            }
         }
 
         if (window.maplibregl) {
@@ -198,6 +212,7 @@
             localizacaoFeedback.textContent =
                 "O mapa não carregou. Use a busca pelo endereço ou informe as coordenadas.";
         }
+        verificarAcessoAdministrador();
 
         function atualizarMarcador(longitude, latitude, focar = true) {
             if (!mapaLocalizacao) {

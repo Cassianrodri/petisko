@@ -117,6 +117,10 @@ def validate_production_config(config):
         raise RuntimeError(
             "UPLOAD_FOLDER deve apontar para um volume persistente em produção."
         )
+    if not config.get("PETISKO_ADMIN_PASSWORD"):
+        raise RuntimeError(
+            "PETISKO_ADMIN_PASSWORD deve ser configurada em produção."
+        )
 
     origins = config.get("CORS_ORIGINS") or []
     if not origins or "*" in origins:
@@ -176,6 +180,7 @@ class Config:
         "SUPPORT_EMAIL",
         "petiskosuporte@gmail.com",
     )
+    PETISKO_ADMIN_PASSWORD = os.getenv("PETISKO_ADMIN_PASSWORD")
 
     JWT_SECRET_KEY = get_secret_key("JWT_SECRET_KEY")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)

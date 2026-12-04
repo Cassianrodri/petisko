@@ -82,14 +82,6 @@
             </div>
 
             <div class="text-start mb-3">
-                <label for="tipoCadastro" class="form-label">Tipo de conta *</label>
-                <select class="form-select" id="tipoCadastro" required>
-                    <option value="tutor" selected>Tutor de pet</option>
-                    <option value="petshop">Pet shop</option>
-                </select>
-            </div>
-
-            <div class="text-start mb-3">
                 <label for="senhaCadastro" class="form-label">Senha *</label>
                 <div class="input-group">
                     <input type="password" class="form-control" id="senhaCadastro" placeholder="Crie uma senha" required>
@@ -144,8 +136,7 @@
                     body: JSON.stringify({
                         nome: document.getElementById("nome").value,
                         email: document.getElementById("emailCadastro").value,
-                        senha: document.getElementById("senhaCadastro").value,
-                        tipo: document.getElementById("tipoCadastro").value
+                        senha: document.getElementById("senhaCadastro").value
                     })
                 });
                 PETiskoAPI.showMessage(feedback, "Conta criada. Faça login para cadastrar seus dados.", "success");
