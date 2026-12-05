@@ -267,6 +267,13 @@
             const address = document.createElement("p");
             address.className = "text-muted mb-2";
             address.textContent = `${petshop.endereco}, ${petshop.cidade}/${petshop.estado}`;
+            const actions = document.createElement("div");
+            actions.className = "d-flex flex-wrap gap-2 mb-3";
+            const editar = document.createElement("a");
+            editar.className = "btn btn-outline-primary btn-sm";
+            editar.href = `/cadastropetshop.html?editar=${encodeURIComponent(petshop.id)}`;
+            editar.textContent = "Editar pet shop";
+            actions.append(editar);
             const editorHorario = document.createElement("details");
             editorHorario.className = "mb-3";
             const resumoHorario = document.createElement("summary");
@@ -494,8 +501,8 @@
             buscarCep.append(cepInput, botaoCep);
             botoesMapa.append(ajustarMapa, salvarPonto);
             const excluir = criarBotaoExcluir(
-                "Excluir meu cadastro de pet shop",
-                `Excluir o cadastro de ${petshop.nome_fantasia}? O estabelecimento deixará de aparecer no mapa.`,
+                "Excluir pet shop",
+                `Excluir ${petshop.nome_fantasia}? O estabelecimento deixará de aparecer no mapa.`,
                 async () => {
                     await PETiskoAPI.request(`/api/petshops/${encodeURIComponent(petshop.id)}`, {
                         method: "DELETE"
@@ -507,16 +514,17 @@
                     PETiskoAPI.showMessage(petsFeedback, "Cadastro de pet shop excluído.", "success");
                 }
             );
+            actions.append(excluir);
             details.append(
                 name,
                 address,
+                actions,
                 editorHorario,
                 locationStatus,
                 buscarCep,
                 botoesMapa,
                 feedbackMapa,
-                mapaContainer,
-                excluir
+                mapaContainer
             );
             cardPetshop.append(details);
             meusPetshops.append(cardPetshop);

@@ -41,7 +41,9 @@ na variável `PETISKO_ADMIN_PASSWORD`; essa sessão não cria uma conta no banco
 nem fica salva em `localStorage`. Em desenvolvimento, configure a variável em
 `geral/.env` e mantenha esse arquivo fora do Git. O cadastro e a manutenção de
 pet shops são exclusivos da administração; tutores e visitantes continuam
-podendo consultar o mapa.
+podendo consultar o mapa. Em "Meus Pets" da conta administrativa, é possível
+editar os dados, o status no mapa, o horário e a localização, além de excluir
+um pet shop. A foto atual é mantida durante a edição.
 
 O formulário de suporte envia a mensagem pelo servidor diretamente para
 `petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`

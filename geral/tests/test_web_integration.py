@@ -140,6 +140,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(home_page.status_code, 200)
         self.assertIn(b"30000", home_page.data)
         self.assertIn(b"mapaPetshopsHome", home_page.data)
+        self.assertIn(b"home-site-header", home_page.data)
+        self.assertIn(b"z-index: 1031", home_page.data)
         self.assertIn(b"/api/petshops/mapa", home_page.data)
         self.assertIn(b"buscarCepPetshopsHome", home_page.data)
         self.assertIn(b"PETiskoLocation.buscarPorCep", home_page.data)
@@ -1774,9 +1776,16 @@ class WebIntegrationTests(unittest.TestCase):
         atualizacao_horario = self.client.put(
             f"/api/petshops/{petshop.get_json()['petshop']['id']}",
             headers=admin_headers,
-            json={"horario_funcionamento": horario_atualizado},
+            json={
+                "nome_fantasia": "Pet Shop Central Atualizado",
+                "horario_funcionamento": horario_atualizado,
+            },
         )
         self.assertEqual(atualizacao_horario.status_code, 200)
+        self.assertEqual(
+            atualizacao_horario.get_json()["petshop"]["nome_fantasia"],
+            "Pet Shop Central Atualizado",
+        )
         petshops = self.client.get("/api/petshops", headers=admin_headers)
         self.assertEqual(petshops.status_code, 200)
         self.assertEqual(petshops.get_json()[0]["latitude"], -23.5505)
@@ -1821,7 +1830,17 @@ class WebIntegrationTests(unittest.TestCase):
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"PETiskoLocation.buscarPorCep", my_pets_page.data)
         self.assertIn(b"Ajustar ponto no mapa", my_pets_page.data)
+        self.assertIn(b"Editar pet shop", my_pets_page.data)
+        self.assertIn(b"Excluir pet shop", my_pets_page.data)
         self.assertNotIn(b"navigator.geolocation", my_pets_page.data)
+        edit_page = self.client.get(
+            f"/cadastropetshop.html?editar={petshop.get_json()['petshop']['id']}"
+        )
+        self.assertEqual(edit_page.status_code, 200)
+        self.assertIn(b"Salvar altera", edit_page.data)
+        self.assertIn(b"Exibir pet shop no mapa", edit_page.data)
+        self.assertIn(b"PETiskoAPI.hasAccessToken()", edit_page.data)
+        self.assertNotIn(b"possuiSessao()", edit_page.data)
 
         invalid_registration = self.client.post(
             "/api/auth/cadastro",

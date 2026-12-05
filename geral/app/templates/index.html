@@ -38,6 +38,10 @@
         .clickable-icon:hover {
             color: #0d6efd !important;
         }
+        .home-site-header {
+            position: relative;
+            z-index: 1030;
+        }
         /* Estilização do painel de notificações */
         .notification-dropdown {
             width: 320px;
@@ -46,6 +50,7 @@
             border-radius: 6px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.15);
             padding: 0;
+            z-index: 1031;
         }
         /* Bloco do Mapa Quadrado Compacto */
         .map-container {
@@ -171,7 +176,7 @@
     {% set active_page = "index" %}
 
     <!-- Topo / Header -->
-    <header class="bg-white border-bottom">
+    <header class="home-site-header bg-white border-bottom">
         <div class="container-fluid py-2 px-3">
             <div class="row align-items-center justify-content-between">
                 <div class="col-auto">
