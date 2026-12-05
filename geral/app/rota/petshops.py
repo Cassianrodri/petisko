@@ -9,6 +9,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
 from app.modelo.petshop import PetShop
+<<<<<<< HEAD
+=======
+from app.modelo.usuario import Usuario
+from app.uti.validators import validar_telefone
+>>>>>>> 6090b4e (formato)
 
 
 petshops_bp = Blueprint(
@@ -112,6 +117,15 @@ def cadastrar_petshop():
             "erro": "Dados não enviados"
         }), 400
 
+    telefone = dados.get("telefone")
+    if telefone is not None and not isinstance(telefone, str):
+        return jsonify({"erro": "Telefone inválido"}), 400
+    telefone = telefone.strip() if telefone else None
+    if telefone and not validar_telefone(telefone):
+        return jsonify({
+            "erro": "Informe um telefone brasileiro válido com DDD"
+        }), 400
+
     
     nome_fantasia = dados.get("nome_fantasia")
     endereco = dados.get("endereco")
@@ -194,7 +208,7 @@ def cadastrar_petshop():
         nome_fantasia=nome_fantasia,
         razao_social=dados.get("razao_social"),
         cnpj=cnpj,
-        telefone=dados.get("telefone"),
+        telefone=telefone,
         email=dados.get("email"),
         endereco=endereco,
         numero=dados.get("numero"),
@@ -360,6 +374,16 @@ def editar_petshop(petshop_id):
             "erro": "Dados não enviados"
         }), 400
 
+    if "telefone" in dados:
+        telefone = dados["telefone"]
+        if telefone is not None and not isinstance(telefone, str):
+            return jsonify({"erro": "Telefone inválido"}), 400
+        telefone = telefone.strip() if telefone else None
+        if telefone and not validar_telefone(telefone):
+            return jsonify({
+                "erro": "Informe um telefone brasileiro válido com DDD"
+            }), 400
+
     
     if "nome_fantasia" in dados:
 
@@ -398,7 +422,7 @@ def editar_petshop(petshop_id):
             petshop.cnpj = novo_cnpj
 
     if "telefone" in dados:
-        petshop.telefone = dados["telefone"]
+        petshop.telefone = telefone
 
     if "email" in dados:
         petshop.email = dados["email"]

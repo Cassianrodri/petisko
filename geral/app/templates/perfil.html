@@ -115,11 +115,13 @@
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <label class="form-label fw-bold small" for="perfilTelefone">Telefone</label>
-                        <input id="perfilTelefone" type="tel" class="form-control">
+                        <input id="perfilTelefone" type="tel" class="form-control" autocomplete="tel" aria-describedby="perfilTelefoneAjuda">
+                        <div id="perfilTelefoneAjuda" class="form-text">Informe um número brasileiro com DDD.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold small" for="perfilCpf">CPF</label>
-                        <input id="perfilCpf" type="text" class="form-control">
+                        <input id="perfilCpf" type="text" class="form-control" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="perfilCpfAjuda">
+                        <div id="perfilCpfAjuda" class="form-text">Formato: 000.000.000-00. Os dígitos serão validados ao salvar.</div>
                     </div>
                 </div>
                 <div class="text-center mb-4">
@@ -149,7 +151,27 @@
         const perfilForm = document.getElementById("perfilForm");
         const perfilFeedback = document.getElementById("perfilFeedback");
         const meusAlertas = document.getElementById("meusAlertas");
+        const perfilCpf = document.getElementById("perfilCpf");
         let usuarioAtual;
+
+        function formatarCpf(valor) {
+            const digitos = valor.replace(/\D/g, "").slice(0, 11);
+            let formatado = digitos.slice(0, 3);
+            if (digitos.length > 3) {
+                formatado += `.${digitos.slice(3, 6)}`;
+            }
+            if (digitos.length > 6) {
+                formatado += `.${digitos.slice(6, 9)}`;
+            }
+            if (digitos.length > 9) {
+                formatado += `-${digitos.slice(9)}`;
+            }
+            return formatado;
+        }
+
+        perfilCpf.addEventListener("input", () => {
+            perfilCpf.value = formatarCpf(perfilCpf.value);
+        });
 
         function renderizarMeusAlertas(alertas) {
             meusAlertas.replaceChildren();
@@ -201,6 +223,7 @@
                 document.getElementById("perfilNome").value = usuarioAtual.nome || "";
                 document.getElementById("perfilEmail").value = usuarioAtual.email || "";
                 document.getElementById("perfilTelefone").value = usuarioAtual.telefone || "";
+<<<<<<< HEAD
                 document.getElementById("perfilCpf").value = usuarioAtual.cpf || "";
                 if (usuarioAtual.tipo === "admin") {
                     document.getElementById("perfilTitulo").textContent =
@@ -220,6 +243,9 @@
                     );
                     return;
                 }
+=======
+                perfilCpf.value = formatarCpf(usuarioAtual.cpf || "");
+>>>>>>> 6090b4e (formato)
                 await carregarMeusAlertas();
             } catch (error) {
                 PETiskoAPI.showMessage(perfilFeedback, error.message);

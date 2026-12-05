@@ -19,11 +19,15 @@ from app.extt import db
 from app.modelo.animal_perdido import AnimalPerdido
 from app.modelo.pet import Pet
 from app.modelo.usuario import Usuario
+<<<<<<< HEAD
 from app.seguranca.permissoes import (
     ADMIN_EMAIL,
     exigir_tipo,
     sessao_administrador,
 )
+=======
+from app.uti.validators import validar_telefone
+>>>>>>> 6090b4e (formato)
 
 
 animais_perdidos_bp = Blueprint(
@@ -138,6 +142,15 @@ def cadastrar_animal_perdido():
     )
     cidade = dados.get("cidade")
     estado = dados.get("estado")
+    contato = dados.get("contato")
+
+    if contato is not None and not isinstance(contato, str):
+        return jsonify({"erro": "Telefone para contato inválido"}), 400
+    contato = contato.strip() if contato else None
+    if contato and not validar_telefone(contato):
+        return jsonify({
+            "erro": "Informe um telefone brasileiro válido com DDD"
+        }), 400
 
     
     
@@ -292,7 +305,7 @@ def cadastrar_animal_perdido():
         longitude=longitude,
         descricao=dados.get("descricao"),
         foto=dados.get("foto"),
-        contato=dados.get("contato"),
+        contato=contato,
         status="perdido"
     )
 
@@ -420,6 +433,16 @@ def editar_animal_perdido(animal_id):
         return jsonify({
             "erro": "Dados não enviados"
         }), 400
+
+    if "contato" in dados:
+        contato = dados["contato"]
+        if contato is not None and not isinstance(contato, str):
+            return jsonify({"erro": "Telefone para contato inválido"}), 400
+        contato = contato.strip() if contato else None
+        if contato and not validar_telefone(contato):
+            return jsonify({
+                "erro": "Informe um telefone brasileiro válido com DDD"
+            }), 400
 
 
 
@@ -556,7 +579,7 @@ def editar_animal_perdido(animal_id):
 
     if "contato" in dados:
 
-        animal.contato = dados["contato"]
+        animal.contato = contato
 
     
 
