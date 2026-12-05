@@ -783,7 +783,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
 
     def test_petshop_registration_and_updates_validate_phone_numbers(self):
-        headers = self.criar_conta("petshop-telefone@example.com")
+        headers = self.criar_admin()
         dados_petshop = {
             "nome_fantasia": "Pet Shop com telefone",
             "endereco": "Rua Um, 10",

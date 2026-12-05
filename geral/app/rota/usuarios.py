@@ -4,16 +4,13 @@ from werkzeug.security import generate_password_hash
 
 from app.extt import db
 from app.modelo.usuario import Usuario
-<<<<<<< HEAD
 from app.seguranca.permissoes import ADMIN_EMAIL
-=======
 from app.uti.validators import (
     formatar_cpf,
     normalizar_cpf,
     validar_cpf,
     validar_telefone,
 )
->>>>>>> 6090b4e (formato)
 
 usuario_bp = Blueprint("usuario", __name__, url_prefix="/api/usuarios")
 
@@ -38,25 +35,11 @@ def cadastrar_usuario():
         }), 400
 
     cpf = dados.get("cpf")
-<<<<<<< HEAD
-    if tipo != "tutor":
-=======
     telefone = dados.get("telefone")
-    if not isinstance(tipo, str) or tipo not in {
-        "tutor",
-        "petshop",
-    }:
->>>>>>> 6090b4e (formato)
-        return jsonify({
-            "erro": "Tipo de conta inválido"
-        }), 400
+    if tipo != "tutor":
+        return jsonify({"erro": "Tipo de conta inválido"}), 400
 
-<<<<<<< HEAD
     email = email.strip().lower()
-    if email == ADMIN_EMAIL or Usuario.query.filter(
-        func.lower(Usuario.email) == email
-    ).first():
-=======
     if telefone is not None and not isinstance(telefone, str):
         return jsonify({"erro": "Telefone inválido"}), 400
     if cpf is not None and not isinstance(cpf, str):
@@ -73,42 +56,26 @@ def cadastrar_usuario():
     if cpf:
         cpf = normalizar_cpf(cpf)
 
-    if Usuario.query.filter_by(email=email).first():
->>>>>>> 6090b4e (formato)
+    if email == ADMIN_EMAIL or Usuario.query.filter(
+        func.lower(Usuario.email) == email
+    ).first():
         return jsonify({
             "erro": "E-mail já cadastrado"
         }), 409
 
-    if cpf:
-        cpf_existente = Usuario.query.filter(
-            Usuario.cpf.in_((cpf, formatar_cpf(cpf)))
-        ).first()
-    else:
-        cpf_existente = None
-
-    if cpf_existente:
-        return jsonify({
-            "erro": "CPF já cadastrado"
-        }), 409
+    if cpf and Usuario.query.filter(
+        Usuario.cpf.in_((cpf, formatar_cpf(cpf)))
+    ).first():
+        return jsonify({"erro": "CPF já cadastrado"}), 409
 
     usuario = Usuario(
-<<<<<<< HEAD
         nome=nome.strip(),
         email=email,
         senha=generate_password_hash(senha),
-        telefone=dados.get("telefone"),
+        telefone=telefone,
         cpf=cpf,
         tipo="tutor",
     )
-=======
-    nome=nome,
-    email=email,
-    senha=generate_password_hash(senha),
-    telefone=telefone,
-    cpf=cpf,
-    tipo=tipo
-)
->>>>>>> 6090b4e (formato)
 
     db.session.add(usuario)
     db.session.commit()

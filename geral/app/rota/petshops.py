@@ -9,11 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
 from app.modelo.petshop import PetShop
-<<<<<<< HEAD
-=======
-from app.modelo.usuario import Usuario
 from app.uti.validators import validar_telefone
->>>>>>> 6090b4e (formato)
 
 
 petshops_bp = Blueprint(

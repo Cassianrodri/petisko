@@ -19,15 +19,12 @@ from app.extt import db
 from app.modelo.animal_perdido import AnimalPerdido
 from app.modelo.pet import Pet
 from app.modelo.usuario import Usuario
-<<<<<<< HEAD
 from app.seguranca.permissoes import (
     ADMIN_EMAIL,
     exigir_tipo,
     sessao_administrador,
 )
-=======
 from app.uti.validators import validar_telefone
->>>>>>> 6090b4e (formato)
 
 
 animais_perdidos_bp = Blueprint(

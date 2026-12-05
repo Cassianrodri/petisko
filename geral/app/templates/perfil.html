@@ -223,8 +223,7 @@
                 document.getElementById("perfilNome").value = usuarioAtual.nome || "";
                 document.getElementById("perfilEmail").value = usuarioAtual.email || "";
                 document.getElementById("perfilTelefone").value = usuarioAtual.telefone || "";
-<<<<<<< HEAD
-                document.getElementById("perfilCpf").value = usuarioAtual.cpf || "";
+                perfilCpf.value = formatarCpf(usuarioAtual.cpf || "");
                 if (usuarioAtual.tipo === "admin") {
                     document.getElementById("perfilTitulo").textContent =
                         "Administrador PETisko";
@@ -243,9 +242,6 @@
                     );
                     return;
                 }
-=======
-                perfilCpf.value = formatarCpf(usuarioAtual.cpf || "");
->>>>>>> 6090b4e (formato)
                 await carregarMeusAlertas();
             } catch (error) {
                 PETiskoAPI.showMessage(perfilFeedback, error.message);
