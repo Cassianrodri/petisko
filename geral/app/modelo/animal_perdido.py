@@ -87,6 +87,13 @@ class AnimalPerdido(db.Model):
         default="perdido"
     )
 
+    resolvido = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default=db.false(),
+    )
+
     criado_em = db.Column(
         db.DateTime,
         default=datetime.utcnow,

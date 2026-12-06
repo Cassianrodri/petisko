@@ -180,6 +180,7 @@ class Config:
         "SUPPORT_EMAIL",
         "petiskosuporte@gmail.com",
     )
+    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY")
     VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
     VAPID_SUBJECT = os.getenv(

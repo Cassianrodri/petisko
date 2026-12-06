@@ -10,6 +10,7 @@
             <a href="index.html" class="list-group-item list-group-item-action{% if active_page == 'index' %} fw-bold active{% endif %}">página inicial</a>
             <a href="vacinas.html" class="list-group-item list-group-item-action{% if active_page == 'vacinas' %} fw-bold active{% endif %}">vacinas</a>
             <a href="consultas.html" class="list-group-item list-group-item-action{% if active_page == 'consultas' %} fw-bold active{% endif %}">consultas &amp; exames</a>
+            <a href="lembretes.html" class="list-group-item list-group-item-action{% if active_page == 'lembretes' %} fw-bold active{% endif %}">lembretes personalizados</a>
             <a href="meuspets.html" class="list-group-item list-group-item-action{% if active_page == 'meuspets' %} fw-bold active{% endif %}">meus pets</a>
             <a href="mapa.html" class="list-group-item list-group-item-action{% if active_page == 'mapa' %} fw-bold active{% endif %}">pet shops perto de mim</a>
             <a href="animaisperdidos.html" class="list-group-item list-group-item-action{% if active_page == 'animaisperdidos' %} fw-bold active{% endif %}">animais perdidos</a>

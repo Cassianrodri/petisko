@@ -1,10 +1,11 @@
 import json
 import os
+import re
 import runpy
 import tempfile
 import unittest
 from pathlib import Path
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from io import BytesIO
 from unittest.mock import patch
@@ -21,6 +22,7 @@ from app.modelo.petshop import PetShop
 from app.modelo.notificacao import Notificacao
 from app.modelo.notificacao_entrega import NotificacaoEntrega
 from app.modelo.push_subscription import PushSubscription
+from app.modelo.token_recuperacao_senha import TokenRecuperacaoSenha
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
 from config import (
@@ -169,6 +171,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="animaisPerdidosHome"', home_page.data)
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', home_page.data)
         self.assertIn(b"animal.pode_excluir", home_page.data)
+        self.assertIn(b"PETiskoAPI.share", home_page.data)
+        self.assertIn(b"Compartilhar", home_page.data)
         self.assertIn(b"EXEMPLO", home_page.data)
         self.assertNotIn(b"chat.html", home_page.data)
         self.assertEqual(self.client.get("/chat.html").status_code, 404)
@@ -245,6 +249,13 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertIn(b"/api/vacinas/cadastrar", response.data)
             self.assertNotIn(b"veterinario", response.data.lower())
 
+        reminders_page = self.client.get("/lembretes.html")
+        self.assertEqual(reminders_page.status_code, 200)
+        self.assertIn(b'id="lembreteForm"', reminders_page.data)
+        self.assertIn(b"/static/js/lembretes.js", reminders_page.data)
+        self.assertIn(b"Gerenciar lembretes", home_page.data)
+        self.assertIn(b"lembretes.html", reminders_page.data)
+
         registration_page = self.client.get("/cadastro.html")
         self.assertNotIn(b"veterinario", registration_page.data.lower())
         self.assertNotIn(b"tipoCadastro", registration_page.data)
@@ -270,7 +281,12 @@ class WebIntegrationTests(unittest.TestCase):
         lost_animals_page = self.client.get("/animaisperdidos.html")
         self.assertIn(b'PETiskoAPI.request("/api/animais-perdidos")', lost_animals_page.data)
         self.assertIn(b"alerta.pode_excluir", lost_animals_page.data)
+        self.assertIn(b"alerta.pode_resolver", lost_animals_page.data)
+        self.assertIn(b"PETiskoAPI.share", lost_animals_page.data)
+        self.assertIn(b"anuncio-${alerta.id}", lost_animals_page.data)
+        self.assertIn(b"Marcar como resolvido", lost_animals_page.data)
         self.assertIn("Remover anúncio".encode(), lost_animals_page.data)
+        self.assertIn(b"animal.pode_resolver", home_page.data)
         self.assertNotIn(b"chat.html", lost_animals_page.data)
         self.assertIn(b'id="alertaForm" hidden', lost_animals_page.data)
         self.assertIn(b'id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden', lost_animals_page.data)
@@ -481,7 +497,7 @@ class WebIntegrationTests(unittest.TestCase):
         }
         with (
             patch.dict(self.app.config, smtp_config),
-            patch("app.rota.suporte.smtplib.SMTP") as smtp_factory,
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
         ):
             smtp = smtp_factory.return_value.__enter__.return_value
             smtp.send_message.return_value = {}
@@ -517,7 +533,7 @@ class WebIntegrationTests(unittest.TestCase):
         }
         with (
             patch.dict(self.app.config, smtp_config),
-            patch("app.rota.suporte.smtplib.SMTP") as smtp_factory,
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
         ):
             smtp = smtp_factory.return_value.__enter__.return_value
             smtp.send_message.side_effect = OSError("SMTP offline")
@@ -704,6 +720,271 @@ class WebIntegrationTests(unittest.TestCase):
             },
         )
         self.assertEqual(novo_login.status_code, 200)
+
+    def test_password_recovery_sends_hashed_expiring_one_time_token(self):
+        self.criar_conta("recuperar@example.com")
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "PUBLIC_BASE_URL": "https://petisko.example",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp = smtp_factory.return_value.__enter__.return_value
+            smtp.send_message.return_value = {}
+            solicitado = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "recuperar@example.com"},
+            )
+
+        self.assertEqual(solicitado.status_code, 202)
+        mensagem = smtp.send_message.call_args.args[0]
+        self.assertEqual(mensagem["To"], "recuperar@example.com")
+        self.assertEqual(
+            mensagem["Subject"],
+            "Redefinição da senha do PETisko",
+        )
+        texto_email = mensagem.get_body(
+            preferencelist=("plain",)
+        ).get_content()
+        token = re.search(
+            r"#token=([A-Za-z0-9_-]+)",
+            texto_email,
+        ).group(1)
+        self.assertIn(
+            "https://petisko.example/recuperar_senha.html#token=",
+            texto_email,
+        )
+
+        with self.app.app_context():
+            token_salvo = TokenRecuperacaoSenha.query.one()
+            self.assertNotEqual(token_salvo.token_hash, token)
+            self.assertEqual(len(token_salvo.token_hash), 64)
+            self.assertGreater(
+                token_salvo.expira_em,
+                datetime.now(timezone.utc).replace(tzinfo=None),
+            )
+
+        redefinido = self.client.post(
+            "/api/auth/redefinir-senha",
+            json={"token": token, "nova_senha": "senha-recuperada"},
+        )
+        self.assertEqual(redefinido.status_code, 200)
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/login",
+                json={
+                    "email": "recuperar@example.com",
+                    "senha": "senha-recuperada",
+                },
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/redefinir-senha",
+                json={"token": token, "nova_senha": "outra-senha"},
+            ).status_code,
+            400,
+        )
+
+    def test_password_recovery_response_does_not_disclose_account_existence(self):
+        self.criar_conta("existe@example.com")
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "PUBLIC_BASE_URL": "https://petisko.example",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp_factory.return_value.__enter__.return_value.send_message.return_value = {}
+            existente = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "existe@example.com"},
+            )
+            reenvio = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "existe@example.com"},
+            )
+            inexistente = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "nao-existe@example.com"},
+            )
+
+        self.assertEqual(existente.status_code, 202)
+        self.assertEqual(reenvio.status_code, 202)
+        self.assertEqual(inexistente.status_code, 202)
+        self.assertEqual(existente.get_json(), inexistente.get_json())
+        smtp_factory.return_value.__enter__.return_value.send_message.assert_called_once()
+
+    def test_password_recovery_requires_valid_email_and_configured_smtp(self):
+        invalido = self.client.post(
+            "/api/auth/recuperar-senha",
+            json={"email": "endereco-invalido"},
+        )
+        self.assertEqual(invalido.status_code, 400)
+
+        smtp_sem_configuracao = {
+            "SMTP_HOST": None,
+            "SMTP_USERNAME": None,
+            "SMTP_PASSWORD": None,
+            "SMTP_FROM_EMAIL": None,
+        }
+        with patch.dict(self.app.config, smtp_sem_configuracao):
+            indisponivel = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "pessoa@example.com"},
+            )
+        self.assertEqual(indisponivel.status_code, 503)
+
+    def test_password_recovery_requires_public_https_url_in_production(self):
+        smtp_config = {
+            "APP_ENV": "production",
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "PUBLIC_BASE_URL": "",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
+        ):
+            indisponivel = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "pessoa@example.com"},
+            )
+
+        self.assertEqual(indisponivel.status_code, 503)
+        smtp_factory.assert_not_called()
+
+    def test_password_recovery_rejects_expired_token(self):
+        self.criar_conta("token-expirado@example.com")
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "PUBLIC_BASE_URL": "https://petisko.example",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp_factory.return_value.__enter__.return_value.send_message.return_value = {}
+            self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "token-expirado@example.com"},
+            )
+            texto_email = smtp_factory.return_value.__enter__.return_value.send_message.call_args.args[0].get_body(
+                preferencelist=("plain",)
+            ).get_content()
+
+        token = re.search(r"#token=([A-Za-z0-9_-]+)", texto_email).group(1)
+        with self.app.app_context():
+            token_salvo = TokenRecuperacaoSenha.query.one()
+            token_salvo.expira_em = (
+                datetime.now(timezone.utc).replace(tzinfo=None)
+                - timedelta(seconds=1)
+            )
+            db.session.commit()
+
+        expirado = self.client.post(
+            "/api/auth/redefinir-senha",
+            json={"token": token, "nova_senha": "senha-recuperada"},
+        )
+        self.assertEqual(expirado.status_code, 400)
+
+    def test_password_recovery_marks_token_invalid_when_smtp_fails(self):
+        self.criar_conta("smtp-falhou@example.com")
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "PUBLIC_BASE_URL": "https://petisko.example",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp_factory.return_value.__enter__.return_value.send_message.side_effect = OSError(
+                "SMTP offline"
+            )
+            falha = self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "smtp-falhou@example.com"},
+            )
+
+        self.assertEqual(falha.status_code, 502)
+        with self.app.app_context():
+            token_salvo = TokenRecuperacaoSenha.query.one()
+            self.assertIsNotNone(token_salvo.utilizado_em)
+
+    def test_password_recovery_token_is_invalidated_by_account_password_change(self):
+        headers = self.criar_conta("alteracao-senha@example.com")
+        smtp_config = {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_PORT": 587,
+            "SMTP_USERNAME": "support@example.com",
+            "SMTP_PASSWORD": "test-app-password",
+            "SMTP_FROM_EMAIL": "support@example.com",
+            "PUBLIC_BASE_URL": "https://petisko.example",
+        }
+        with (
+            patch.dict(self.app.config, smtp_config),
+            patch("app.servico.email.smtplib.SMTP") as smtp_factory,
+        ):
+            smtp_factory.return_value.__enter__.return_value.send_message.return_value = {}
+            self.client.post(
+                "/api/auth/recuperar-senha",
+                json={"email": "alteracao-senha@example.com"},
+            )
+
+        texto_email = smtp_factory.return_value.__enter__.return_value.send_message.call_args.args[0].get_body(
+            preferencelist=("plain",)
+        ).get_content()
+        token = re.search(r"#token=([A-Za-z0-9_-]+)", texto_email).group(1)
+        alteracao = self.client.put(
+            "/api/auth/configuracoes",
+            headers=headers,
+            json={
+                "pref_email": False,
+                "pref_push": False,
+                "pref_whatsapp": False,
+                "senha_atual": "senha-segura",
+                "nova_senha": "senha-atualizada",
+            },
+        )
+        self.assertEqual(alteracao.status_code, 200)
+        reutilizado = self.client.post(
+            "/api/auth/redefinir-senha",
+            json={"token": token, "nova_senha": "senha-nao-autorizada"},
+        )
+        self.assertEqual(reutilizado.status_code, 400)
+
+    def test_login_and_recovery_page_expose_recovery_forms(self):
+        login = self.client.get("/login.html")
+        self.assertIn(b'href="recuperar_senha.html"', login.data)
+
+        recovery_page = self.client.get("/recuperar_senha.html")
+        self.assertEqual(recovery_page.status_code, 200)
+        self.assertIn(b"/static/js/recuperar_senha.js", recovery_page.data)
+        self.assertIn(b'id="solicitarRecuperacaoForm"', recovery_page.data)
+        self.assertIn(b'id="redefinirSenhaForm"', recovery_page.data)
 
     def test_settings_page_loads_account_handlers_and_root_push_worker(self):
         with self.client.get("/configuracoes.html") as page:
@@ -1710,6 +1991,190 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(invalid_time.status_code, 400)
 
+    def test_personalized_reminder_crud_is_private_and_cleans_deliveries(self):
+        headers = self.criar_conta("lembrete-personalizado@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Nino", "especie": "Cachorro"},
+        )
+        pet_id = pet_response.get_json()["pet"]["id"]
+        event_at = datetime.utcnow() + timedelta(days=2)
+        payload = {
+            "titulo": "Dar medicamento",
+            "mensagem": "Seguir a orientação da veterinária.",
+            "pet_id": pet_id,
+            "evento_em": event_at.isoformat(timespec="minutes"),
+        }
+
+        with patch(
+            "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+        ) as send_email:
+            created = self.client.post(
+                "/api/notificacoes/lembretes",
+                headers=headers,
+                json=payload,
+            )
+        self.assertEqual(created.status_code, 201)
+        send_email.assert_called_once()
+        self.assertIn(
+            "na data e horário escolhidos",
+            send_email.call_args.args[2],
+        )
+        self.assertNotIn("um dia antes", send_email.call_args.args[2])
+        reminder = created.get_json()["lembrete"]
+        self.assertEqual(reminder["titulo"], "Dar medicamento")
+        self.assertEqual(reminder["pet_id"], pet_id)
+        self.assertEqual(reminder["pet_nome"], "Nino")
+        self.assertFalse(reminder["lembrete_enviado"])
+
+        unauthorized = self.client.get("/api/notificacoes/lembretes")
+        self.assertEqual(unauthorized.status_code, 401)
+        other_headers = self.criar_conta("outro-lembrete-personalizado@example.com")
+        self.assertEqual(
+            self.client.get(
+                "/api/notificacoes/lembretes",
+                headers=other_headers,
+            ).get_json(),
+            [],
+        )
+        forbidden_edit = self.client.put(
+            f"/api/notificacoes/lembretes/{reminder['id']}",
+            headers=other_headers,
+            json=payload,
+        )
+        self.assertEqual(forbidden_edit.status_code, 404)
+        forbidden_delete = self.client.delete(
+            f"/api/notificacoes/lembretes/{reminder['id']}",
+            headers=other_headers,
+        )
+        self.assertEqual(forbidden_delete.status_code, 404)
+
+        invalid = self.client.post(
+            "/api/notificacoes/lembretes",
+            headers=headers,
+            json={**payload, "titulo": " ", "evento_em": "ontem"},
+        )
+        self.assertEqual(invalid.status_code, 400)
+        past_date = self.client.post(
+            "/api/notificacoes/lembretes",
+            headers=headers,
+            json={
+                **payload,
+                "evento_em": (
+                    datetime.utcnow() - timedelta(minutes=1)
+                ).isoformat(timespec="minutes"),
+            },
+        )
+        self.assertEqual(past_date.status_code, 400)
+        invalid_pet = self.client.post(
+            "/api/notificacoes/lembretes",
+            headers=headers,
+            json={**payload, "pet_id": 9999},
+        )
+        self.assertEqual(invalid_pet.status_code, 404)
+
+        with self.app.app_context():
+            saved_reminder = db.session.get(Notificacao, reminder["id"])
+            db.session.add(NotificacaoEntrega(
+                notificacao_id=saved_reminder.id,
+                canal="push",
+                evento="confirmacao",
+            ))
+            db.session.commit()
+
+        updated_payload = {
+            **payload,
+            "titulo": "Dar medicamento à noite",
+            "pet_id": None,
+            "evento_em": (
+                datetime.utcnow() + timedelta(days=3)
+            ).isoformat(timespec="minutes"),
+        }
+        with patch(
+            "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+        ):
+            updated = self.client.put(
+                f"/api/notificacoes/lembretes/{reminder['id']}",
+                headers=headers,
+                json=updated_payload,
+            )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(
+            updated.get_json()["lembrete"]["titulo"],
+            "Dar medicamento à noite",
+        )
+        self.assertIsNone(updated.get_json()["lembrete"]["pet_id"])
+        with self.app.app_context():
+            saved_reminder = db.session.get(Notificacao, reminder["id"])
+            self.assertIsNotNone(saved_reminder.email_confirmacao_enviado_em)
+            self.assertIsNone(saved_reminder.email_lembrete_enviado_em)
+            self.assertEqual(
+                NotificacaoEntrega.query.filter_by(
+                    notificacao_id=reminder["id"],
+                ).count(),
+                0,
+            )
+
+        deleted = self.client.delete(
+            f"/api/notificacoes/lembretes/{reminder['id']}",
+            headers=headers,
+        )
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(
+            self.client.get(
+                "/api/notificacoes/lembretes",
+                headers=headers,
+            ).get_json(),
+            [],
+        )
+
+    def test_personalized_reminder_is_delivered_at_selected_time(self):
+        headers = self.criar_conta("entrega-lembrete-personalizado@example.com")
+        event_at = datetime.utcnow() + timedelta(days=1)
+        with patch(
+            "app.rota.notificacoes.enviar_confirmacao",
+            return_value=True,
+        ):
+            created = self.client.post(
+                "/api/notificacoes/lembretes",
+                headers=headers,
+                json={
+                    "titulo": "Administrar remédio",
+                    "mensagem": "Dar uma dose ao Nino.",
+                    "evento_em": event_at.isoformat(timespec="minutes"),
+                },
+            )
+        self.assertEqual(created.status_code, 201)
+        reminder_id = created.get_json()["lembrete"]["id"]
+        now = datetime.utcnow()
+        with self.app.app_context():
+            notification = db.session.get(Notificacao, reminder_id)
+            notification.evento_em = now - timedelta(minutes=1)
+            notification.data_lembrete = notification.evento_em
+            notification.email_confirmacao_enviado_em = now
+            db.session.commit()
+
+            with patch(
+                "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+            ) as send_email:
+                from app.servico.notificacoes_agendadas import (
+                    processar_lembretes_agendados,
+                )
+
+                processar_lembretes_agendados(now)
+                processar_lembretes_agendados(now + timedelta(minutes=1))
+
+            send_email.assert_called_once_with(
+                "entrega-lembrete-personalizado@example.com",
+                "Lembrete: Administrar remédio",
+                "Dar uma dose ao Nino.",
+            )
+            notification = db.session.get(Notificacao, reminder_id)
+            self.assertIsNotNone(notification.email_lembrete_enviado_em)
+            self.assertIsNone(notification.data_lembrete)
+            self.assertFalse(notification.lida)
+
     def test_due_schedule_reminder_sends_email_and_reopens_notification(self):
         headers = self.criar_conta("lembrete@example.com")
         pet_response = self.client.post(
@@ -1764,6 +2229,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b'id="alertaTipoAnuncio"', public_page.data)
         self.assertIn(b'id="alertaPetModo"', public_page.data)
         self.assertIn(b'id="alertaNovoPetNome"', public_page.data)
+        self.assertIn(b'data-filtro-alerta="perdido"', public_page.data)
+        self.assertIn(b'data-filtro-alerta="encontrado"', public_page.data)
         empty_public_feed = self.client.get("/api/animais-perdidos")
         self.assertEqual(empty_public_feed.status_code, 200)
         self.assertEqual(empty_public_feed.get_json(), [])
@@ -1890,6 +2357,90 @@ class WebIntegrationTests(unittest.TestCase):
             self.client.get("/api/pets", headers=headers).get_json(),
             [],
         )
+
+    def test_only_owner_can_resolve_lost_and_found_animal_alerts(self):
+        owner_headers = self.criar_conta("dono-resolve-alerta@example.com")
+        pet_response = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Bidu", "especie": "Cachorro"},
+        )
+        lost_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+            json={
+                "pet_id": pet_response.get_json()["pet"]["id"],
+                "data_desaparecimento": "2026-12-06 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        found_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+            json={
+                "status": "encontrado",
+                "animal": {"nome": "Luna", "especie": "Gato"},
+                "data_desaparecimento": "2026-12-06 16:00:00",
+                "local_desaparecimento": "Rua das Flores",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        self.assertEqual(lost_response.status_code, 201)
+        self.assertEqual(found_response.status_code, 201)
+        lost_id = lost_response.get_json()["animal_perdido"]["id"]
+        found_id = found_response.get_json()["animal_perdido"]["id"]
+        other_headers = self.criar_conta("outro-resolve-alerta@example.com")
+
+        anonymous = self.client.post(
+            f"/api/animais-perdidos/{lost_id}/resolver",
+        )
+        self.assertEqual(anonymous.status_code, 401)
+        forbidden = self.client.post(
+            f"/api/animais-perdidos/{lost_id}/resolver",
+            headers=other_headers,
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        resolved_lost = self.client.post(
+            f"/api/animais-perdidos/{lost_id}/resolver",
+            headers=owner_headers,
+        )
+        self.assertEqual(resolved_lost.status_code, 200)
+        self.assertTrue(
+            resolved_lost.get_json()["animal_perdido"]["resolvido"]
+        )
+        resolved_again = self.client.post(
+            f"/api/animais-perdidos/{lost_id}/resolver",
+            headers=owner_headers,
+        )
+        self.assertEqual(resolved_again.status_code, 200)
+        resolved_found = self.client.post(
+            f"/api/animais-perdidos/{found_id}/resolver",
+            headers=owner_headers,
+        )
+        self.assertEqual(resolved_found.status_code, 200)
+        self.assertTrue(
+            resolved_found.get_json()["animal_perdido"]["resolvido"]
+        )
+
+        owner_feed = self.client.get(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+        ).get_json()
+        self.assertTrue(all(animal["resolvido"] for animal in owner_feed))
+        self.assertTrue(all(not animal["pode_resolver"] for animal in owner_feed))
+        self.assertEqual(
+            {animal["status"] for animal in owner_feed},
+            {"perdido", "encontrado"},
+        )
+        public_feed = self.client.get(
+            "/api/animais-perdidos",
+        ).get_json()
+        self.assertTrue(all(animal["resolvido"] for animal in public_feed))
+        self.assertTrue(all(not animal["pode_resolver"] for animal in public_feed))
 
     def test_tutors_can_report_other_users_lost_animal_alerts_once(self):
         owner_headers = self.criar_conta("dono-denuncia@example.com")

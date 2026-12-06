@@ -9,6 +9,7 @@ from flask import current_app
 from pywebpush import WebPushException, webpush
 
 from app.extt import db
+from app.modelo.notificacao import PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO
 from app.modelo.notificacao_entrega import NotificacaoEntrega
 from app.modelo.push_subscription import PushSubscription
 
@@ -215,7 +216,13 @@ def enviar_canais_notificacao(notificacao, evento="confirmacao"):
 
     if evento == "lembrete":
         titulo = f"Lembrete: {notificacao.titulo}"
-        mensagem = f"Amanhã: {notificacao.mensagem}"
+        mensagem = (
+            notificacao.mensagem
+            if (notificacao.origem or "").startswith(
+                PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO
+            )
+            else f"Amanhã: {notificacao.mensagem}"
+        )
     else:
         titulo = notificacao.titulo
         mensagem = notificacao.mensagem

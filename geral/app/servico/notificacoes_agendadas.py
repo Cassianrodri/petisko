@@ -5,7 +5,10 @@ from flask import current_app
 from sqlalchemy import or_
 
 from app.extt import db
-from app.modelo.notificacao import Notificacao
+from app.modelo.notificacao import (
+    Notificacao,
+    PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO,
+)
 from app.modelo.notificacao_entrega import NotificacaoEntrega
 from app.modelo.usuario import Usuario
 from app.servico.email_notificacoes import enviar_email_notificacao
@@ -112,11 +115,16 @@ def enviar_confirmacao(notificacao):
         enviar_canais_notificacao(notificacao, "confirmacao")
         return True
 
-    lembrete = (
-        "\n\nVocê receberá um lembrete por e-mail um dia antes."
-        if notificacao.data_lembrete
-        else ""
-    )
+    if notificacao.data_lembrete and (
+        notificacao.origem or ""
+    ).startswith(PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO):
+        lembrete = "\n\nVocê receberá este lembrete na data e horário escolhidos."
+    else:
+        lembrete = (
+            "\n\nVocê receberá um lembrete por e-mail um dia antes."
+            if notificacao.data_lembrete
+            else ""
+        )
     try:
         enviar_email_notificacao(
             usuario.email,
@@ -203,4 +211,71 @@ def processar_lembretes_agendados(agora=None):
         notificacao.email_lembrete_enviado_em = agora
         db.session.commit()
 
-    return len(tentativas_pendentes), len(lembretes)
+    lembretes_personalizados = Notificacao.query.filter(
+        Notificacao.origem.like(
+            f"{PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO}%"
+        ),
+        Notificacao.data_lembrete.isnot(None),
+        Notificacao.data_lembrete <= agora,
+    ).all()
+    for notificacao in lembretes_personalizados:
+        usuario = db.session.get(Usuario, notificacao.usuario_id)
+        if not usuario:
+            current_app.logger.error(
+                "Não foi possível enviar lembrete personalizado %s: "
+                "usuário inexistente.",
+                notificacao.id,
+            )
+            continue
+
+        primeiro_envio = notificacao.email_lembrete_tentado_em is None
+        if primeiro_envio:
+            notificacao.lida = False
+
+        if not usuario.pref_email:
+            notificacao.email_lembrete_tentado_em = agora
+            notificacao.email_lembrete_enviado_em = agora
+            notificacao.data_lembrete = None
+            db.session.commit()
+            enviar_canais_notificacao(notificacao, "lembrete")
+            continue
+
+        if notificacao.email_lembrete_enviado_em:
+            notificacao.data_lembrete = None
+            db.session.commit()
+            enviar_canais_notificacao(notificacao, "lembrete")
+            continue
+
+        if (
+            notificacao.email_lembrete_tentado_em
+            and notificacao.email_lembrete_tentado_em
+            > agora - timedelta(days=1)
+        ):
+            enviar_canais_notificacao(notificacao, "lembrete")
+            continue
+
+        notificacao.email_lembrete_tentado_em = agora
+        db.session.commit()
+        try:
+            enviar_email_notificacao(
+                usuario.email,
+                f"Lembrete: {notificacao.titulo}",
+                notificacao.mensagem,
+            )
+        except (OSError, RuntimeError, smtplib.SMTPException):
+            current_app.logger.exception(
+                "Falha ao enviar lembrete personalizado %s.",
+                notificacao.id,
+            )
+            enviar_canais_notificacao(notificacao, "lembrete")
+            continue
+
+        notificacao.email_lembrete_enviado_em = agora
+        notificacao.data_lembrete = None
+        db.session.commit()
+        enviar_canais_notificacao(notificacao, "lembrete")
+
+    return (
+        len(tentativas_pendentes),
+        len(lembretes) + len(lembretes_personalizados),
+    )

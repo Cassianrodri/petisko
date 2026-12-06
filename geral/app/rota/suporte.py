@@ -1,9 +1,14 @@
 import re
 import smtplib
-import ssl
 from email.message import EmailMessage
 
 from flask import Blueprint, current_app, jsonify, request
+
+from app.servico.email import (
+    SMTPNaoConfigurado,
+    enviar_email,
+    smtp_configurado,
+)
 
 
 suporte_bp = Blueprint("suporte", __name__, url_prefix="/api/suporte")
@@ -47,18 +52,9 @@ def enviar_mensagem():
     if dados.get("website"):
         return jsonify({"erro": "Não foi possível validar o formulário."}), 400
 
-    smtp_host = current_app.config.get("SMTP_HOST")
-    smtp_username = current_app.config.get("SMTP_USERNAME")
-    smtp_password = current_app.config.get("SMTP_PASSWORD")
     smtp_from_email = current_app.config.get("SMTP_FROM_EMAIL")
     support_email = current_app.config.get("SUPPORT_EMAIL")
-    if not all((
-        smtp_host,
-        smtp_username,
-        smtp_password,
-        smtp_from_email,
-        support_email,
-    )):
+    if not smtp_configurado() or not support_email:
         return jsonify({
             "erro": (
                 "O envio de e-mail ainda não está configurado. "
@@ -77,24 +73,15 @@ def enviar_mensagem():
         f"Mensagem:\n{mensagem}"
     )
 
-    smtp_port = current_app.config["SMTP_PORT"]
     try:
-        if smtp_port == 465:
-            with smtplib.SMTP_SSL(
-                smtp_host,
-                smtp_port,
-                timeout=10,
-                context=ssl.create_default_context(),
-            ) as servidor:
-                servidor.login(smtp_username, smtp_password)
-                destinatarios_recusados = servidor.send_message(mensagem_email)
-        else:
-            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as servidor:
-                servidor.ehlo()
-                servidor.starttls(context=ssl.create_default_context())
-                servidor.ehlo()
-                servidor.login(smtp_username, smtp_password)
-                destinatarios_recusados = servidor.send_message(mensagem_email)
+        destinatarios_recusados = enviar_email(mensagem_email)
+    except SMTPNaoConfigurado:
+        return jsonify({
+            "erro": (
+                "O envio de e-mail ainda não está configurado. "
+                "Envie sua mensagem diretamente para o e-mail de suporte."
+            )
+        }), 503
     except (OSError, smtplib.SMTPException):
         current_app.logger.exception("Falha ao enviar mensagem de suporte por e-mail.")
         return jsonify({

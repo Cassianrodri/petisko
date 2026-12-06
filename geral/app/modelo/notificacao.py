@@ -2,6 +2,9 @@ from app.extt import db
 from datetime import datetime
 
 
+PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO = "lembrete-personalizado:"
+
+
 class Notificacao(db.Model):
     __tablename__ = "notificacoes"
 

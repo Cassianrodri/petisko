@@ -1,4 +1,12 @@
+import hashlib
 import hmac
+import html
+import re
+import secrets
+import smtplib
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from urllib.parse import quote, urlsplit
 
 from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import (
@@ -13,6 +21,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from app.extt import db
 from app.modelo.usuario import Usuario
 from app.modelo.push_subscription import PushSubscription
+from app.modelo.token_recuperacao_senha import TokenRecuperacaoSenha
+from app.servico.email import SMTPNaoConfigurado, enviar_email, smtp_configurado
 from app.servico.notificacoes_canais import canais_disponiveis
 from app.seguranca.permissoes import (
     ADMIN_EMAIL,
@@ -28,6 +38,60 @@ from app.uti.validators import (
 
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+TEMPO_EXPIRACAO_RECUPERACAO = timedelta(minutes=30)
+INTERVALO_REENVIO_RECUPERACAO = timedelta(minutes=1)
+
+
+def agora_utc():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def invalidar_token_recuperacao_senha(usuario_id):
+    token = TokenRecuperacaoSenha.query.filter_by(
+        usuario_id=usuario_id
+    ).first()
+    if token and token.utilizado_em is None:
+        token.utilizado_em = agora_utc()
+
+
+def obter_url_publica():
+    url_configurada = current_app.config.get("PUBLIC_BASE_URL")
+    if (
+        current_app.config.get("APP_ENV") == "production"
+        and not url_configurada
+    ):
+        return None
+
+    url = (url_configurada or request.url_root).rstrip("/")
+    try:
+        parsed_url = urlsplit(url)
+    except ValueError:
+        return None
+
+    if (
+        parsed_url.scheme not in {"http", "https"}
+        or not parsed_url.netloc
+        or parsed_url.username
+        or parsed_url.password
+        or parsed_url.query
+        or parsed_url.fragment
+        or (
+            current_app.config.get("APP_ENV") == "production"
+            and parsed_url.scheme != "https"
+        )
+    ):
+        return None
+    return url
+
+
+def resposta_recuperacao_senha():
+    return jsonify({
+        "mensagem": (
+            "Se houver uma conta com este e-mail, enviaremos "
+            "um link para redefinir a senha."
+        )
+    }), 202
 
 
 def representar_usuario(usuario):
@@ -207,6 +271,177 @@ def login():
     }), 200
 
 
+@auth_bp.route("/recuperar-senha", methods=["POST"])
+def solicitar_recuperacao_senha():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Informe o e-mail da sua conta."}), 400
+
+    email = dados.get("email")
+    if (
+        not isinstance(email, str)
+        or len(email.strip()) > 120
+        or not EMAIL_PATTERN.fullmatch(email.strip())
+    ):
+        return jsonify({"erro": "Informe um e-mail válido."}), 400
+    email = email.strip().lower()
+
+    if not smtp_configurado():
+        return jsonify({
+            "erro": "A recuperação de senha está temporariamente indisponível."
+        }), 503
+
+    base_url = obter_url_publica()
+    if not base_url:
+        current_app.logger.error(
+            "PUBLIC_BASE_URL ausente ou inválida para recuperação de senha."
+        )
+        return jsonify({
+            "erro": "A recuperação de senha está temporariamente indisponível."
+        }), 503
+
+    usuario = Usuario.query.filter(
+        func.lower(Usuario.email) == email,
+        Usuario.tipo == "tutor",
+    ).first()
+    if not usuario:
+        return resposta_recuperacao_senha()
+
+    agora = agora_utc()
+    token_salvo = TokenRecuperacaoSenha.query.filter_by(
+        usuario_id=usuario.id
+    ).first()
+    if (
+        token_salvo
+        and token_salvo.utilizado_em is None
+        and token_salvo.expira_em > agora
+        and agora - token_salvo.criado_em < INTERVALO_REENVIO_RECUPERACAO
+    ):
+        return resposta_recuperacao_senha()
+
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    expira_em = agora + TEMPO_EXPIRACAO_RECUPERACAO
+    if token_salvo:
+        token_salvo.token_hash = token_hash
+        token_salvo.criado_em = agora
+        token_salvo.expira_em = expira_em
+        token_salvo.utilizado_em = None
+    else:
+        token_salvo = TokenRecuperacaoSenha(
+            usuario_id=usuario.id,
+            token_hash=token_hash,
+            criado_em=agora,
+            expira_em=expira_em,
+        )
+        db.session.add(token_salvo)
+    db.session.commit()
+
+    url_recuperacao = (
+        f"{base_url}/recuperar_senha.html"
+        f"#token={quote(token, safe='')}"
+    )
+    mensagem = EmailMessage()
+    mensagem["Subject"] = "Redefinição da senha do PETisko"
+    mensagem["From"] = (
+        f"PETisko <{current_app.config['SMTP_FROM_EMAIL']}>"
+    )
+    mensagem["To"] = usuario.email
+    mensagem.set_content(
+        f"Olá, {usuario.nome}.\n\n"
+        "Recebemos uma solicitação para redefinir a senha da sua conta "
+        "PETisko. Use o link abaixo em até 30 minutos:\n\n"
+        f"{url_recuperacao}\n\n"
+        "Se você não solicitou essa alteração, ignore este e-mail."
+    )
+    mensagem.add_alternative(
+        "<p>Olá, "
+        f"{html.escape(usuario.nome)}.</p>"
+        "<p>Recebemos uma solicitação para redefinir a senha da sua conta "
+        "PETisko. Use o link abaixo em até 30 minutos:</p>"
+        f'<p><a href="{html.escape(url_recuperacao, quote=True)}">'
+        "Redefinir senha</a></p>"
+        "<p>Se você não solicitou essa alteração, ignore este e-mail.</p>",
+        subtype="html",
+    )
+
+    try:
+        destinatarios_recusados = enviar_email(mensagem)
+    except SMTPNaoConfigurado:
+        token_salvo.utilizado_em = agora_utc()
+        db.session.commit()
+        current_app.logger.exception(
+            "SMTP deixou de estar configurado durante recuperação de senha."
+        )
+        return jsonify({
+            "erro": "A recuperação de senha está temporariamente indisponível."
+        }), 503
+    except (OSError, smtplib.SMTPException):
+        token_salvo.utilizado_em = agora_utc()
+        db.session.commit()
+        current_app.logger.exception(
+            "Falha ao enviar e-mail de recuperação de senha."
+        )
+        return jsonify({
+            "erro": "Não foi possível enviar o e-mail de recuperação agora."
+        }), 502
+
+    if destinatarios_recusados:
+        token_salvo.utilizado_em = agora_utc()
+        db.session.commit()
+        current_app.logger.error(
+            "SMTP recusou o destinatário de um e-mail de recuperação."
+        )
+        return jsonify({
+            "erro": "Não foi possível enviar o e-mail de recuperação agora."
+        }), 502
+
+    return resposta_recuperacao_senha()
+
+
+@auth_bp.route("/redefinir-senha", methods=["POST"])
+def redefinir_senha():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Dados de redefinição inválidos."}), 400
+
+    token = dados.get("token")
+    nova_senha = dados.get("nova_senha")
+    if not isinstance(token, str) or not token or len(token) > 256:
+        return jsonify({"erro": "O link de recuperação é inválido ou expirou."}), 400
+    if (
+        not isinstance(nova_senha, str)
+        or len(nova_senha) < 6
+        or len(nova_senha) > 128
+    ):
+        return jsonify({
+            "erro": "A nova senha deve ter entre 6 e 128 caracteres."
+        }), 400
+
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    token_salvo = TokenRecuperacaoSenha.query.filter_by(
+        token_hash=token_hash
+    ).first()
+    agora = agora_utc()
+    if (
+        not token_salvo
+        or token_salvo.utilizado_em is not None
+        or token_salvo.expira_em <= agora
+    ):
+        return jsonify({"erro": "O link de recuperação é inválido ou expirou."}), 400
+
+    usuario = db.session.get(Usuario, token_salvo.usuario_id)
+    if not usuario or usuario.tipo != "tutor":
+        return jsonify({"erro": "O link de recuperação é inválido ou expirou."}), 400
+
+    usuario.senha = generate_password_hash(nova_senha)
+    token_salvo.utilizado_em = agora
+    db.session.commit()
+    return jsonify({
+        "mensagem": "Senha redefinida com sucesso. Entre com a nova senha."
+    }), 200
+
+
 @auth_bp.route("/refresh", methods=["POST"])
 @jwt_required(refresh=True)
 def atualizar_token():
@@ -305,6 +540,9 @@ def atualizar_perfil():
     ).first():
         return jsonify({"erro": "CPF já cadastrado"}), 409
 
+    email_alterado = email != usuario.email.strip().lower()
+    if email_alterado:
+        invalidar_token_recuperacao_senha(usuario.id)
     usuario.nome = nome.strip()
     usuario.email = email
     usuario.telefone = telefone
@@ -353,6 +591,7 @@ def atualizar_configuracoes():
 
     nome = nome.strip()
     email = email.strip().lower()
+    email_alterado = email != usuario.email.strip().lower()
     telefone = telefone.strip() if telefone else None
     cidade = cidade.strip() if cidade else None
     if telefone and not validar_telefone(telefone):
@@ -403,6 +642,7 @@ def atualizar_configuracoes():
 
     senha_atual = dados.get("senha_atual")
     nova_senha = dados.get("nova_senha")
+    senha_alterada = False
     if senha_atual or nova_senha:
         if not isinstance(senha_atual, str) or not isinstance(nova_senha, str):
             return jsonify({
@@ -415,7 +655,10 @@ def atualizar_configuracoes():
         if not check_password_hash(usuario.senha, senha_atual):
             return jsonify({"erro": "Senha atual incorreta."}), 401
         usuario.senha = generate_password_hash(nova_senha)
+        senha_alterada = True
 
+    if email_alterado or senha_alterada:
+        invalidar_token_recuperacao_senha(usuario.id)
     usuario.nome = nome
     usuario.email = email
     usuario.telefone = telefone

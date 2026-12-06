@@ -139,7 +139,12 @@
             <button id="abrirCadastroAlerta" type="button" class="btn btn-outline-danger btn-sm mb-3">
                 <i class="bi bi-megaphone me-1"></i>Publicar anúncio
             </button>
-            <div id="alertasFeed" class="text-muted" role="status" aria-live="polite">Carregando animais perdidos...</div>
+            <div id="filtroAlertas" class="btn-group w-100 mb-3" role="group" aria-label="Filtrar anúncios por situação">
+                <button type="button" class="btn btn-dark flex-fill" data-filtro-alerta="todos" aria-pressed="true">Todos</button>
+                <button type="button" class="btn btn-outline-dark flex-fill" data-filtro-alerta="perdido" aria-pressed="false">Perdidos</button>
+                <button type="button" class="btn btn-outline-dark flex-fill" data-filtro-alerta="encontrado" aria-pressed="false">Encontrados</button>
+            </div>
+            <div id="alertasFeed" class="text-muted" role="status" aria-live="polite">Carregando anúncios...</div>
             <p id="alertasAtualizacaoFeedback" class="small text-danger mt-2" role="status" aria-live="polite" hidden></p>
         </section>
         <section id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden>
@@ -281,9 +286,13 @@
         const fotoPetAlerta = document.getElementById("fotoPetAlerta");
         const petSemFotoAlerta = document.getElementById("petSemFotoAlerta");
         const cadastroAlerta = document.getElementById("cadastroAlerta");
+        const botoesFiltroAlerta = document.querySelectorAll("[data-filtro-alerta]");
         let petsDisponiveis = [];
+        let alertasCarregados = null;
+        let filtroAlertaAtual = "todos";
         let fotoPreviewUrl;
         let cadastroAlertaAberto = false;
+        let anuncioCompartilhadoFocado = false;
 
         function carregarAnimais(pets) {
             petsDisponiveis = pets;
@@ -383,16 +392,23 @@
         }
 
         function renderizarAlertas(alertas) {
+            alertasCarregados = alertas;
             alertasFeed.replaceChildren();
-            if (alertas.length === 0) {
+            let alertasVisiveis = alertas.filter((alerta) => (
+                filtroAlertaAtual === "todos"
+                || alerta.status === filtroAlertaAtual
+            ));
+
+            if (alertas.length === 0 && filtroAlertaAtual !== "encontrado") {
                 const aviso = document.createElement("p");
                 aviso.className = "alert alert-info small";
                 aviso.textContent = "Ainda não há anúncios reais publicados. Os cards abaixo são apenas exemplos de como os anúncios aparecem.";
                 alertasFeed.append(aviso);
-                alertas = [
+                alertasVisiveis = [
                     {
                         pet_nome: "Rodolfo",
                         pet_especie: "Gato",
+                        status: "perdido",
                         local_desaparecimento: "Região Central, próximo à praça",
                         cidade: "Ponta Grossa",
                         estado: "PR",
@@ -402,6 +418,7 @@
                     {
                         pet_nome: "Gertrudes",
                         pet_especie: "Galinha",
+                        status: "perdido",
                         local_desaparecimento: "Bairro Nova Rússia",
                         cidade: "Ponta Grossa",
                         estado: "PR",
@@ -409,11 +426,22 @@
                         foto_url: "https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?auto=format&fit=crop&w=800&q=80"
                     }
                 ].map((animal) => ({ ...animal, demonstracao: true }));
+            } else if (alertasVisiveis.length === 0) {
+                const aviso = document.createElement("p");
+                aviso.className = "alert alert-info small";
+                aviso.textContent = filtroAlertaAtual === "perdido"
+                    ? "Não há anúncios de animais perdidos no momento."
+                    : "Não há anúncios de animais encontrados no momento.";
+                alertasFeed.append(aviso);
+                return;
             }
 
-            alertas.forEach((alerta) => {
+            alertasVisiveis.forEach((alerta) => {
                 const card = document.createElement("article");
                 card.className = "pet-feed-card";
+                if (!alerta.demonstracao) {
+                    card.id = `anuncio-${alerta.id}`;
+                }
                 const header = document.createElement("div");
                 header.className = "feed-header";
                 header.textContent = `${alerta.pet_nome || "Animal"} · ${alerta.pet_especie || "Espécie não informada"}`;
@@ -433,6 +461,9 @@
                 badge.textContent = alerta.demonstracao
                     ? "EXEMPLO · NÃO É ANÚNCIO REAL"
                     : alerta.status === "encontrado" ? "ENCONTRADO" : "PERDIDO";
+                const resolvido = document.createElement("span");
+                resolvido.className = "badge bg-success mb-2 ms-1";
+                resolvido.textContent = "RESOLVIDO";
                 const location = document.createElement("p");
                 location.textContent = `Local: ${alerta.local_desaparecimento}, ${alerta.cidade}/${alerta.estado}`;
                 const description = document.createElement("p");
@@ -446,7 +477,11 @@
                     `Peso: ${alerta.pet_peso ? `${alerta.pet_peso} kg` : "Não informado"}`,
                     `Cor: ${alerta.pet_cor || "Não informada"}`
                 ].join(" · ");
-                body.append(badge, location);
+                body.append(badge);
+                if (!alerta.demonstracao && alerta.resolvido) {
+                    body.append(resolvido);
+                }
+                body.append(location);
                 if (!alerta.demonstracao && alerta.data_desaparecimento) {
                     const date = document.createElement("p");
                     date.className = "text-muted";
@@ -466,6 +501,71 @@
                     contact.href = `tel:${alerta.contato.replace(/[^\d+]/g, "")}`;
                     contact.textContent = `Contato: ${alerta.contato}`;
                     body.append(contact);
+                }
+                if (!alerta.demonstracao) {
+                    const compartilhar = document.createElement("button");
+                    compartilhar.type = "button";
+                    compartilhar.className = "btn btn-outline-primary btn-sm ms-2";
+                    compartilhar.textContent = "Compartilhar";
+                    const compartilharFeedback = document.createElement("span");
+                    compartilharFeedback.className = "small ms-2";
+                    compartilharFeedback.setAttribute("role", "status");
+                    compartilharFeedback.setAttribute("aria-live", "polite");
+                    compartilhar.addEventListener("click", async () => {
+                        compartilhar.disabled = true;
+                        compartilharFeedback.textContent = "";
+                        try {
+                            const link = new URL(
+                                "/animaisperdidos.html",
+                                window.location.origin
+                            );
+                            link.hash = `anuncio-${encodeURIComponent(alerta.id)}`;
+                            const resultado = await PETiskoAPI.share({
+                                title: `Anúncio de ${alerta.pet_nome || "animal"} no PETisko`,
+                                text: `${alerta.pet_nome || "Animal"} — ${alerta.status === "encontrado" ? "encontrado" : "perdido"} em ${alerta.local_desaparecimento}, ${alerta.cidade}/${alerta.estado}.`,
+                                url: link.href
+                            });
+                            if (resultado === "cancelled") {
+                                return;
+                            }
+                            compartilharFeedback.className = "small ms-2 text-success";
+                            compartilharFeedback.textContent = resultado === "copied"
+                                ? "Link copiado."
+                                : "Compartilhado.";
+                        } catch (error) {
+                            compartilharFeedback.className = "small ms-2 text-danger";
+                            compartilharFeedback.textContent = error.message;
+                        } finally {
+                            compartilhar.disabled = false;
+                        }
+                    });
+                    body.append(compartilhar, compartilharFeedback);
+                }
+                if (!alerta.demonstracao && alerta.pode_resolver) {
+                    const resolver = document.createElement("button");
+                    resolver.type = "button";
+                    resolver.className = "btn btn-outline-success btn-sm ms-2";
+                    resolver.textContent = "Marcar como resolvido";
+                    resolver.addEventListener("click", async () => {
+                        if (!window.confirm(
+                            "Marcar esta publicação como resolvida? Ela continuará visível com essa indicação."
+                        )) {
+                            return;
+                        }
+                        resolver.disabled = true;
+                        try {
+                            await PETiskoAPI.request(
+                                `/api/animais-perdidos/${encodeURIComponent(alerta.id)}/resolver`,
+                                { method: "POST" }
+                            );
+                            await carregarPagina();
+                        } catch (error) {
+                            PETiskoAPI.showMessage(alertaFeedback, error.message);
+                        } finally {
+                            resolver.disabled = false;
+                        }
+                    });
+                    body.append(resolver);
                 }
                 if (!alerta.demonstracao && alerta.pode_excluir) {
                     const remover = document.createElement("button");
@@ -530,8 +630,34 @@
                 }
                 card.append(body);
                 alertasFeed.append(card);
+                if (
+                    !alerta.demonstracao
+                    && !anuncioCompartilhadoFocado
+                    && window.location.hash === `#anuncio-${alerta.id}`
+                ) {
+                    anuncioCompartilhadoFocado = true;
+                    card.setAttribute("tabindex", "-1");
+                    card.classList.add("border", "border-primary");
+                    card.scrollIntoView({ behavior: "smooth", block: "center" });
+                    card.focus({ preventScroll: true });
+                }
             });
         }
+
+        botoesFiltroAlerta.forEach((botao) => {
+            botao.addEventListener("click", () => {
+                filtroAlertaAtual = botao.dataset.filtroAlerta;
+                botoesFiltroAlerta.forEach((item) => {
+                    const selecionado = item === botao;
+                    item.classList.toggle("btn-dark", selecionado);
+                    item.classList.toggle("btn-outline-dark", !selecionado);
+                    item.setAttribute("aria-pressed", String(selecionado));
+                });
+                if (alertasCarregados !== null) {
+                    renderizarAlertas(alertasCarregados);
+                }
+            });
+        });
 
         alertaPet.addEventListener("change", atualizarDetalhesPet);
         alertaPetModo.addEventListener("change", atualizarModoCadastroPet);

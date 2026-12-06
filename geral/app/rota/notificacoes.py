@@ -1,11 +1,19 @@
+from datetime import datetime
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 
 from app.extt import db
-from app.modelo.notificacao import Notificacao
+from app.modelo.notificacao import (
+    Notificacao,
+    PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO,
+)
+from app.modelo.notificacao_entrega import NotificacaoEntrega
+from app.modelo.pet import Pet
 from app.modelo.push_subscription import PushSubscription
+from app.servico.notificacoes_agendadas import enviar_confirmacao
 from app.servico.notificacoes_canais import canais_disponiveis, hash_endpoint
 
 
@@ -36,6 +44,228 @@ def _serializar(notificacao):
         "lida": notificacao.lida,
         "criado_em": notificacao.criado_em.isoformat(sep=" "),
     }
+
+
+def _serializar_lembrete(notificacao):
+    pet = (
+        db.session.get(Pet, notificacao.pet_id)
+        if notificacao.pet_id is not None
+        else None
+    )
+    return {
+        "id": notificacao.id,
+        "titulo": notificacao.titulo,
+        "mensagem": notificacao.mensagem,
+        "pet_id": notificacao.pet_id,
+        "pet_nome": pet.nome if pet else None,
+        "evento_em": (
+            notificacao.evento_em.isoformat(sep=" ")
+            if notificacao.evento_em
+            else None
+        ),
+        "lembrete_enviado": notificacao.data_lembrete is None,
+        "lida": notificacao.lida,
+    }
+
+
+def _validar_dados_lembrete(dados, usuario_id):
+    if not isinstance(dados, dict):
+        return None, (jsonify({"erro": "Envie os dados do lembrete."}), 400)
+
+    titulo = dados.get("titulo")
+    if not isinstance(titulo, str) or not titulo.strip():
+        return None, (jsonify({"erro": "O título do lembrete é obrigatório."}), 400)
+    titulo = titulo.strip()
+    if len(titulo) > 150:
+        return None, (jsonify({"erro": "O título deve ter no máximo 150 caracteres."}), 400)
+
+    mensagem = dados.get("mensagem", "")
+    if not isinstance(mensagem, str):
+        return None, (jsonify({"erro": "A descrição do lembrete é inválida."}), 400)
+    mensagem = mensagem.strip()
+    if len(mensagem) > 2000:
+        return None, (
+            jsonify({"erro": "A descrição deve ter no máximo 2000 caracteres."}),
+            400,
+        )
+
+    evento_em = dados.get("evento_em")
+    if not isinstance(evento_em, str):
+        return None, (
+            jsonify({"erro": "Informe a data e o horário do lembrete."}),
+            400,
+        )
+    try:
+        evento_em = datetime.fromisoformat(evento_em)
+    except ValueError:
+        return None, (
+            jsonify({"erro": "A data e o horário do lembrete são inválidos."}),
+            400,
+        )
+    if evento_em.tzinfo is not None:
+        evento_em = evento_em.replace(tzinfo=None)
+    if evento_em <= datetime.utcnow():
+        return None, (
+            jsonify({"erro": "Escolha uma data e horário futuros."}),
+            400,
+        )
+
+    pet_id = dados.get("pet_id")
+    if pet_id in (None, ""):
+        pet_id = None
+    elif (
+        not isinstance(pet_id, int)
+        or isinstance(pet_id, bool)
+        or pet_id <= 0
+    ):
+        return None, (jsonify({"erro": "O pet selecionado é inválido."}), 400)
+    elif not Pet.query.filter_by(
+        id=pet_id,
+        usuario_id=usuario_id,
+    ).first():
+        return None, (jsonify({"erro": "Pet não encontrado."}), 404)
+
+    if not mensagem:
+        mensagem = (
+            f"{titulo} em {evento_em.strftime('%d/%m/%Y às %H:%M')}."
+        )
+    return {
+        "titulo": titulo,
+        "mensagem": mensagem,
+        "pet_id": pet_id,
+        "evento_em": evento_em,
+    }, None
+
+
+def _lembrete_do_usuario(lembrete_id, usuario_id):
+    return Notificacao.query.filter_by(
+        id=lembrete_id,
+        usuario_id=usuario_id,
+    ).filter(
+        Notificacao.origem.like(
+            f"{PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO}%"
+        )
+    ).first()
+
+
+def _resposta_com_aviso_email(notificacao, email_enviado, mensagem):
+    resposta = {
+        "mensagem": mensagem,
+        "lembrete": _serializar_lembrete(notificacao),
+    }
+    if not email_enviado:
+        resposta["aviso_email"] = (
+            "O lembrete foi salvo, mas não foi possível enviar o e-mail "
+            "de confirmação."
+        )
+    return resposta
+
+
+@notificacoes_bp.route("/lembretes", methods=["GET"])
+def listar_lembretes_personalizados():
+    usuario_id = _usuario_id()
+    lembretes = Notificacao.query.filter_by(
+        usuario_id=usuario_id,
+    ).filter(
+        Notificacao.origem.like(
+            f"{PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO}%"
+        )
+    ).order_by(
+        Notificacao.evento_em.asc(),
+        Notificacao.id.asc(),
+    ).all()
+    return jsonify([
+        _serializar_lembrete(lembrete)
+        for lembrete in lembretes
+    ]), 200
+
+
+@notificacoes_bp.route("/lembretes", methods=["POST"])
+def criar_lembrete_personalizado():
+    usuario_id = _usuario_id()
+    dados, erro = _validar_dados_lembrete(
+        request.get_json(silent=True),
+        usuario_id,
+    )
+    if erro:
+        return erro
+
+    agora = datetime.utcnow()
+    notificacao = Notificacao(
+        usuario_id=usuario_id,
+        pet_id=dados["pet_id"],
+        titulo=dados["titulo"],
+        mensagem=dados["mensagem"],
+        tipo="outro",
+        evento_em=dados["evento_em"],
+        data_lembrete=dados["evento_em"],
+        origem=f"{PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO}{uuid4().hex}",
+        lida=False,
+        criado_em=agora,
+    )
+    db.session.add(notificacao)
+    db.session.commit()
+    email_enviado = enviar_confirmacao(notificacao)
+    return jsonify(_resposta_com_aviso_email(
+        notificacao,
+        email_enviado,
+        "Lembrete criado com sucesso.",
+    )), 201
+
+
+@notificacoes_bp.route("/lembretes/<int:lembrete_id>", methods=["PUT"])
+def editar_lembrete_personalizado(lembrete_id):
+    usuario_id = _usuario_id()
+    notificacao = _lembrete_do_usuario(lembrete_id, usuario_id)
+    if not notificacao:
+        return jsonify({"erro": "Lembrete não encontrado."}), 404
+
+    dados, erro = _validar_dados_lembrete(
+        request.get_json(silent=True),
+        usuario_id,
+    )
+    if erro:
+        return erro
+
+    NotificacaoEntrega.query.filter_by(
+        notificacao_id=notificacao.id,
+    ).delete(synchronize_session=False)
+    notificacao.pet_id = dados["pet_id"]
+    notificacao.titulo = dados["titulo"]
+    notificacao.mensagem = dados["mensagem"]
+    notificacao.evento_em = dados["evento_em"]
+    notificacao.data_lembrete = dados["evento_em"]
+    notificacao.lida = False
+    notificacao.email_confirmacao_enviado_em = None
+    notificacao.email_confirmacao_tentado_em = None
+    notificacao.email_lembrete_enviado_em = None
+    notificacao.email_lembrete_tentado_em = None
+    db.session.commit()
+
+    email_enviado = enviar_confirmacao(notificacao)
+    return jsonify(_resposta_com_aviso_email(
+        notificacao,
+        email_enviado,
+        "Lembrete atualizado com sucesso.",
+    )), 200
+
+
+@notificacoes_bp.route(
+    "/lembretes/<int:lembrete_id>",
+    methods=["DELETE"],
+)
+def excluir_lembrete_personalizado(lembrete_id):
+    usuario_id = _usuario_id()
+    notificacao = _lembrete_do_usuario(lembrete_id, usuario_id)
+    if not notificacao:
+        return jsonify({"erro": "Lembrete não encontrado."}), 404
+
+    NotificacaoEntrega.query.filter_by(
+        notificacao_id=notificacao.id,
+    ).delete(synchronize_session=False)
+    db.session.delete(notificacao)
+    db.session.commit()
+    return jsonify({"mensagem": "Lembrete excluído com sucesso."}), 200
 
 
 @notificacoes_bp.route("", methods=["GET"])

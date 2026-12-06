@@ -215,6 +215,7 @@
                                 <small>Carregando notificações...</small>
                                 </div>
                             </div>
+                            <a href="/lembretes.html" class="dropdown-item text-center border-top py-2">Gerenciar lembretes</a>
                         </div>
                     </div>
 
@@ -477,12 +478,19 @@
                     : animal.status === "encontrado"
                         ? "ANIMAL ENCONTRADO"
                         : "ANIMAL PERDIDO";
+                const resolvido = document.createElement("span");
+                resolvido.className = "badge bg-success mb-2";
+                resolvido.textContent = "RESOLVIDO";
                 const local = document.createElement("p");
                 local.textContent = `Local: ${animal.local_desaparecimento}, ${animal.cidade}/${animal.estado}`;
                 const descricao = document.createElement("p");
                 descricao.className = "text-muted mb-2";
                 descricao.textContent = animal.descricao || "";
-                corpo.append(situacao, local, descricao);
+                corpo.append(situacao);
+                if (!animal.demonstracao && animal.resolvido) {
+                    corpo.append(resolvido);
+                }
+                corpo.append(local, descricao);
 
                 if (animal.contato) {
                     const contato = document.createElement("a");
@@ -490,6 +498,71 @@
                     contato.href = `tel:${animal.contato.replace(/[^\d+]/g, "")}`;
                     contato.textContent = `Contato: ${animal.contato}`;
                     corpo.append(contato);
+                }
+                if (!animal.demonstracao) {
+                    const compartilhar = document.createElement("button");
+                    compartilhar.type = "button";
+                    compartilhar.className = "btn btn-outline-primary btn-sm ms-2";
+                    compartilhar.textContent = "Compartilhar";
+                    const compartilharFeedback = document.createElement("span");
+                    compartilharFeedback.className = "small ms-2";
+                    compartilharFeedback.setAttribute("role", "status");
+                    compartilharFeedback.setAttribute("aria-live", "polite");
+                    compartilhar.addEventListener("click", async () => {
+                        compartilhar.disabled = true;
+                        compartilharFeedback.textContent = "";
+                        try {
+                            const link = new URL(
+                                "/animaisperdidos.html",
+                                window.location.origin
+                            );
+                            link.hash = `anuncio-${encodeURIComponent(animal.id)}`;
+                            const resultado = await PETiskoAPI.share({
+                                title: `Anúncio de ${animal.pet_nome || "animal"} no PETisko`,
+                                text: `${animal.pet_nome || "Animal"} — ${animal.status === "encontrado" ? "encontrado" : "perdido"} em ${animal.local_desaparecimento}, ${animal.cidade}/${animal.estado}.`,
+                                url: link.href
+                            });
+                            if (resultado === "cancelled") {
+                                return;
+                            }
+                            compartilharFeedback.className = "small ms-2 text-success";
+                            compartilharFeedback.textContent = resultado === "copied"
+                                ? "Link copiado."
+                                : "Compartilhado.";
+                        } catch (error) {
+                            compartilharFeedback.className = "small ms-2 text-danger";
+                            compartilharFeedback.textContent = error.message;
+                        } finally {
+                            compartilhar.disabled = false;
+                        }
+                    });
+                    corpo.append(compartilhar, compartilharFeedback);
+                }
+                if (!animal.demonstracao && animal.pode_resolver) {
+                    const resolver = document.createElement("button");
+                    resolver.type = "button";
+                    resolver.className = "btn btn-outline-success btn-sm ms-2";
+                    resolver.textContent = "Marcar como resolvido";
+                    resolver.addEventListener("click", async () => {
+                        if (!window.confirm(
+                            "Marcar esta publicação como resolvida? Ela continuará visível com essa indicação."
+                        )) {
+                            return;
+                        }
+                        resolver.disabled = true;
+                        try {
+                            await PETiskoAPI.request(
+                                `/api/animais-perdidos/${encodeURIComponent(animal.id)}/resolver`,
+                                { method: "POST" }
+                            );
+                            await atualizarAnimaisPerdidosHome();
+                        } catch (error) {
+                            window.alert(error.message);
+                        } finally {
+                            resolver.disabled = false;
+                        }
+                    });
+                    corpo.append(resolver);
                 }
                 if (!animal.demonstracao && animal.pode_excluir) {
                     const remover = document.createElement("button");

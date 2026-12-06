@@ -125,6 +125,48 @@ window.PETiskoAPI = {
         return enviarBlob(url, options);
     },
 
+    async share(content) {
+        if (typeof navigator.share === "function") {
+            try {
+                await navigator.share(content);
+                return "shared";
+            } catch (error) {
+                if (error.name === "AbortError") {
+                    return "cancelled";
+                }
+            }
+        }
+
+        if (navigator.clipboard?.writeText) {
+            try {
+                await navigator.clipboard.writeText(content.url);
+                return "copied";
+            } catch (_error) {
+                if (typeof document.execCommand !== "function") {
+                    throw new Error("Não foi possível copiar o link.");
+                }
+            }
+        }
+
+        const campoCopia = document.createElement("textarea");
+        campoCopia.value = content.url;
+        campoCopia.setAttribute("readonly", "");
+        campoCopia.style.position = "fixed";
+        campoCopia.style.opacity = "0";
+        document.body.append(campoCopia);
+        campoCopia.select();
+        let copiado;
+        try {
+            copiado = document.execCommand("copy");
+        } finally {
+            campoCopia.remove();
+        }
+        if (!copiado) {
+            throw new Error("Não foi possível copiar o link.");
+        }
+        return "copied";
+    },
+
     logout(redirecionar = true) {
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");

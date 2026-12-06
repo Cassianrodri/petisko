@@ -69,6 +69,14 @@ Depois de configurá-la, reinicie o servidor. Sem a senha de app, o Gmail recusa
 o envio automático e o formulário oferece abrir o aplicativo de e-mail do
 visitante como alternativa.
 
+Na página de login, "Esqueceu a senha?" envia um link de recuperação para o
+e-mail cadastrado. O token expira em 30 minutos, só pode ser usado uma vez e
+fica armazenado no banco somente como hash. Em desenvolvimento, o link usa o
+endereço da solicitação. Em produção, configure `PUBLIC_BASE_URL` com a URL
+HTTPS pública do site; sem ela, o endpoint não envia links de recuperação.
+A recuperação é exclusiva para contas de tutor; a senha administrativa é
+definida por `PETISKO_ADMIN_PASSWORD`.
+
 Para produção, configure `DATABASE_URL` nas variáveis de ambiente do provedor
 do site e aplique as migrações antes de iniciar o serviço:
 
@@ -102,6 +110,7 @@ SECRET_KEY=<segredo aleatório com pelo menos 32 caracteres>
 JWT_SECRET_KEY=<outro segredo aleatório com pelo menos 32 caracteres>
 DATABASE_URL=<URL fornecida pelo banco gerenciado>
 CORS_ORIGINS=https://seu-dominio.example
+PUBLIC_BASE_URL=https://seu-dominio.example
 LAYOUT_EDITOR_ENABLED=false
 UPLOAD_FOLDER=<caminho de volume persistente da hospedagem>
 SMTP_HOST=<servidor SMTP>
@@ -223,6 +232,13 @@ está perdido ou se foi encontrado. No caso de um animal perdido, escolha um pet
 já cadastrado ou informe os dados para cadastrá-lo junto ao alerta; nesse caso,
 ele também fica disponível em "Meus Pets". Para um animal encontrado, informe
 os dados apenas no anúncio: ele não é cadastrado em "Meus Pets".
+O autor de um anúncio pode marcá-lo como resolvido; o anúncio permanece visível
+com essa indicação, e o botão deixa de aparecer.
+Os anúncios também podem ser compartilhados para fora do PETisko; o link abre
+a publicação correspondente.
+Na página "Lembretes personalizados", o tutor pode criar, editar e excluir
+lembretes gerais ou associados a um pet; a notificação é enviada no horário
+escolhido, usando os canais ativados nas configurações.
 
 Na página "Meus Pets", o tutor pode excluir somente os próprios pets. A
 exclusão é bloqueada quando há consultas vinculadas, para preservar o

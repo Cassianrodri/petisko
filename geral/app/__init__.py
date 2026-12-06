@@ -16,6 +16,7 @@ from app.modelo.consulta_responsavel import ConsultaResponsavel
 from app.modelo.notificacao import Notificacao
 from app.modelo.notificacao_entrega import NotificacaoEntrega
 from app.modelo.push_subscription import PushSubscription
+from app.modelo.token_recuperacao_senha import TokenRecuperacaoSenha
 from app.modelo.artigo import Artigo
 from app.modelo.acesso_pet import AcessoPet
 

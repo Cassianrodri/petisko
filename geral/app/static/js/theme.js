@@ -102,6 +102,7 @@
         { title: "Página inicial", url: "/index.html", keywords: "inicio home feed principal" },
         { title: "Vacinas", url: "/vacinas.html", keywords: "vacina vacinas dose raiva v8 v10 calendario" },
         { title: "Consultas & exames", url: "/consultas.html", keywords: "consulta consultas exame exames médico veterinario" },
+        { title: "Lembretes personalizados", url: "/lembretes.html", keywords: "lembrete lembretes personalizado medicamento remédio tarefa horário" },
         { title: "Meus pets", url: "/meuspets.html", keywords: "pet pets animais cadastro cachorro gato" },
         { title: "Prontuário do pet", url: "/prontuario.html", keywords: "prontuario historico medico consulta vacina alergia pet" },
         { title: "Pet shops perto de mim", url: "/mapa.html", keywords: "petshop pet shop mapa cep perto veterinaria loja" },

@@ -82,6 +82,7 @@ def transformar_animal(animal, incluir_dados_usuario=True):
         ) else None,
         "contato": animal.contato,
         "status": animal.status,
+        "resolvido": animal.resolvido,
         "criado_em": str(animal.criado_em),
         "atualizado_em": str(animal.atualizado_em)
     }
@@ -443,10 +444,45 @@ def listar_animais_perdidos():
             and not administrador
             and animal.usuario_id != usuario_id
         )
+        dados_animal["pode_resolver"] = bool(
+            usuario_id
+            and not administrador
+            and animal.usuario_id == usuario_id
+            and not animal.resolvido
+        )
         dados_animal["ja_denunciado"] = animal.id in denuncias_usuario
         resultado.append(dados_animal)
 
     return jsonify(resultado), 200
+
+
+@animais_perdidos_bp.route(
+    "/<int:animal_id>/resolver",
+    methods=["POST"],
+)
+@exigir_tipo("tutor")
+def resolver_animal_perdido(animal_id):
+    usuario_id = get_jwt_identity()
+    animal = AnimalPerdido.query.filter_by(id=animal_id).filter(
+        AnimalPerdido.status.in_(("perdido", "encontrado"))
+    ).first()
+    if not animal:
+        return jsonify({"erro": "Anúncio não encontrado"}), 404
+
+    if str(animal.usuario_id) != str(usuario_id):
+        return jsonify({
+            "erro": "Você não tem permissão para resolver este anúncio"
+        }), 403
+
+    if not animal.resolvido:
+        animal.resolvido = True
+        animal.atualizado_em = datetime.utcnow()
+        db.session.commit()
+
+    return jsonify({
+        "mensagem": "Anúncio marcado como resolvido",
+        "animal_perdido": transformar_animal(animal),
+    }), 200
 
 
 @animais_perdidos_bp.route(

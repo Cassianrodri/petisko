@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lembretes personalizados - PETisko</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body { background-color: #fcae49; }
+        .content-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 900px;
+            margin: 30px auto;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .reminder-card {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 16px;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+    {% set active_page = "lembretes" %}
+    <header class="bg-white border-bottom py-2 px-3">
+        <div class="container-fluid d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-link text-dark p-0 fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-label="Abrir menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                {% include "_logo_site.inc" %}
+            </div>
+            <div class="d-flex align-items-center gap-3 text-secondary">
+                {% include "_atalhos_cabecalho.inc" %}
+            </div>
+        </div>
+    </header>
+    {% include "_menu_lateral.inc" %}
+
+    <main class="container px-3">
+        <div class="content-container">
+            <h1 class="h3 fw-bold text-center mb-2">Meus lembretes</h1>
+            <p class="text-center text-muted mb-4">
+                Crie um lembrete para você ou para um pet. A notificação será enviada no horário escolhido; o processamento pode levar alguns minutos.
+            </p>
+            <div id="lembretesFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+
+            <form id="lembreteForm" class="mb-5 pb-4 border-bottom">
+                <h2 id="lembreteFormTitulo" class="h5 fw-bold mb-3">Criar lembrete</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="lembreteTitulo" class="form-label fw-semibold">Título *</label>
+                        <input id="lembreteTitulo" class="form-control" type="text" maxlength="150" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="lembretePet" class="form-label fw-semibold">Associar a um pet (opcional)</label>
+                        <select id="lembretePet" class="form-select">
+                            <option value="">Lembrete geral</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="lembreteData" class="form-label fw-semibold">Data e horário *</label>
+                        <input id="lembreteData" class="form-control" type="datetime-local" required>
+                    </div>
+                    <div class="col-12">
+                        <label for="lembreteMensagem" class="form-label fw-semibold">Detalhes (opcional)</label>
+                        <textarea id="lembreteMensagem" class="form-control" rows="3" maxlength="2000" placeholder="Ex.: Dar o medicamento conforme orientação veterinária."></textarea>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button id="lembreteSalvar" class="btn btn-primary" type="submit">Criar lembrete</button>
+                    <button id="lembreteCancelarEdicao" class="btn btn-outline-secondary" type="button" hidden>Cancelar edição</button>
+                </div>
+            </form>
+
+            <section aria-labelledby="listaLembretesTitulo">
+                <h2 id="listaLembretesTitulo" class="h5 fw-bold mb-3">Lembretes agendados</h2>
+                <div id="listaLembretes" class="d-grid gap-3" role="list" aria-live="polite">
+                    <p class="text-muted">Carregando lembretes...</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/lembretes.js') }}"></script>
+</body>
+</html>
