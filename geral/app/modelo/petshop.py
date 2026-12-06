@@ -22,6 +22,13 @@ class PetShop(db.Model):
         nullable=False
     )
 
+    tipo_estabelecimento = db.Column(
+        db.String(20),
+        nullable=False,
+        default="petshop",
+        server_default="petshop",
+    )
+
     razao_social = db.Column(
         db.String(200),
         nullable=True

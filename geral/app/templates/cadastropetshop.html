@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro de pet shop - PETisko</title>
+    <title>Cadastro de estabelecimento - PETisko</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -36,13 +36,20 @@
     </header>
     <main class="container px-3">
         <section class="content-container">
-            <h1 class="h3 text-center mb-2">Cadastro de pet shop</h1>
+            <h1 class="h3 text-center mb-2">Cadastro de estabelecimento</h1>
             <p class="text-center text-muted mb-4">
-                O cadastro de pet shops está disponível somente para a administração do PETisko.
+                Somente a administração do PETisko pode cadastrar locais.
                 <a href="/login.html">Entrar</a>.
             </p>
             <div id="petshopFeedback" class="alert" role="status" aria-live="polite" hidden></div>
             <form id="cadastroPetshopForm" hidden>
+                <div class="mb-3">
+                    <label class="form-label" for="tipoEstabelecimento">Tipo de estabelecimento *</label>
+                    <select class="form-select" id="tipoEstabelecimento" required>
+                        <option value="petshop">Pet shop</option>
+                        <option value="veterinario">Veterinário / clínica veterinária</option>
+                    </select>
+                </div>
                 <div class="mb-3">
                     <label class="form-label" for="nomeFantasia">Nome fantasia *</label>
                     <input class="form-control" id="nomeFantasia" maxlength="150" required>
@@ -103,14 +110,14 @@
                     <textarea class="form-control" id="descricaoPetshop" rows="3"></textarea>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="fotoPetshopArquivo">Foto do pet shop</label>
+                    <label class="form-label" for="fotoPetshopArquivo">Foto do estabelecimento</label>
                     <input class="form-control" id="fotoPetshopArquivo" type="file" accept="image/jpeg,image/png,image/webp">
                     <small class="form-text text-muted">Opcional. Envie uma imagem JPG, PNG ou WEBP de até 5 MB.</small>
                     <small id="fotoPetshopEdicaoInfo" class="form-text text-muted" hidden>A foto atual será mantida durante a edição.</small>
                 </div>
                 <div id="statusPetshopEdicao" class="form-check mb-3" hidden>
                     <input class="form-check-input" id="ativoPetshop" type="checkbox">
-                    <label class="form-check-label" for="ativoPetshop">Exibir pet shop no mapa</label>
+                    <label class="form-check-label" for="ativoPetshop">Exibir estabelecimento no mapa</label>
                 </div>
                 <div class="mb-3">
                     <fieldset>
@@ -136,9 +143,9 @@
                         <button id="buscarEnderecoExato" class="btn btn-outline-primary btn-sm" type="button">Localizar endereço completo</button>
                         <small id="localizacaoPetshopFeedback" class="text-muted align-self-center" role="status" aria-live="polite">A busca usa o endereço e o número. Clique no mapa ou arraste o marcador para corrigir o ponto.</small>
                     </div>
-                    <div id="petshopLocationMap" class="mt-3" aria-label="Mapa para ajustar a localização exata do pet shop"></div>
+                    <div id="petshopLocationMap" class="mt-3" aria-label="Mapa para ajustar a localização exata do estabelecimento"></div>
                 </div>
-                <button class="btn btn-dark w-100 rounded-pill" type="submit">Cadastrar pet shop</button>
+                <button class="btn btn-dark w-100 rounded-pill" type="submit">Cadastrar estabelecimento</button>
             </form>
         </section>
     </main>
@@ -168,7 +175,7 @@
             if (!PETiskoAPI.hasAccessToken()) {
                 PETiskoAPI.showLoginRequired(
                     feedbackCadastroPetshop,
-                    "Entre como administrador para cadastrar pet shops."
+                    "Entre como administrador para cadastrar estabelecimentos."
                 );
                 return;
             }
@@ -178,7 +185,7 @@
                 if (usuario.tipo !== "admin") {
                     PETiskoAPI.showMessage(
                         feedbackCadastroPetshop,
-                        "Somente a administração do PETisko pode cadastrar pet shops.",
+                        "Somente a administração do PETisko pode cadastrar estabelecimentos.",
                         "info"
                     );
                     return;
@@ -198,7 +205,7 @@
                 PETiskoAPI.showMessage(
                     feedbackCadastroPetshop,
                     error.status === 401
-                        ? "Entre como administrador para cadastrar pet shops."
+                        ? "Entre como administrador para cadastrar estabelecimentos."
                         : error.message,
                     error.status === 401 ? "info" : "danger"
                 );
@@ -233,6 +240,7 @@
             );
             const campos = {
                 nomeFantasia: petshop.nome_fantasia,
+                tipoEstabelecimento: petshop.tipo_estabelecimento || "petshop",
                 razaoSocial: petshop.razao_social,
                 cnpj: petshop.cnpj,
                 telefone: petshop.telefone,
@@ -258,10 +266,10 @@
             document.getElementById("statusPetshopEdicao").hidden = false;
             document.getElementById("fotoPetshopArquivo").disabled = true;
             document.getElementById("fotoPetshopEdicaoInfo").hidden = false;
-            document.querySelector("h1").textContent = "Editar pet shop";
+            document.querySelector("h1").textContent = "Editar estabelecimento";
             document.querySelector("#cadastroPetshopForm button[type='submit']").textContent =
                 "Salvar alterações";
-            document.title = "Editar pet shop - PETisko";
+            document.title = "Editar estabelecimento - PETisko";
             if (petshop.latitude !== null && petshop.longitude !== null) {
                 atualizarLocalizacao(
                     petshop.latitude,
@@ -498,6 +506,7 @@
                 }
 
                 const dadosPetshop = {
+                    tipo_estabelecimento: document.getElementById("tipoEstabelecimento").value,
                     nome_fantasia: document.getElementById("nomeFantasia").value,
                     razao_social: document.getElementById("razaoSocial").value || null,
                     cnpj: document.getElementById("cnpj").value || null,
@@ -541,7 +550,7 @@
                         body: dadosFormulario
                     });
 
-                    PETiskoAPI.showMessage(feedback, "Cadastro do pet shop realizado com sucesso.", "success");
+                    PETiskoAPI.showMessage(feedback, "Cadastro do estabelecimento realizado com sucesso.", "success");
                     form.reset();
                 }
             } catch (error) {

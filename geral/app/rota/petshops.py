@@ -27,6 +27,7 @@ FORMATOS_FOTO = {
         lambda conteudo: conteudo.startswith(b"RIFF") and conteudo[8:12] == b"WEBP",
     ),
 }
+TIPOS_ESTABELECIMENTO = ("petshop", "veterinario")
 
 
 def foto_petshop_url(petshop):
@@ -45,6 +46,7 @@ def transformar_petshop(petshop):
         "id": petshop.id,
         "usuario_id": petshop.usuario_id,
         "nome_fantasia": petshop.nome_fantasia,
+        "tipo_estabelecimento": petshop.tipo_estabelecimento,
         "razao_social": petshop.razao_social,
         "cnpj": petshop.cnpj,
         "telefone": petshop.telefone,
@@ -111,6 +113,12 @@ def cadastrar_petshop():
     if not dados:
         return jsonify({
             "erro": "Dados não enviados"
+        }), 400
+
+    tipo_estabelecimento = dados.get("tipo_estabelecimento", "petshop")
+    if tipo_estabelecimento not in TIPOS_ESTABELECIMENTO:
+        return jsonify({
+            "erro": "O tipo deve ser petshop ou veterinario"
         }), 400
 
     telefone = dados.get("telefone")
@@ -202,6 +210,7 @@ def cadastrar_petshop():
     petshop = PetShop(
         usuario_id=None,
         nome_fantasia=nome_fantasia,
+        tipo_estabelecimento=tipo_estabelecimento,
         razao_social=dados.get("razao_social"),
         cnpj=cnpj,
         telefone=telefone,
@@ -288,6 +297,7 @@ def listar_petshops_para_mapa():
         {
             "id": petshop.id,
             "nome_fantasia": petshop.nome_fantasia,
+            "tipo_estabelecimento": petshop.tipo_estabelecimento,
             "telefone": petshop.telefone,
             "endereco": petshop.endereco,
             "numero": petshop.numero,
@@ -369,6 +379,13 @@ def editar_petshop(petshop_id):
         return jsonify({
             "erro": "Dados não enviados"
         }), 400
+
+    if "tipo_estabelecimento" in dados:
+        if dados["tipo_estabelecimento"] not in TIPOS_ESTABELECIMENTO:
+            return jsonify({
+                "erro": "O tipo deve ser petshop ou veterinario"
+            }), 400
+        petshop.tipo_estabelecimento = dados["tipo_estabelecimento"]
 
     if "telefone" in dados:
         telefone = dados["telefone"]

@@ -120,6 +120,40 @@
             .toLowerCase();
     }
 
+    let dicasSearchIndexPromise;
+    function loadDicasSearchIndex() {
+        if (!dicasSearchIndexPromise) {
+            dicasSearchIndexPromise = fetch("/static/data/dicas.json")
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error(`Falha ao carregar as dicas: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then((dicas) => {
+                    if (!Array.isArray(dicas)) {
+                        throw new Error("A base de dicas possui um formato inválido.");
+                    }
+                    return dicas.map((dica) => {
+                        const conteudo = new DOMParser()
+                            .parseFromString(dica.conteudo, "text/html")
+                            .body.textContent || "";
+                        return {
+                            ...dica,
+                            searchableTitle: normalizeSearchText(dica.titulo),
+                            searchableSummary: normalizeSearchText(dica.resumo),
+                            searchableContent: normalizeSearchText(conteudo),
+                        };
+                    });
+                })
+                .catch((error) => {
+                    dicasSearchIndexPromise = null;
+                    throw error;
+                });
+        }
+        return dicasSearchIndexPromise;
+    }
+
     function initializeGlobalSearch() {
         const icons = document.querySelectorAll("i.bi-search.fs-5");
         icons.forEach((icon) => {
@@ -148,7 +182,9 @@
             container.append(form, results);
             icon.replaceWith(container);
 
+            let searchRequestId = 0;
             async function searchPages(query) {
+                const requestId = ++searchRequestId;
                 const normalizedQuery = normalizeSearchText(query.trim());
                 if (!normalizedQuery) {
                     results.hidden = true;
@@ -157,7 +193,7 @@
                 }
 
                 const words = normalizedQuery.split(/\s+/).filter(Boolean);
-                const matches = searchablePages
+                const pageMatches = searchablePages
                     .map((page) => {
                         const searchable = normalizeSearchText(
                             `${page.title} ${page.keywords}`
@@ -166,9 +202,44 @@
                             (total, word) => total + (searchable.includes(word) ? 1 : 0),
                             0
                         );
-                        return { ...page, score };
+                        return {
+                            ...page,
+                            subtitle: page.url.replace("/", "").replace(".html", ""),
+                            score,
+                        };
                     })
-                    .filter((page) => page.score > 0)
+                    .filter((page) => page.score > 0);
+
+                let dicaMatches = [];
+                let searchError = false;
+                try {
+                    const dicas = await loadDicasSearchIndex();
+                    dicaMatches = dicas
+                        .map((dica) => {
+                            const score = words.reduce((total, word) => {
+                                if (dica.searchableTitle.includes(word)) return total + 4;
+                                if (dica.searchableSummary.includes(word)) return total + 2;
+                                if (dica.searchableContent.includes(word)) return total + 1;
+                                return total;
+                            }, 0);
+                            return {
+                                title: dica.titulo,
+                                url: `/dicas.html?dica=${encodeURIComponent(dica.id)}`,
+                                subtitle: "Dica para tutores",
+                                score,
+                            };
+                        })
+                        .filter((dica) => dica.score > 0);
+                } catch (error) {
+                    console.error("Não foi possível pesquisar as dicas.", error);
+                    searchError = true;
+                }
+
+                if (requestId !== searchRequestId) {
+                    return;
+                }
+
+                const matches = [...pageMatches, ...dicaMatches]
                     .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
                     .slice(0, 6);
 
@@ -176,15 +247,27 @@
                 if (!matches.length) {
                     const empty = document.createElement("div");
                     empty.className = "site-search-empty";
-                    empty.textContent = "Nenhum resultado encontrado.";
+                    empty.textContent = searchError
+                        ? "Não foi possível carregar as dicas. Tente novamente."
+                        : "Nenhum resultado encontrado.";
                     results.append(empty);
                 } else {
-                    matches.forEach((page) => {
+                    matches.forEach((match) => {
                         const link = document.createElement("a");
-                        link.href = page.url;
-                        link.innerHTML = `<strong>${page.title}</strong><small>${page.url.replace("/", "").replace(".html", "")}</small>`;
+                        link.href = match.url;
+                        const title = document.createElement("strong");
+                        title.textContent = match.title;
+                        const subtitle = document.createElement("small");
+                        subtitle.textContent = match.subtitle;
+                        link.append(title, subtitle);
                         results.append(link);
                     });
+                    if (searchError) {
+                        const errorMessage = document.createElement("div");
+                        errorMessage.className = "site-search-empty";
+                        errorMessage.textContent = "Não foi possível carregar as dicas. Tente novamente.";
+                        results.append(errorMessage);
+                    }
                 }
                 results.hidden = false;
             }

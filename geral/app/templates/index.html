@@ -256,7 +256,7 @@
             <div class="col-lg-4">
                 <div class="bg-white rounded shadow-sm overflow-hidden mb-3">
                     <div class="d-flex align-items-center justify-content-between gap-2 p-3 pb-2">
-                        <h2 class="h6 fw-bold mb-0">Pet shops próximos</h2>
+                        <h2 class="h6 fw-bold mb-0">Locais para pets próximos</h2>
                     </div>
                     <form id="buscarCepPetshopsHome" class="px-3 pb-2">
                         <label for="cepPetshopsHome" class="form-label small mb-1">Buscar por CEP</label>
@@ -267,10 +267,10 @@
                         <small id="feedbackCepPetshopsHome" class="text-muted" role="status" aria-live="polite"></small>
                     </form>
                     <div class="map-container">
-                        <div id="mapaPetshopsHome" aria-label="Mapa de pet shops próximos"></div>
+                        <div id="mapaPetshopsHome" aria-label="Mapa de locais para pets próximos"></div>
                     </div>
                     <div id="feedbackMapaHome" class="small text-muted px-3 pt-2" role="status" aria-live="polite">
-                        Carregando pet shops...
+                        Carregando estabelecimentos...
                     </div>
                     <small id="atualizacaoPetshopsHome" class="text-danger px-3" role="status" aria-live="polite" hidden></small>
                     <div id="listaPetshopsHome" class="px-3"></div>
@@ -573,12 +573,12 @@
             mapaHome.on("error", () => {
                 if (!mapaHomePronto) {
                     mapaHomeFeedback.textContent =
-                        "Não foi possível carregar o mapa. A lista de pet shops continua disponível.";
+                        "Não foi possível carregar o mapa. A lista de estabelecimentos continua disponível.";
                 }
             });
         } else {
             mapaHomeFeedback.textContent =
-                "O mapa não carregou. A lista de pet shops continua disponível.";
+                "O mapa não carregou. A lista de estabelecimentos continua disponível.";
         }
 
         function distanciaPetshopHome(origem, petshop) {
@@ -621,13 +621,13 @@
             if (ordenados.length === 0) {
                 mapaHomeFeedback.textContent =
                     semLocalizacao.length > 0
-                        ? `${semLocalizacao.length} pet shop(s) cadastrado(s), mas sem localização no mapa.`
-                        : "Nenhum pet shop ativo cadastrado.";
+                        ? `${semLocalizacao.length} estabelecimento(s) cadastrado(s), mas sem localização no mapa.`
+                        : "Nenhum estabelecimento ativo cadastrado.";
                 return;
             }
             mapaHomeFeedback.textContent = referenciaBuscaHome
-                ? `${ordenados.length} pet shop(s) com localização, ordenados por distância.${semLocalizacao.length ? ` ${semLocalizacao.length} sem localização.` : ""}`
-                : `${ordenados.length} pet shop(s) com localização cadastrada.${semLocalizacao.length ? ` ${semLocalizacao.length} sem localização.` : ""}`;
+                ? `${ordenados.length} estabelecimento(s) com localização, ordenados por distância.${semLocalizacao.length ? ` ${semLocalizacao.length} sem localização.` : ""}`
+                : `${ordenados.length} estabelecimento(s) com localização cadastrada.${semLocalizacao.length ? ` ${semLocalizacao.length} sem localização.` : ""}`;
 
             ordenados.slice(0, 3).forEach((petshop) => {
                 let marcador;
@@ -635,10 +635,19 @@
                     const conteudo = document.createElement("div");
                     const nome = document.createElement("strong");
                     nome.textContent = petshop.nome_fantasia;
+                    const tipo = document.createElement("div");
+                    tipo.className = "small text-muted";
+                    tipo.textContent = petshop.tipo_estabelecimento === "veterinario"
+                        ? "Veterinário"
+                        : "Pet shop";
                     const endereco = document.createElement("div");
                     endereco.textContent = `${petshop.endereco}, ${petshop.cidade}/${petshop.estado}`;
-                    conteudo.append(nome, endereco);
-                    marcador = new maplibregl.Marker()
+                    conteudo.append(nome, tipo, endereco);
+                    marcador = new maplibregl.Marker({
+                        color: petshop.tipo_estabelecimento === "veterinario"
+                            ? "#198754"
+                            : "#dc3545"
+                    })
                         .setLngLat([petshop.longitude, petshop.latitude])
                         .setPopup(new maplibregl.Popup().setDOMContent(conteudo))
                         .addTo(mapaHome);
@@ -650,13 +659,18 @@
                 const nome = document.createElement("strong");
                 nome.className = "d-block small";
                 nome.textContent = petshop.nome_fantasia;
+                const tipo = document.createElement("span");
+                tipo.className = "small text-muted d-block";
+                tipo.textContent = petshop.tipo_estabelecimento === "veterinario"
+                    ? "Veterinário"
+                    : "Pet shop";
                 const detalhes = document.createElement("span");
                 detalhes.className = "small text-muted";
                 detalhes.textContent = [
                     `${petshop.cidade}/${petshop.estado}`,
                     petshop.distancia === null ? null : `${petshop.distancia.toFixed(1)} km`
                 ].filter(Boolean).join(" · ");
-                item.append(nome, detalhes);
+                item.append(nome, tipo, detalhes);
                 if (marcador) {
                     item.classList.add("cursor-pointer");
                     item.setAttribute("role", "button");
@@ -706,13 +720,13 @@
             const feedback = document.getElementById("feedbackCepPetshopsHome");
             const botao = evento.currentTarget.querySelector("button[type='submit']");
             botao.disabled = true;
-            feedback.textContent = "Buscando pet shops próximos ao CEP...";
+            feedback.textContent = "Buscando estabelecimentos próximos ao CEP...";
             try {
                 referenciaBuscaHome = await PETiskoLocation.buscarPorCep(
                     document.getElementById("cepPetshopsHome").value
                 );
                 renderizarPetshopsHome();
-                feedback.textContent = `Pet shops ordenados pela proximidade do CEP ${referenciaBuscaHome.cep}.`;
+                feedback.textContent = `Estabelecimentos ordenados pela proximidade do CEP ${referenciaBuscaHome.cep}.`;
             } catch (error) {
                 feedback.textContent = error.message || "Não foi possível localizar esse CEP.";
             } finally {
@@ -765,10 +779,10 @@
             } catch (error) {
                 if (assinaturaPetshopsHome === undefined) {
                     mapaHomeFeedback.textContent = error.message;
-                    mapaHomeLista.textContent = "Não foi possível carregar os pet shops.";
+                    mapaHomeLista.textContent = "Não foi possível carregar os estabelecimentos.";
                 } else {
                     const feedback = document.getElementById("atualizacaoPetshopsHome");
-                    feedback.textContent = "Não foi possível atualizar os pet shops. Os dados já carregados continuam visíveis.";
+                    feedback.textContent = "Não foi possível atualizar os estabelecimentos. Os dados já carregados continuam visíveis.";
                     feedback.hidden = false;
                 }
             } finally {

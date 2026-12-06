@@ -135,6 +135,22 @@ class WebIntegrationTests(unittest.TestCase):
         response = self.client.get("/__dev/layout-editor")
         self.assertEqual(response.status_code, 404)
 
+    def test_tips_search_data_and_deep_link_are_served(self):
+        with self.client.get("/static/data/dicas.json") as response:
+            self.assertEqual(response.status_code, 200)
+            dicas = response.get_json()
+        self.assertEqual(len(dicas), 80)
+        self.assertIn("Nutrição", dicas[0]["titulo"])
+        self.assertIn("Chocolate", dicas[0]["conteudo"])
+
+        tips_page = self.client.get("/dicas.html")
+        self.assertEqual(tips_page.status_code, 200)
+        self.assertIn(b"/static/data/dicas.json", tips_page.data)
+        self.assertIn(
+            b"URLSearchParams(window.location.search).get('dica')",
+            tips_page.data,
+        )
+
     def test_all_html_templates_are_served(self):
         home_page = self.client.get("/")
         self.assertEqual(home_page.status_code, 200)
@@ -204,8 +220,14 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertIn(b"buscarCepPetshops", response.data)
             self.assertIn(b"PETiskoLocation.buscarPorCep", response.data)
             self.assertIn(b'id="linkCadastrarPetshopMapa"', response.data)
+            self.assertIn(b'id="filtroPetshops"', response.data)
+            self.assertIn(b'id="filtroVeterinarios"', response.data)
             self.assertIn(b'usuario.tipo !== "admin"', response.data)
             self.assertNotIn(b"navigator.geolocation", response.data)
+
+        with self.client.get("/cadastropetshop.html") as response:
+            self.assertIn(b'id="tipoEstabelecimento"', response.data)
+            self.assertIn(b'value="veterinario"', response.data)
 
         with self.client.get("/consultas.html") as response:
             self.assertEqual(response.status_code, 200)
@@ -805,6 +827,10 @@ class WebIntegrationTests(unittest.TestCase):
             json={**dados_petshop, "telefone": "(42) 99999-0000"},
         )
         self.assertEqual(petshop.status_code, 201)
+        self.assertEqual(
+            petshop.get_json()["petshop"]["tipo_estabelecimento"],
+            "petshop",
+        )
         petshop_id = petshop.get_json()["petshop"]["id"]
         telefone_invalido_update = self.client.put(
             f"/api/petshops/{petshop_id}",
@@ -2085,6 +2111,10 @@ class WebIntegrationTests(unittest.TestCase):
         petshops_map = self.client.get("/api/petshops/mapa")
         self.assertEqual(petshops_map.status_code, 200)
         self.assertEqual(petshops_map.get_json()[0]["cep"], "01001-000")
+        self.assertEqual(
+            petshops_map.get_json()[0]["tipo_estabelecimento"],
+            "petshop",
+        )
         self.assertTrue(petshops_map.get_json()[0]["ativo"])
         self.assertEqual(
             petshops_map.get_json()[0]["horario_funcionamento"],
@@ -2100,6 +2130,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"marcadoresPorPetshop.set(petshop.id, marker)", map_page.data)
         self.assertIn(b"hours.js", map_page.data)
         self.assertIn(b'id="filtroAbertosHorarios"', map_page.data)
+        self.assertIn(b'id="filtroPetshops"', map_page.data)
+        self.assertIn(b'id="filtroVeterinarios"', map_page.data)
         self.assertIn(b"PETiskoHours.status", map_page.data)
         self.assertIn(b"tiles.openfreemap.org/styles/liberty", map_page.data)
         self.assertNotIn(b"{s}.tile.openstreetmap.org", map_page.data)
@@ -2115,7 +2147,7 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(edit_page.status_code, 200)
         self.assertIn(b"Salvar altera", edit_page.data)
-        self.assertIn(b"Exibir pet shop no mapa", edit_page.data)
+        self.assertIn(b"Exibir estabelecimento no mapa", edit_page.data)
         self.assertIn(b"PETiskoAPI.hasAccessToken()", edit_page.data)
         self.assertNotIn(b"possuiSessao()", edit_page.data)
 
@@ -2129,6 +2161,48 @@ class WebIntegrationTests(unittest.TestCase):
             },
         )
         self.assertEqual(invalid_registration.status_code, 400)
+
+    def test_admin_can_create_and_reclassify_veterinary_locations(self):
+        admin_headers = self.criar_admin()
+        registration = self.client.post(
+            "/api/petshops",
+            headers=admin_headers,
+            json={
+                "nome_fantasia": "Clínica Veterinária Central",
+                "tipo_estabelecimento": "veterinario",
+                "endereco": "Rua das Flores, 10",
+                "cidade": "São Paulo",
+                "estado": "SP",
+                "latitude": -23.5505,
+                "longitude": -46.6333,
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+        local_id = registration.get_json()["petshop"]["id"]
+        self.assertEqual(
+            registration.get_json()["petshop"]["tipo_estabelecimento"],
+            "veterinario",
+        )
+        public_map = self.client.get("/api/petshops/mapa").get_json()
+        self.assertEqual(public_map[0]["tipo_estabelecimento"], "veterinario")
+
+        updated = self.client.put(
+            f"/api/petshops/{local_id}",
+            headers=admin_headers,
+            json={"tipo_estabelecimento": "petshop"},
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(
+            updated.get_json()["petshop"]["tipo_estabelecimento"],
+            "petshop",
+        )
+
+        invalid_type = self.client.post(
+            "/api/petshops",
+            headers=admin_headers,
+            json={"tipo_estabelecimento": "hotel"},
+        )
+        self.assertEqual(invalid_type.status_code, 400)
 
     def test_pet_deletion_is_owner_only_and_cleans_related_records(self):
         owner_headers = self.criar_conta("tutor-dono-pet@example.com")

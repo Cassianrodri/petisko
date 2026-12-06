@@ -45,6 +45,10 @@ podendo consultar o mapa. Em "Meus Pets" da conta administrativa, é possível
 editar os dados, o status no mapa, o horário e a localização, além de excluir
 um pet shop. A foto atual é mantida durante a edição.
 
+Ao cadastrar um local pela administração, escolha se ele é um pet shop ou um
+veterinário/clínica veterinária. O mapa permite filtrar os estabelecimentos por
+categoria; os locais já existentes são classificados como pet shops.
+
 O formulário de suporte envia a mensagem pelo servidor diretamente para
 `petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
 para `geral/.env` e preencha `SMTP_PASSWORD` com uma senha de app da conta Gmail:
