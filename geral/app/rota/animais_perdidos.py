@@ -14,9 +14,11 @@ from flask_jwt_extended import (
     verify_jwt_in_request,
 )
 from datetime import datetime
+from sqlalchemy.exc import IntegrityError
 
 from app.extt import db
 from app.modelo.animal_perdido import AnimalPerdido
+from app.modelo.denuncia_animal_perdido import DenunciaAnimalPerdido
 from app.modelo.pet import Pet
 from app.modelo.usuario import Usuario
 from app.seguranca.permissoes import (
@@ -38,7 +40,10 @@ FORMATOS_FOTO_PUBLICA = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def transformar_animal(animal, incluir_dados_usuario=True):
-    pet = Pet.query.get(animal.pet_id)
+    pet = (
+        db.session.get(Pet, animal.pet_id)
+        if animal.pet_id is not None else None
+    )
     usuario = (
         Usuario.query.get(animal.usuario_id)
         if incluir_dados_usuario else None
@@ -46,15 +51,15 @@ def transformar_animal(animal, incluir_dados_usuario=True):
     resultado = {
         "id": animal.id,
         "pet_id": animal.pet_id,
-        "pet_nome": pet.nome if pet else None,
-        "pet_especie": pet.especie if pet else None,
-        "pet_raca": pet.raca if pet else None,
-        "pet_sexo": pet.sexo if pet else None,
+        "pet_nome": pet.nome if pet else animal.animal_nome,
+        "pet_especie": pet.especie if pet else animal.animal_especie,
+        "pet_raca": pet.raca if pet else animal.animal_raca,
+        "pet_sexo": pet.sexo if pet else animal.animal_sexo,
         "pet_data_nascimento": str(pet.data_nascimento)
         if pet and pet.data_nascimento else None,
         "pet_peso": float(pet.peso)
         if pet and pet.peso is not None else None,
-        "pet_cor": pet.cor if pet else None,
+        "pet_cor": pet.cor if pet else animal.animal_cor,
         "data_desaparecimento": str(animal.data_desaparecimento),
         "local_desaparecimento": animal.local_desaparecimento,
         "cidade": animal.cidade,
@@ -131,6 +136,8 @@ def cadastrar_animal_perdido():
 
     pet_id = dados.get("pet_id")
     dados_pet = dados.get("pet")
+    dados_animal = dados.get("animal")
+    status = dados.get("status", "perdido")
     data_desaparecimento = dados.get(
         "data_desaparecimento"
     )
@@ -152,27 +159,73 @@ def cadastrar_animal_perdido():
     
     
 
-    if (pet_id is None and dados_pet is None) or (
-        pet_id is not None and dados_pet is not None
-    ):
+    if status not in ("perdido", "encontrado"):
         return jsonify({
-            "erro": "Informe um pet cadastrado ou os dados de um novo pet"
+            "erro": "O tipo do anúncio deve ser perdido ou encontrado"
         }), 400
 
-    if dados_pet is not None and not isinstance(dados_pet, dict):
-        return jsonify({
-            "erro": "Os dados do novo pet são inválidos"
-        }), 400
+    if status == "encontrado":
+        if pet_id is not None or dados_pet is not None:
+            return jsonify({
+                "erro": (
+                    "Um animal encontrado deve ser informado sem associá-lo "
+                    "a um pet cadastrado"
+                )
+            }), 400
+        if not isinstance(dados_animal, dict):
+            return jsonify({
+                "erro": "Informe os dados do animal encontrado"
+            }), 400
+        if (
+            not isinstance(dados_animal.get("nome"), str)
+            or not dados_animal["nome"].strip()
+            or not isinstance(dados_animal.get("especie"), str)
+            or not dados_animal["especie"].strip()
+        ):
+            return jsonify({
+                "erro": "Nome e espécie do animal encontrado são obrigatórios"
+            }), 400
+        limites_animal = {
+            "nome": 100,
+            "especie": 50,
+            "raca": 100,
+            "sexo": 20,
+            "cor": 100,
+        }
+        for campo, limite in limites_animal.items():
+            valor = dados_animal.get(campo)
+            if valor is not None and (
+                not isinstance(valor, str) or len(valor.strip()) > limite
+            ):
+                return jsonify({
+                    "erro": f"O campo {campo} do animal é inválido"
+                }), 400
+    else:
+        if dados_animal is not None:
+            return jsonify({
+                "erro": "Use os dados de um pet para publicar um animal perdido"
+            }), 400
+        if (pet_id is None and dados_pet is None) or (
+            pet_id is not None and dados_pet is not None
+        ):
+            return jsonify({
+                "erro": "Informe um pet cadastrado ou os dados de um novo pet"
+            }), 400
 
-    if dados_pet is not None and (
-        not isinstance(dados_pet.get("nome"), str)
-        or not dados_pet["nome"].strip()
-        or not isinstance(dados_pet.get("especie"), str)
-        or not dados_pet["especie"].strip()
-    ):
-        return jsonify({
-            "erro": "Nome e espécie do novo pet são obrigatórios"
-        }), 400
+        if dados_pet is not None and not isinstance(dados_pet, dict):
+            return jsonify({
+                "erro": "Os dados do novo pet são inválidos"
+            }), 400
+
+        if dados_pet is not None and (
+            not isinstance(dados_pet.get("nome"), str)
+            or not dados_pet["nome"].strip()
+            or not isinstance(dados_pet.get("especie"), str)
+            or not dados_pet["especie"].strip()
+        ):
+            return jsonify({
+                "erro": "Nome e espécie do novo pet são obrigatórios"
+            }), 400
 
     if not data_desaparecimento:
         return jsonify({
@@ -198,42 +251,47 @@ def cadastrar_animal_perdido():
     
 
     pet_novo = None
-    if dados_pet is not None:
-        usuario = db.session.get(Usuario, usuario_id)
-        if not usuario or usuario.tipo != "tutor":
-            return jsonify({
-                "erro": "Sua conta não pode cadastrar um novo pet"
-            }), 403
+    pet = None
+    if status == "perdido":
+        if dados_pet is not None:
+            usuario = db.session.get(Usuario, usuario_id)
+            if not usuario or usuario.tipo != "tutor":
+                return jsonify({
+                    "erro": "Sua conta não pode cadastrar um novo pet"
+                }), 403
 
-        pet_novo = Pet(
-            usuario_id=usuario_id,
-            nome=dados_pet["nome"].strip(),
-            especie=dados_pet["especie"].strip(),
-            raca=dados_pet.get("raca") or None,
-            sexo=dados_pet.get("sexo") or None,
-            cor=dados_pet.get("cor") or None,
-        )
-        pet = pet_novo
-    else:
-        pet = Pet.query.filter_by(
-            id=pet_id,
-            usuario_id=usuario_id
-        ).first()
+            pet_novo = Pet(
+                usuario_id=usuario_id,
+                nome=dados_pet["nome"].strip(),
+                especie=dados_pet["especie"].strip(),
+                raca=dados_pet.get("raca") or None,
+                sexo=dados_pet.get("sexo") or None,
+                cor=dados_pet.get("cor") or None,
+            )
+            pet = pet_novo
+        else:
+            pet = Pet.query.filter_by(
+                id=pet_id,
+                usuario_id=usuario_id
+            ).first()
 
-        if not pet:
-            return jsonify({
-                "erro": "Pet não encontrado ou não pertence ao usuário"
-            }), 404
+            if not pet:
+                return jsonify({
+                    "erro": "Pet não encontrado ou não pertence ao usuário"
+                }), 404
 
-        anuncio_existente = AnimalPerdido.query.filter(
-            AnimalPerdido.pet_id == pet_id,
-            AnimalPerdido.status == "perdido"
-        ).first()
+            anuncio_existente = AnimalPerdido.query.filter(
+                AnimalPerdido.pet_id == pet_id,
+                AnimalPerdido.status == "perdido"
+            ).first()
 
-        if anuncio_existente:
-            return jsonify({
-                "erro": "Este pet já possui um anúncio de desaparecimento ativo"
-            }), 409
+            if anuncio_existente:
+                return jsonify({
+                    "erro": (
+                        "Este pet já possui um anúncio de desaparecimento "
+                        "ativo"
+                    )
+                }), 409
 
         
 
@@ -292,7 +350,25 @@ def cadastrar_animal_perdido():
         db.session.flush()
 
     animal = AnimalPerdido(
-        pet_id=pet.id,
+        pet_id=pet.id if pet else None,
+        animal_nome=(
+            dados_animal["nome"].strip() if dados_animal else None
+        ),
+        animal_especie=(
+            dados_animal["especie"].strip() if dados_animal else None
+        ),
+        animal_raca=(
+            (dados_animal.get("raca") or "").strip() or None
+            if dados_animal else None
+        ),
+        animal_sexo=(
+            (dados_animal.get("sexo") or "").strip() or None
+            if dados_animal else None
+        ),
+        animal_cor=(
+            (dados_animal.get("cor") or "").strip() or None
+            if dados_animal else None
+        ),
         usuario_id=usuario_id,
         data_desaparecimento=data_formatada,
         local_desaparecimento=local_desaparecimento,
@@ -303,7 +379,7 @@ def cadastrar_animal_perdido():
         descricao=dados.get("descricao"),
         foto=dados.get("foto"),
         contato=contato,
-        status="perdido"
+        status=status
     )
 
     db.session.add(animal)
@@ -338,11 +414,20 @@ def listar_animais_perdidos():
         ):
             usuario_id = None
 
-    animais = AnimalPerdido.query.filter_by(
-        status="perdido"
+    animais = AnimalPerdido.query.filter(
+        AnimalPerdido.status.in_(("perdido", "encontrado"))
     ).order_by(
         AnimalPerdido.criado_em.desc()
     ).all()
+
+    denuncias_usuario = set()
+    if usuario_id and not administrador:
+        denuncias_usuario = {
+            animal_id
+            for (animal_id,) in db.session.query(
+                DenunciaAnimalPerdido.animal_perdido_id
+            ).filter_by(usuario_id=usuario_id).all()
+        }
 
     resultado = []
     for animal in animais:
@@ -353,9 +438,76 @@ def listar_animais_perdidos():
         dados_animal["pode_excluir"] = (
             administrador or animal.usuario_id == usuario_id
         )
+        dados_animal["pode_denunciar"] = bool(
+            usuario_id
+            and not administrador
+            and animal.usuario_id != usuario_id
+        )
+        dados_animal["ja_denunciado"] = animal.id in denuncias_usuario
         resultado.append(dados_animal)
 
     return jsonify(resultado), 200
+
+
+@animais_perdidos_bp.route(
+    "/<int:animal_id>/denuncias",
+    methods=["POST"],
+)
+@exigir_tipo("tutor")
+def denunciar_animal_perdido(animal_id):
+    usuario_id = get_jwt_identity()
+    animal = AnimalPerdido.query.filter_by(
+        id=animal_id,
+    ).filter(
+        AnimalPerdido.status.in_(("perdido", "encontrado"))
+    ).first()
+    if not animal:
+        return jsonify({"erro": "Animal perdido não encontrado"}), 404
+
+    if str(animal.usuario_id) == str(usuario_id):
+        return jsonify({
+            "erro": "Você não pode denunciar seu próprio anúncio"
+        }), 403
+
+    dados = request.get_json(silent=True)
+    motivo = dados.get("motivo") if isinstance(dados, dict) else None
+    if not isinstance(motivo, str) or not motivo.strip():
+        return jsonify({"erro": "Informe o motivo da denúncia"}), 400
+
+    motivo = motivo.strip()
+    if len(motivo) > 1000:
+        return jsonify({
+            "erro": "O motivo da denúncia deve ter no máximo 1000 caracteres"
+        }), 400
+
+    if DenunciaAnimalPerdido.query.filter_by(
+        animal_perdido_id=animal.id,
+        usuario_id=usuario_id,
+    ).first():
+        return jsonify({
+            "erro": "Você já denunciou este anúncio"
+        }), 409
+
+    denuncia = DenunciaAnimalPerdido(
+        animal_perdido_id=animal.id,
+        usuario_id=usuario_id,
+        motivo=motivo,
+    )
+    db.session.add(denuncia)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        if DenunciaAnimalPerdido.query.filter_by(
+            animal_perdido_id=animal.id,
+            usuario_id=usuario_id,
+        ).first():
+            return jsonify({
+                "erro": "Você já denunciou este anúncio"
+            }), 409
+        raise
+
+    return jsonify({"mensagem": "Denúncia enviada com sucesso"}), 201
 
 
 @animais_perdidos_bp.route("/meus", methods=["GET"])
@@ -364,7 +516,8 @@ def listar_meus_animais_perdidos():
     usuario_id = get_jwt_identity()
     animais = AnimalPerdido.query.filter_by(
         usuario_id=usuario_id,
-        status="perdido",
+    ).filter(
+        AnimalPerdido.status.in_(("perdido", "encontrado"))
     ).order_by(
         AnimalPerdido.criado_em.desc()
     ).all()
@@ -594,6 +747,14 @@ def editar_animal_perdido(animal_id):
                 "erro": "Status inválido. Use perdido, encontrado ou cancelado"
             }), 400
 
+        if dados["status"] == "perdido" and animal.pet_id is None:
+            return jsonify({
+                "erro": (
+                    "Um anúncio de animal encontrado sem pet cadastrado "
+                    "não pode ser alterado para perdido"
+                )
+            }), 400
+
         animal.status = dados["status"]
 
 
@@ -638,6 +799,9 @@ def excluir_animal_perdido(animal_id):
             "erro": "Você não tem permissão para excluir este anúncio"
         }), 403
 
+    DenunciaAnimalPerdido.query.filter_by(
+        animal_perdido_id=animal.id
+    ).delete()
     db.session.delete(animal)
     db.session.commit()
 

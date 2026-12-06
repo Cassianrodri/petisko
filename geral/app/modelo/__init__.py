@@ -2,6 +2,7 @@ from .usuario import Usuario
 from .pet import Pet
 from .petshop import PetShop
 from .animal_perdido import AnimalPerdido
+from .denuncia_animal_perdido import DenunciaAnimalPerdido
 from .vacina import Vacina
 from .alergia import Alergia
 from .consulta_responsavel import ConsultaResponsavel

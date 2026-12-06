@@ -186,10 +186,12 @@ como dados do projeto. Como esses arquivos fazem parte do projeto, as alteraçõ
 passam a valer para todos quando forem publicadas. Para iniciar sem o editor no
 mesmo terminal, execute `$env:LAYOUT_EDITOR_ENABLED = "0"`.
 
-O feed de animais perdidos pode ser consultado sem login e sem cadastrar um
-pet. Para publicar um alerta, entre na conta e escolha um pet já cadastrado ou
-informe os dados do animal diretamente no formulário. Nesse segundo caso, o pet
-e o alerta são cadastrados juntos e o pet também fica disponível em "Meus Pets".
+O feed de animais perdidos e encontrados pode ser consultado sem login e sem
+cadastrar um pet. Para publicar um alerta, entre na conta e escolha se o animal
+está perdido ou se foi encontrado. No caso de um animal perdido, escolha um pet
+já cadastrado ou informe os dados para cadastrá-lo junto ao alerta; nesse caso,
+ele também fica disponível em "Meus Pets". Para um animal encontrado, informe
+os dados apenas no anúncio: ele não é cadastrado em "Meus Pets".
 
 Na página "Meus Pets", o tutor pode excluir somente os próprios pets. A
 exclusão é bloqueada quando há consultas vinculadas, para preservar o

@@ -13,8 +13,18 @@ class AnimalPerdido(db.Model):
     pet_id = db.Column(
         db.Integer,
         db.ForeignKey("pets.id"),
-        nullable=False
+        nullable=True
     )
+
+    animal_nome = db.Column(db.String(100), nullable=True)
+
+    animal_especie = db.Column(db.String(50), nullable=True)
+
+    animal_raca = db.Column(db.String(100), nullable=True)
+
+    animal_sexo = db.Column(db.String(20), nullable=True)
+
+    animal_cor = db.Column(db.String(100), nullable=True)
 
     usuario_id = db.Column(
         db.Integer,

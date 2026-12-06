@@ -1487,6 +1487,7 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(public_page.status_code, 200)
         self.assertIn(b"30000", public_page.data)
         self.assertIn(b'Consulte os an', public_page.data)
+        self.assertIn(b'id="alertaTipoAnuncio"', public_page.data)
         self.assertIn(b'id="alertaPetModo"', public_page.data)
         self.assertIn(b'id="alertaNovoPetNome"', public_page.data)
         empty_public_feed = self.client.get("/api/animais-perdidos")
@@ -1548,6 +1549,139 @@ class WebIntegrationTests(unittest.TestCase):
                 "/api/auth/perfil",
                 headers=owner_headers,
             ).get_json()["id"]),
+        )
+
+    def test_found_animal_alert_does_not_create_a_pet(self):
+        headers = self.criar_conta("animal-encontrado@example.com")
+        self.assertEqual(
+            self.client.get("/api/pets", headers=headers).get_json(),
+            [],
+        )
+
+        response = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "status": "encontrado",
+                "animal": {
+                    "nome": "Sem identificação",
+                    "especie": "Cachorro",
+                    "raca": None,
+                    "sexo": "Macho",
+                    "cor": "Caramelo",
+                },
+                "data_desaparecimento": "2026-12-06 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        alert = response.get_json()["animal_perdido"]
+        self.assertEqual(alert["status"], "encontrado")
+        self.assertIsNone(alert["pet_id"])
+        self.assertEqual(alert["pet_nome"], "Sem identificação")
+        self.assertEqual(alert["pet_especie"], "Cachorro")
+        self.assertEqual(alert["pet_cor"], "Caramelo")
+        self.assertEqual(
+            self.client.get("/api/pets", headers=headers).get_json(),
+            [],
+        )
+
+        public_alerts = self.client.get("/api/animais-perdidos").get_json()
+        self.assertEqual(len(public_alerts), 1)
+        self.assertEqual(public_alerts[0]["status"], "encontrado")
+        my_alerts = self.client.get(
+            "/api/animais-perdidos/meus",
+            headers=headers,
+        ).get_json()
+        self.assertEqual(len(my_alerts), 1)
+        self.assertEqual(my_alerts[0]["pet_id"], None)
+
+        rejected = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "status": "encontrado",
+                "pet": {"nome": "Não deve ser cadastrado", "especie": "Gato"},
+                "data_desaparecimento": "2026-12-06 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(
+            self.client.get("/api/pets", headers=headers).get_json(),
+            [],
+        )
+
+    def test_tutors_can_report_other_users_lost_animal_alerts_once(self):
+        owner_headers = self.criar_conta("dono-denuncia@example.com")
+        pet = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Bidu", "especie": "Cachorro"},
+        )
+        alert = self.client.post(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+            json={
+                "pet_id": pet.get_json()["pet"]["id"],
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        alert_id = alert.get_json()["animal_perdido"]["id"]
+        reporter_headers = self.criar_conta("denunciante@example.com")
+
+        anonymous_report = self.client.post(
+            f"/api/animais-perdidos/{alert_id}/denuncias",
+            json={"motivo": "Anúncio suspeito"},
+        )
+        self.assertEqual(anonymous_report.status_code, 401)
+
+        own_report = self.client.post(
+            f"/api/animais-perdidos/{alert_id}/denuncias",
+            headers=owner_headers,
+            json={"motivo": "Anúncio suspeito"},
+        )
+        self.assertEqual(own_report.status_code, 403)
+
+        empty_reason = self.client.post(
+            f"/api/animais-perdidos/{alert_id}/denuncias",
+            headers=reporter_headers,
+            json={"motivo": "  "},
+        )
+        self.assertEqual(empty_reason.status_code, 400)
+
+        submitted = self.client.post(
+            f"/api/animais-perdidos/{alert_id}/denuncias",
+            headers=reporter_headers,
+            json={"motivo": "Informação falsa no anúncio"},
+        )
+        self.assertEqual(submitted.status_code, 201)
+        duplicate = self.client.post(
+            f"/api/animais-perdidos/{alert_id}/denuncias",
+            headers=reporter_headers,
+            json={"motivo": "Denúncia repetida"},
+        )
+        self.assertEqual(duplicate.status_code, 409)
+
+        own_feed = self.client.get(
+            "/api/animais-perdidos",
+            headers=reporter_headers,
+        ).get_json()
+        self.assertTrue(own_feed[0]["pode_denunciar"])
+        self.assertTrue(own_feed[0]["ja_denunciado"])
+        self.assertEqual(
+            self.client.get("/api/animais-perdidos").get_json()[0][
+                "ja_denunciado"
+            ],
+            False,
         )
 
     def test_only_owner_or_admin_can_delete_lost_animal_alerts(self):

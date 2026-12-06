@@ -134,8 +134,8 @@
 
     <main class="container feed-container">
         <section id="feedAnimais" class="mt-4 feed-publico">
-            <h1 class="h4 fw-bold mb-3">Animais perdidos</h1>
-            <p class="text-muted">Consulte os anúncios publicados. Não é necessário entrar na conta nem cadastrar um animal. Novos anúncios aparecem automaticamente em até 30 segundos.</p>
+            <h1 class="h4 fw-bold mb-3">Animais perdidos e encontrados</h1>
+            <p class="text-muted">Consulte os anúncios publicados sem entrar na conta. Para publicar, entre na sua conta; animais encontrados podem ser anunciados sem serem cadastrados em Meus Pets. Novos anúncios aparecem automaticamente em até 30 segundos.</p>
             <button id="abrirCadastroAlerta" type="button" class="btn btn-outline-danger btn-sm mb-3">
                 <i class="bi bi-megaphone me-1"></i>Publicar anúncio
             </button>
@@ -143,11 +143,18 @@
             <p id="alertasAtualizacaoFeedback" class="small text-danger mt-2" role="status" aria-live="polite" hidden></p>
         </section>
         <section id="cadastroAlerta" class="pet-feed-card p-3 p-md-4" hidden>
-            <h1 class="h4 fw-bold mb-3"><i class="bi bi-megaphone-fill text-danger me-2"></i>Cadastrar animal perdido</h1>
+            <h1 id="tituloCadastroAlerta" class="h4 fw-bold mb-3"><i class="bi bi-megaphone-fill text-danger me-2"></i>Publicar anúncio de animal</h1>
             <div id="alertaFeedback" class="alert" role="status" aria-live="polite" hidden></div>
             <div id="alertaCadastroInfo" class="alert alert-info mb-3" role="status" aria-live="polite" hidden></div>
             <form id="alertaForm" hidden>
                 <div class="mb-3">
+                    <label class="form-label fw-bold" for="alertaTipoAnuncio">Tipo de anúncio</label>
+                    <select id="alertaTipoAnuncio" class="form-select">
+                        <option value="perdido">Meu animal está perdido</option>
+                        <option value="encontrado">Encontrei um animal</option>
+                    </select>
+                </div>
+                <div id="modoPetAlerta" class="mb-3">
                     <label class="form-label fw-bold" for="alertaPetModo">Como deseja cadastrar o pet?</label>
                     <select id="alertaPetModo" class="form-select">
                         <option value="existente">Escolher um pet já cadastrado</option>
@@ -184,7 +191,7 @@
                     </section>
                 </div>
                 <fieldset id="novoPetCampos" class="border rounded-3 p-3 mb-3" hidden>
-                    <legend class="float-none w-auto px-2 fs-6 fw-bold">Dados do animal perdido</legend>
+                    <legend id="dadosAnimalAlertaTitulo" class="float-none w-auto px-2 fs-6 fw-bold">Dados do animal perdido</legend>
                     <div class="mb-3">
                         <label class="form-label fw-bold" for="alertaNovoPetNome">Nome *</label>
                         <input id="alertaNovoPetNome" type="text" class="form-control" maxlength="100">
@@ -211,13 +218,14 @@
                         <label class="form-label fw-bold" for="alertaNovoPetCor">Cor</label>
                         <input id="alertaNovoPetCor" type="text" class="form-control" maxlength="100">
                     </div>
+                    <small id="animalEncontradoAjuda" class="form-text text-muted mt-2 d-none">Essas informações serão usadas somente neste anúncio e não serão adicionadas a Meus Pets.</small>
                 </fieldset>
                 <div class="mb-3">
-                    <label class="form-label fw-bold" for="alertaData">Quando desapareceu? *</label>
+                    <label id="alertaDataLabel" class="form-label fw-bold" for="alertaData">Quando desapareceu? *</label>
                     <input id="alertaData" type="datetime-local" class="form-control" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold" for="alertaLocal">Local ou referência *</label>
+                    <label id="alertaLocalLabel" class="form-label fw-bold" for="alertaLocal">Local ou referência *</label>
                     <input id="alertaLocal" type="text" class="form-control" maxlength="255" required placeholder="Rua, bairro ou ponto de referência">
                 </div>
                 <div class="row">
@@ -243,7 +251,7 @@
                 <input id="alertaLongitude" type="hidden">
                 <div class="d-flex flex-wrap gap-2">
                     <button id="alertaLocalizacao" type="button" class="btn btn-outline-secondary"><i class="bi bi-geo-alt me-1"></i>Usar minha localização</button>
-                    <button id="alertaSalvar" type="submit" class="btn btn-dark flex-grow-1">Publicar alerta</button>
+                    <button id="alertaSalvar" type="submit" class="btn btn-dark flex-grow-1">Publicar anúncio</button>
                 </div>
                 <small id="alertaGeoFeedback" class="text-muted d-block mt-2">A localização é opcional e só será salva se você autorizar.</small>
             </form>
@@ -266,6 +274,7 @@
         const alertasFeed = document.getElementById("alertasFeed");
         const alertaPet = document.getElementById("alertaPet");
         const alertaPetModo = document.getElementById("alertaPetModo");
+        const alertaTipoAnuncio = document.getElementById("alertaTipoAnuncio");
         const petExistenteCampos = document.getElementById("petExistenteCampos");
         const novoPetCampos = document.getElementById("novoPetCampos");
         const detalhesPetAlerta = document.getElementById("detalhesPetAlerta");
@@ -289,13 +298,32 @@
         }
 
         function atualizarModoCadastroPet() {
+            const encontrado = alertaTipoAnuncio.value === "encontrado";
             const cadastrarNovoPet = alertaPetModo.value === "novo";
-            petExistenteCampos.hidden = cadastrarNovoPet;
-            novoPetCampos.hidden = !cadastrarNovoPet;
-            alertaPet.disabled = cadastrarNovoPet || petsDisponiveis.length === 0;
-            alertaPet.required = !cadastrarNovoPet && petsDisponiveis.length > 0;
-            document.getElementById("alertaNovoPetNome").required = cadastrarNovoPet;
-            document.getElementById("alertaNovoPetEspecie").required = cadastrarNovoPet;
+            const informarDadosAnimal = encontrado || cadastrarNovoPet;
+            document.getElementById("modoPetAlerta").hidden = encontrado;
+            petExistenteCampos.hidden = informarDadosAnimal;
+            novoPetCampos.hidden = !informarDadosAnimal;
+            alertaPet.disabled = informarDadosAnimal || petsDisponiveis.length === 0;
+            alertaPet.required = !informarDadosAnimal && petsDisponiveis.length > 0;
+            document.getElementById("alertaNovoPetNome").required = informarDadosAnimal;
+            document.getElementById("alertaNovoPetEspecie").required = informarDadosAnimal;
+            document.getElementById("dadosAnimalAlertaTitulo").textContent =
+                encontrado ? "Dados do animal encontrado" : "Dados do animal perdido";
+            document.getElementById("animalEncontradoAjuda").classList.toggle(
+                "d-none",
+                !encontrado
+            );
+            document.getElementById("alertaDataLabel").textContent =
+                encontrado ? "Quando encontrou? *" : "Quando desapareceu? *";
+            document.getElementById("alertaLocalLabel").textContent =
+                encontrado ? "Onde encontrou? *" : "Local ou referência *";
+            document.getElementById("tituloCadastroAlerta").lastChild.textContent =
+                encontrado
+                    ? " Publicar animal encontrado"
+                    : " Publicar anúncio de animal";
+            document.getElementById("alertaSalvar").textContent =
+                encontrado ? "Publicar animal encontrado" : "Publicar anúncio";
         }
 
         function formatarDataPet(valor) {
@@ -401,8 +429,10 @@
                 const body = document.createElement("div");
                 body.className = "feed-body";
                 const badge = document.createElement("span");
-                badge.className = `badge ${alerta.demonstracao ? "bg-secondary" : "bg-danger"} mb-2`;
-                badge.textContent = alerta.demonstracao ? "EXEMPLO · NÃO É ANÚNCIO REAL" : "PERDIDO";
+                badge.className = `badge ${alerta.demonstracao ? "bg-secondary" : alerta.status === "encontrado" ? "bg-success" : "bg-danger"} mb-2`;
+                badge.textContent = alerta.demonstracao
+                    ? "EXEMPLO · NÃO É ANÚNCIO REAL"
+                    : alerta.status === "encontrado" ? "ENCONTRADO" : "PERDIDO";
                 const location = document.createElement("p");
                 location.textContent = `Local: ${alerta.local_desaparecimento}, ${alerta.cidade}/${alerta.estado}`;
                 const description = document.createElement("p");
@@ -420,7 +450,10 @@
                 if (!alerta.demonstracao && alerta.data_desaparecimento) {
                     const date = document.createElement("p");
                     date.className = "text-muted";
-                    date.textContent = `Desapareceu em ${new Date(alerta.data_desaparecimento.replace(" ", "T")).toLocaleString("pt-BR")}`;
+                    const evento = alerta.status === "encontrado"
+                        ? "Encontrado em"
+                        : "Desapareceu em";
+                    date.textContent = `${evento} ${new Date(alerta.data_desaparecimento.replace(" ", "T")).toLocaleString("pt-BR")}`;
                     body.append(date);
                 }
                 if (!alerta.demonstracao) {
@@ -458,6 +491,43 @@
                     });
                     body.append(remover);
                 }
+                if (!alerta.demonstracao && alerta.pode_denunciar) {
+                    const denunciar = document.createElement("button");
+                    denunciar.type = "button";
+                    denunciar.className = "btn btn-outline-warning btn-sm ms-2";
+                    denunciar.textContent = alerta.ja_denunciado
+                        ? "Denúncia enviada"
+                        : "Denunciar anúncio";
+                    denunciar.disabled = Boolean(alerta.ja_denunciado);
+                    denunciar.addEventListener("click", async () => {
+                        const motivo = window.prompt(
+                            "Por que você está denunciando este anúncio?"
+                        );
+                        if (!motivo || !motivo.trim()) {
+                            return;
+                        }
+                        denunciar.disabled = true;
+                        try {
+                            await PETiskoAPI.request(
+                                `/api/animais-perdidos/${encodeURIComponent(alerta.id)}/denuncias`,
+                                {
+                                    method: "POST",
+                                    body: JSON.stringify({ motivo })
+                                }
+                            );
+                            alerta.ja_denunciado = true;
+                            denunciar.textContent = "Denúncia enviada";
+                        } catch (error) {
+                            PETiskoAPI.showMessage(
+                                document.getElementById("alertasAtualizacaoFeedback"),
+                                error.message
+                            );
+                        } finally {
+                            denunciar.disabled = Boolean(alerta.ja_denunciado);
+                        }
+                    });
+                    body.append(denunciar);
+                }
                 card.append(body);
                 alertasFeed.append(card);
             });
@@ -465,6 +535,7 @@
 
         alertaPet.addEventListener("change", atualizarDetalhesPet);
         alertaPetModo.addEventListener("change", atualizarModoCadastroPet);
+        alertaTipoAnuncio.addEventListener("change", atualizarModoCadastroPet);
 
         document.getElementById("alertaLocalizacao").addEventListener("click", () => {
             const mensagem = document.getElementById("alertaGeoFeedback");
@@ -531,7 +602,7 @@
                 alertaForm.hidden = false;
                 if (pets.length === 0) {
                     alertaCadastroInfo.textContent =
-                        "Você pode informar os dados do animal diretamente neste anúncio. Ele também ficará cadastrado em Meus Pets.";
+                        "Ao publicar um animal perdido, você pode cadastrá-lo junto ao anúncio. Animais encontrados são publicados sem serem adicionados a Meus Pets.";
                     alertaCadastroInfo.hidden = false;
                 } else {
                     alertaCadastroInfo.hidden = true;
@@ -568,11 +639,13 @@
             event.preventDefault();
             const botao = document.getElementById("alertaSalvar");
             botao.disabled = true;
+            const encontrado = alertaTipoAnuncio.value === "encontrado";
             const cadastrarNovoPet = alertaPetModo.value === "novo";
             const dataHora = document.getElementById("alertaData").value;
             const latitude = document.getElementById("alertaLatitude").value;
             const longitude = document.getElementById("alertaLongitude").value;
             const dadosAlerta = {
+                status: encontrado ? "encontrado" : "perdido",
                 data_desaparecimento: dataHora ? `${dataHora.replace("T", " ")}:00` : "",
                 local_desaparecimento: document.getElementById("alertaLocal").value,
                 cidade: document.getElementById("alertaCidade").value,
@@ -582,7 +655,15 @@
                 latitude: latitude ? Number(latitude) : null,
                 longitude: longitude ? Number(longitude) : null
             };
-            if (cadastrarNovoPet) {
+            if (encontrado) {
+                dadosAlerta.animal = {
+                    nome: document.getElementById("alertaNovoPetNome").value,
+                    especie: document.getElementById("alertaNovoPetEspecie").value,
+                    raca: document.getElementById("alertaNovoPetRaca").value || null,
+                    sexo: document.getElementById("alertaNovoPetSexo").value || null,
+                    cor: document.getElementById("alertaNovoPetCor").value || null
+                };
+            } else if (cadastrarNovoPet) {
                 dadosAlerta.pet = {
                     nome: document.getElementById("alertaNovoPetNome").value,
                     especie: document.getElementById("alertaNovoPetEspecie").value,
@@ -599,13 +680,19 @@
                     body: JSON.stringify(dadosAlerta)
                 });
                 alertaForm.reset();
-                if (cadastrarNovoPet) {
-                    alertaPetModo.value = "novo";
-                }
+                alertaPetModo.value = petsDisponiveis.length === 0
+                    ? "novo"
+                    : "existente";
                 atualizarModoCadastroPet();
                 document.getElementById("alertaGeoFeedback").textContent =
                     "A localização é opcional e só será salva se você autorizar.";
-                PETiskoAPI.showMessage(alertaFeedback, "Alerta publicado com sucesso.", "success");
+                PETiskoAPI.showMessage(
+                    alertaFeedback,
+                    encontrado
+                        ? "Animal encontrado publicado com sucesso."
+                        : "Alerta de animal perdido publicado com sucesso.",
+                    "success"
+                );
                 await carregarPagina();
             } catch (error) {
                 PETiskoAPI.showMessage(alertaFeedback, error.message);

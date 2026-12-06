@@ -236,11 +236,11 @@
     <div class="container-fluid mt-3">
         <div class="row g-3 px-2">
             
-            <!-- Coluna Esquerda: Feed de Animais Perdidos -->
+            <!-- Coluna Esquerda: Feed de Animais Perdidos e Encontrados -->
             <div class="col-lg-8 ps-lg-4">
                 <div class="feed-container-box">
                     <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-2">
-                        <h4 class="fw-bold text-dark m-0" style="font-size: 1.3rem;">Feed de Animais Perdidos</h4>
+                        <h4 class="fw-bold text-dark m-0" style="font-size: 1.3rem;">Animais Perdidos e Encontrados</h4>
                         <a href="animaisperdidos.html" class="btn btn-dark btn-sm rounded-pill px-3">Ver Página Completa</a>
                     </div>
 
@@ -471,10 +471,12 @@
                 const corpo = document.createElement("div");
                 corpo.className = "feed-body";
                 const situacao = document.createElement("div");
-                situacao.className = `fw-bold mb-1 ${animal.demonstracao ? "text-secondary" : "text-danger"}`;
+                situacao.className = `fw-bold mb-1 ${animal.demonstracao ? "text-secondary" : animal.status === "encontrado" ? "text-success" : "text-danger"}`;
                 situacao.textContent = animal.demonstracao
                     ? "EXEMPLO · NÃO É ANÚNCIO REAL"
-                    : "ANIMAL PERDIDO";
+                    : animal.status === "encontrado"
+                        ? "ANIMAL ENCONTRADO"
+                        : "ANIMAL PERDIDO";
                 const local = document.createElement("p");
                 local.textContent = `Local: ${animal.local_desaparecimento}, ${animal.cidade}/${animal.estado}`;
                 const descricao = document.createElement("p");
@@ -512,6 +514,40 @@
                         }
                     });
                     corpo.append(remover);
+                }
+                if (!animal.demonstracao && animal.pode_denunciar) {
+                    const denunciar = document.createElement("button");
+                    denunciar.type = "button";
+                    denunciar.className = "btn btn-outline-warning btn-sm ms-2";
+                    denunciar.textContent = animal.ja_denunciado
+                        ? "Denúncia enviada"
+                        : "Denunciar anúncio";
+                    denunciar.disabled = Boolean(animal.ja_denunciado);
+                    denunciar.addEventListener("click", async () => {
+                        const motivo = window.prompt(
+                            "Por que você está denunciando este anúncio?"
+                        );
+                        if (!motivo || !motivo.trim()) {
+                            return;
+                        }
+                        denunciar.disabled = true;
+                        try {
+                            await PETiskoAPI.request(
+                                `/api/animais-perdidos/${encodeURIComponent(animal.id)}/denuncias`,
+                                {
+                                    method: "POST",
+                                    body: JSON.stringify({ motivo })
+                                }
+                            );
+                            animal.ja_denunciado = true;
+                            denunciar.textContent = "Denúncia enviada";
+                        } catch (error) {
+                            window.alert(error.message);
+                        } finally {
+                            denunciar.disabled = Boolean(animal.ja_denunciado);
+                        }
+                    });
+                    corpo.append(denunciar);
                 }
                 card.append(corpo);
                 animaisPerdidosHome.append(card);

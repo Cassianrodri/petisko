@@ -9,6 +9,7 @@ from app.modelo.usuario import Usuario
 from app.modelo.pet import Pet
 from app.modelo.petshop import PetShop
 from app.modelo.animal_perdido import AnimalPerdido
+from app.modelo.denuncia_animal_perdido import DenunciaAnimalPerdido
 from app.modelo.vacina import Vacina
 from app.modelo.alergia import Alergia
 from app.modelo.consulta_responsavel import ConsultaResponsavel
