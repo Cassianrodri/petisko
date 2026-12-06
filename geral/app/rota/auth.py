@@ -12,6 +12,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extt import db
 from app.modelo.usuario import Usuario
+from app.modelo.push_subscription import PushSubscription
+from app.servico.notificacoes_canais import canais_disponiveis
 from app.seguranca.permissoes import (
     ADMIN_EMAIL,
     ADMIN_IDENTITY,
@@ -34,8 +36,15 @@ def representar_usuario(usuario):
         "nome": usuario.nome,
         "email": usuario.email,
         "telefone": usuario.telefone,
+        "cidade": usuario.cidade,
         "cpf": usuario.cpf,
         "tipo": usuario.tipo,
+        "preferencias": {
+            "email": usuario.pref_email,
+            "push": usuario.pref_push,
+            "whatsapp": usuario.pref_whatsapp,
+        },
+        "canais_disponiveis": canais_disponiveis(),
     }
 
 
@@ -251,6 +260,7 @@ def atualizar_perfil():
     nome = dados.get("nome", usuario.nome)
     email = dados.get("email", usuario.email)
     telefone = dados.get("telefone", usuario.telefone)
+    cidade = dados.get("cidade", usuario.cidade)
     cpf = dados.get("cpf", usuario.cpf)
 
     if not isinstance(nome, str) or not nome.strip():
@@ -259,6 +269,10 @@ def atualizar_perfil():
         return jsonify({"erro": "E-mail é obrigatório"}), 400
     if telefone is not None and not isinstance(telefone, str):
         return jsonify({"erro": "Telefone inválido"}), 400
+    if cidade is not None and not isinstance(cidade, str):
+        return jsonify({"erro": "Cidade inválida"}), 400
+    if isinstance(cidade, str) and len(cidade.strip()) > 120:
+        return jsonify({"erro": "Cidade deve ter no máximo 120 caracteres."}), 400
     if cpf is not None and not isinstance(cpf, str):
         return jsonify({"erro": "CPF inválido"}), 400
 
@@ -266,6 +280,7 @@ def atualizar_perfil():
     if email == ADMIN_EMAIL:
         return jsonify({"erro": "E-mail já cadastrado"}), 409
     telefone = telefone.strip() if telefone else None
+    cidade = cidade.strip() if cidade else None
     cpf = cpf.strip() if cpf else None
     cpf = cpf or None
     if telefone and not validar_telefone(telefone):
@@ -293,10 +308,124 @@ def atualizar_perfil():
     usuario.nome = nome.strip()
     usuario.email = email
     usuario.telefone = telefone
+    usuario.cidade = cidade
     usuario.cpf = cpf
     db.session.commit()
 
     return jsonify({
         "mensagem": "Perfil atualizado com sucesso",
+        "usuario": representar_usuario(usuario),
+    }), 200
+
+
+@auth_bp.route("/configuracoes", methods=["PUT"])
+@jwt_required()
+def atualizar_configuracoes():
+    if sessao_administrador():
+        return jsonify({
+            "erro": "As configurações administrativas não podem ser alteradas."
+        }), 403
+
+    usuario = obter_usuario_tutor(get_jwt_identity())
+    if not usuario:
+        return jsonify({"erro": "Usuário não encontrado."}), 404
+
+    dados = request.get_json()
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Dados de configuração inválidos."}), 400
+
+    nome = dados.get("nome", usuario.nome)
+    email = dados.get("email", usuario.email)
+    telefone = dados.get("telefone", usuario.telefone)
+    cidade = dados.get("cidade", usuario.cidade)
+    if not isinstance(nome, str) or not nome.strip():
+        return jsonify({"erro": "Nome é obrigatório."}), 400
+    if not isinstance(email, str) or not email.strip():
+        return jsonify({"erro": "E-mail é obrigatório."}), 400
+    if telefone is not None and not isinstance(telefone, str):
+        return jsonify({"erro": "Telefone inválido."}), 400
+    if cidade is not None and not isinstance(cidade, str):
+        return jsonify({"erro": "Cidade inválida."}), 400
+    if isinstance(cidade, str) and len(cidade.strip()) > 120:
+        return jsonify({
+            "erro": "Cidade deve ter no máximo 120 caracteres."
+        }), 400
+
+    nome = nome.strip()
+    email = email.strip().lower()
+    telefone = telefone.strip() if telefone else None
+    cidade = cidade.strip() if cidade else None
+    if telefone and not validar_telefone(telefone):
+        return jsonify({
+            "erro": "Informe um telefone brasileiro válido com DDD."
+        }), 400
+    if email == ADMIN_EMAIL:
+        return jsonify({"erro": "E-mail já cadastrado."}), 409
+    email_existente = Usuario.query.filter(
+        func.lower(Usuario.email) == email,
+        Usuario.id != usuario.id,
+    ).first()
+    if email_existente:
+        return jsonify({"erro": "E-mail já cadastrado."}), 409
+
+    preferencias = {
+        "email": dados.get("pref_email", usuario.pref_email),
+        "push": dados.get("pref_push", usuario.pref_push),
+        "whatsapp": dados.get("pref_whatsapp", usuario.pref_whatsapp),
+    }
+    if any(type(valor) is not bool for valor in preferencias.values()):
+        return jsonify({"erro": "As preferências devem ser booleanas."}), 400
+
+    canais = canais_disponiveis()
+    indisponivel = [
+        canal
+        for canal, habilitado in preferencias.items()
+        if habilitado and not canais[canal]
+    ]
+    if indisponivel:
+        return jsonify({
+            "erro": (
+                "Configure os canais antes de ativá-los: "
+                + ", ".join(indisponivel)
+                + "."
+            )
+        }), 503
+    if preferencias["whatsapp"] and not telefone:
+        return jsonify({
+            "erro": "Informe um telefone válido para ativar o WhatsApp."
+        }), 400
+    if preferencias["push"] and not PushSubscription.query.filter_by(
+        usuario_id=usuario.id
+    ).first():
+        return jsonify({
+            "erro": "Ative este dispositivo para receber notificações Push."
+        }), 400
+
+    senha_atual = dados.get("senha_atual")
+    nova_senha = dados.get("nova_senha")
+    if senha_atual or nova_senha:
+        if not isinstance(senha_atual, str) or not isinstance(nova_senha, str):
+            return jsonify({
+                "erro": "Informe a senha atual e a nova senha."
+            }), 400
+        if len(nova_senha) < 6:
+            return jsonify({
+                "erro": "A nova senha deve ter pelo menos 6 caracteres."
+            }), 400
+        if not check_password_hash(usuario.senha, senha_atual):
+            return jsonify({"erro": "Senha atual incorreta."}), 401
+        usuario.senha = generate_password_hash(nova_senha)
+
+    usuario.nome = nome
+    usuario.email = email
+    usuario.telefone = telefone
+    usuario.cidade = cidade
+    usuario.pref_email = preferencias["email"]
+    usuario.pref_push = preferencias["push"]
+    usuario.pref_whatsapp = preferencias["whatsapp"]
+    db.session.commit()
+
+    return jsonify({
+        "mensagem": "Configurações salvas com sucesso.",
         "usuario": representar_usuario(usuario),
     }), 200

@@ -1,7 +1,8 @@
-import unittest
+import json
 import os
 import runpy
 import tempfile
+import unittest
 from pathlib import Path
 from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
@@ -18,6 +19,8 @@ from app.extt import db
 from app.modelo.pet import Pet
 from app.modelo.petshop import PetShop
 from app.modelo.notificacao import Notificacao
+from app.modelo.notificacao_entrega import NotificacaoEntrega
+from app.modelo.push_subscription import PushSubscription
 from app.modelo.usuario import Usuario
 from app.modelo.vacina import Vacina
 from config import (
@@ -120,6 +123,7 @@ class WebIntegrationTests(unittest.TestCase):
     def test_run_script_listens_on_network_interface_and_configured_port(self):
         with (
             patch.dict(os.environ, {"PORT": "8080", "FLASK_DEBUG": "0"}),
+            patch("threading.Thread.start"),
             patch("flask.app.Flask.run") as flask_run,
         ):
             runpy.run_path("run.py", run_name="__main__")
@@ -653,6 +657,250 @@ class WebIntegrationTests(unittest.TestCase):
             self.client.post("/api/usuarios", json=registration).status_code,
             409,
         )
+
+    def test_account_settings_save_profile_preferences_and_change_password(self):
+        headers = self.criar_conta("configuracoes@example.com")
+        response = self.client.put(
+            "/api/auth/configuracoes",
+            headers=headers,
+            json={
+                "nome": "Conta Atualizada",
+                "email": "configuracoes-atualizadas@example.com",
+                "telefone": "(42) 99999-1234",
+                "cidade": "Ponta Grossa - PR",
+                "pref_email": False,
+                "pref_push": False,
+                "pref_whatsapp": False,
+                "senha_atual": "senha-segura",
+                "nova_senha": "nova-senha-segura",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        usuario = response.get_json()["usuario"]
+        self.assertEqual(usuario["nome"], "Conta Atualizada")
+        self.assertEqual(usuario["cidade"], "Ponta Grossa - PR")
+        self.assertEqual(
+            usuario["preferencias"],
+            {"email": False, "push": False, "whatsapp": False},
+        )
+
+        perfil = self.client.get("/api/auth/perfil", headers=headers)
+        self.assertEqual(perfil.get_json()["cidade"], "Ponta Grossa - PR")
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/login",
+                json={
+                    "email": "configuracoes-atualizadas@example.com",
+                    "senha": "senha-segura",
+                },
+            ).status_code,
+            401,
+        )
+        novo_login = self.client.post(
+            "/api/auth/login",
+            json={
+                "email": "configuracoes-atualizadas@example.com",
+                "senha": "nova-senha-segura",
+            },
+        )
+        self.assertEqual(novo_login.status_code, 200)
+
+    def test_settings_page_loads_account_handlers_and_root_push_worker(self):
+        with self.client.get("/configuracoes.html") as page:
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(b"/static/js/api.js", page.data)
+            self.assertIn(b"/static/js/configuracoes.js", page.data)
+            self.assertNotIn("Esta tela é demonstrativa".encode(), page.data)
+
+        with self.client.get("/service-worker.js") as worker:
+            self.assertEqual(worker.status_code, 200)
+            self.assertEqual(worker.headers["Service-Worker-Allowed"], "/")
+            self.assertIn(b"addEventListener(\"push\"", worker.data)
+
+    def test_push_subscription_is_owned_by_one_account_and_required_for_opt_in(self):
+        headers = self.criar_conta("push-owner@example.com")
+        other_headers = self.criar_conta("push-other@example.com")
+        inscricao = {
+            "endpoint": "https://push.example.test/device/123",
+            "keys": {"p256dh": "public-key", "auth": "auth-key"},
+        }
+        config_push = {
+            "VAPID_PUBLIC_KEY": "public-vapid-key",
+            "VAPID_PRIVATE_KEY": "private-vapid-key",
+            "VAPID_SUBJECT": "mailto:push@example.com",
+        }
+        with patch.dict(self.app.config, config_push):
+            registrado = self.client.post(
+                "/api/notificacoes/push/inscricoes",
+                headers=headers,
+                json=inscricao,
+            )
+            self.assertEqual(registrado.status_code, 201)
+            self.assertEqual(
+                self.client.post(
+                    "/api/notificacoes/push/inscricoes",
+                    headers=other_headers,
+                    json=inscricao,
+                ).status_code,
+                409,
+            )
+            preferencias = self.client.put(
+                "/api/auth/configuracoes",
+                headers=headers,
+                json={
+                    "pref_email": False,
+                    "pref_push": True,
+                    "pref_whatsapp": False,
+                },
+            )
+            self.assertEqual(preferencias.status_code, 200)
+            removido = self.client.delete(
+                "/api/notificacoes/push/inscricoes",
+                headers=headers,
+                json={"endpoint": inscricao["endpoint"]},
+            )
+            self.assertEqual(removido.status_code, 200)
+            sem_dispositivo = self.client.put(
+                "/api/auth/configuracoes",
+                headers=headers,
+                json={
+                    "pref_email": False,
+                    "pref_push": True,
+                    "pref_whatsapp": False,
+                },
+            )
+            self.assertEqual(sem_dispositivo.status_code, 400)
+
+    def test_meta_whatsapp_uses_configured_cloud_template(self):
+        from app.servico.notificacoes_canais import enviar_whatsapp
+
+        config_whatsapp = {
+            "WHATSAPP_ACCESS_TOKEN": "test-token",
+            "WHATSAPP_PHONE_NUMBER_ID": "123456",
+            "WHATSAPP_TEMPLATE_NAME": "petisko_notificacao",
+            "WHATSAPP_TEMPLATE_LANGUAGE": "pt_BR",
+            "WHATSAPP_GRAPH_API_VERSION": "v22.0",
+        }
+        with (
+            self.app.app_context(),
+            patch.dict(self.app.config, config_whatsapp),
+            patch(
+                "app.servico.notificacoes_canais.urlopen"
+            ) as urlopen_mock,
+        ):
+            urlopen_mock.return_value.__enter__.return_value.read.return_value = b"{}"
+            enviar_whatsapp(
+                "(42) 99999-1234",
+                "Consulta agendada",
+                "Amanhã: consulta para Luna.",
+            )
+
+        request = urlopen_mock.call_args.args[0]
+        payload = json.loads(request.data)
+        self.assertEqual(
+            request.full_url,
+            "https://graph.facebook.com/v22.0/123456/messages",
+        )
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+        self.assertEqual(payload["to"], "5542999991234")
+        self.assertEqual(payload["template"]["name"], "petisko_notificacao")
+        self.assertEqual(
+            [
+                item["text"]
+                for item in payload["template"]["components"][0]["parameters"]
+            ],
+            ["Consulta agendada", "Amanhã: consulta para Luna."],
+        )
+
+    def test_scheduled_notification_delivers_push_and_whatsapp_once(self):
+        headers = self.criar_conta("canais@example.com")
+        from app.servico.notificacoes_canais import (
+            enviar_canais_notificacao,
+            hash_endpoint,
+        )
+
+        config_canais = {
+            "VAPID_PUBLIC_KEY": "public-vapid-key",
+            "VAPID_PRIVATE_KEY": "private-vapid-key",
+            "VAPID_SUBJECT": "mailto:push@example.com",
+            "WHATSAPP_ACCESS_TOKEN": "test-token",
+            "WHATSAPP_PHONE_NUMBER_ID": "123456",
+            "WHATSAPP_TEMPLATE_NAME": "petisko_notificacao",
+            "WHATSAPP_TEMPLATE_LANGUAGE": "pt_BR",
+            "WHATSAPP_GRAPH_API_VERSION": "v22.0",
+        }
+        with self.app.app_context():
+            usuario = Usuario.query.filter_by(email="canais@example.com").first()
+            usuario.pref_push = True
+            usuario.pref_whatsapp = True
+            usuario.telefone = "(42) 99999-1234"
+            notificacao = Notificacao(
+                usuario_id=usuario.id,
+                titulo="Consulta agendada",
+                mensagem="Agendamento: consulta para Luna.",
+                tipo="consulta",
+                origem="consulta:canais:agendamento",
+                evento_em=datetime.utcnow() + timedelta(days=2),
+            )
+            endpoint = "https://push.example.test/device/456"
+            db.session.add_all([
+                notificacao,
+                PushSubscription(
+                    usuario_id=usuario.id,
+                    endpoint=endpoint,
+                    endpoint_hash=hash_endpoint(endpoint),
+                    p256dh="public-key",
+                    auth="auth-key",
+                ),
+            ])
+            db.session.commit()
+
+            with (
+                patch.dict(self.app.config, config_canais),
+                patch("app.servico.notificacoes_canais.webpush") as webpush_mock,
+                patch(
+                    "app.servico.notificacoes_canais.urlopen"
+                ) as urlopen_mock,
+            ):
+                urlopen_mock.return_value.__enter__.return_value.read.return_value = b"{}"
+                enviar_canais_notificacao(notificacao)
+                enviar_canais_notificacao(notificacao)
+
+            webpush_mock.assert_called_once()
+            urlopen_mock.assert_called_once()
+            entregas = NotificacaoEntrega.query.filter_by(
+                notificacao_id=notificacao.id
+            ).all()
+            self.assertEqual(len(entregas), 2)
+            self.assertTrue(all(entrega.enviado_em for entrega in entregas))
+
+    def test_disabled_email_preference_skips_scheduled_confirmation(self):
+        self.criar_conta("sem-email@example.com")
+        with self.app.app_context():
+            usuario = Usuario.query.filter_by(email="sem-email@example.com").first()
+            usuario.pref_email = False
+            notificacao = Notificacao(
+                usuario_id=usuario.id,
+                titulo="Vacina agendada",
+                mensagem="Agendamento: vacina para Nino.",
+                tipo="vacina",
+                origem="vacina:sem-email:agendamento",
+                evento_em=datetime.utcnow() + timedelta(days=2),
+            )
+            db.session.add(notificacao)
+            db.session.commit()
+
+            with patch(
+                "app.servico.notificacoes_agendadas.enviar_email_notificacao"
+            ) as enviar_email:
+                from app.servico.notificacoes_agendadas import enviar_confirmacao
+
+                enviar_confirmacao(notificacao)
+
+            enviar_email.assert_not_called()
+            self.assertIsNotNone(notificacao.email_confirmacao_tentado_em)
+            self.assertIsNone(notificacao.email_confirmacao_enviado_em)
 
     def test_admin_profile_is_the_only_article_writer(self):
         admin_headers = self.criar_admin()

@@ -180,6 +180,26 @@ class Config:
         "SUPPORT_EMAIL",
         "petiskosuporte@gmail.com",
     )
+    VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY")
+    VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
+    VAPID_SUBJECT = os.getenv(
+        "VAPID_SUBJECT",
+        "mailto:petiskosuporte@gmail.com",
+    )
+    WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+    WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+    WHATSAPP_TEMPLATE_NAME = os.getenv(
+        "WHATSAPP_TEMPLATE_NAME",
+        "petisko_notificacao",
+    )
+    WHATSAPP_TEMPLATE_LANGUAGE = os.getenv(
+        "WHATSAPP_TEMPLATE_LANGUAGE",
+        "pt_BR",
+    )
+    WHATSAPP_GRAPH_API_VERSION = os.getenv(
+        "WHATSAPP_GRAPH_API_VERSION",
+        "v22.0",
+    )
     PETISKO_ADMIN_PASSWORD = os.getenv("PETISKO_ADMIN_PASSWORD")
 
     JWT_SECRET_KEY = get_secret_key("JWT_SECRET_KEY")

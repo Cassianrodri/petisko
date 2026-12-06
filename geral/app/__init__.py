@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 
-from flask import Flask, abort, jsonify, render_template
+from flask import Flask, abort, jsonify, render_template, send_from_directory
 from config import Config, validate_production_config
 from .extt import db, migrate, jwt, cors
 
@@ -14,6 +14,8 @@ from app.modelo.vacina import Vacina
 from app.modelo.alergia import Alergia
 from app.modelo.consulta_responsavel import ConsultaResponsavel
 from app.modelo.notificacao import Notificacao
+from app.modelo.notificacao_entrega import NotificacaoEntrega
+from app.modelo.push_subscription import PushSubscription
 from app.modelo.artigo import Artigo
 from app.modelo.acesso_pet import AcessoPet
 
@@ -93,6 +95,17 @@ def create_app():
     @app.route("/")
     def inicio():
         return render_template("index.html")
+
+    @app.route("/service-worker.js")
+    def service_worker():
+        response = send_from_directory(
+            app.static_folder,
+            "service-worker.js",
+            mimetype="application/javascript",
+        )
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
     @app.route("/<pagina>.html")
     def pagina(pagina):

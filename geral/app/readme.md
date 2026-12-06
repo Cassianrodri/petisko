@@ -110,6 +110,14 @@ SMTP_USERNAME=<conta SMTP>
 SMTP_PASSWORD=<senha de app ou credencial SMTP>
 SMTP_FROM_EMAIL=<remetente autorizado>
 SUPPORT_EMAIL=<endereço que recebe as mensagens>
+VAPID_PUBLIC_KEY=<chave pública VAPID codificada>
+VAPID_PRIVATE_KEY=<caminho ou chave privada VAPID>
+VAPID_SUBJECT=mailto:seu-email-de-contato@example.com
+WHATSAPP_ACCESS_TOKEN=<token da Meta>
+WHATSAPP_PHONE_NUMBER_ID=<ID do número comercial>
+WHATSAPP_TEMPLATE_NAME=petisko_notificacao
+WHATSAPP_TEMPLATE_LANGUAGE=pt_BR
+WHATSAPP_GRAPH_API_VERSION=v22.0
 PETISKO_ADMIN_PASSWORD=<senha administrativa configurada localmente>
 ```
 
@@ -132,11 +140,30 @@ O caminho de `UPLOAD_FOLDER` precisa apontar para um volume persistente, pois as
 fotos dos pets e pet shops são gravadas em subpastas `pets` e `petshops`.
 Configure no provedor o backup do banco e do armazenamento de fotos.
 
-O projeto ainda não implementa o comando de processamento de notificações nem
-define a regra/fuso horário dos lembretes. Não agende um worker até essa
-funcionalidade estar implementada e testada. Também valide no ambiente publicado
-cadastro, login, consultas, vacinas, fotos, mapas/CEP, SMTP e restauração dos
-backups antes de liberar o site.
+Em "Configurações", os dados pessoais, preferências de canais e senha são
+salvos na conta. O e-mail usa SMTP. Para ativar Push, configure `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY` e `VAPID_SUBJECT`; Push exige HTTPS (localhost é aceito para
+desenvolvimento) e permissão do navegador. Para WhatsApp, configure
+`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+`WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` e
+`WHATSAPP_GRAPH_API_VERSION` com os dados da Meta WhatsApp Cloud API.
+
+Para gerar as chaves VAPID localmente, entre em `geral\app\instance` e rode
+`vapid --gen --applicationServerKey`. O comando grava a chave privada e a
+pública nessa pasta e imprime a chave pública codificada para
+`VAPID_PUBLIC_KEY`. Configure `VAPID_PRIVATE_KEY` com o caminho da chave PEM;
+`app/instance` já é ignorada pelo Git.
+
+O template do WhatsApp deve estar aprovado pela Meta e conter, no corpo, duas
+variáveis na ordem `{{1}}` (título) e `{{2}}` (mensagem). O tutor precisa ativar
+o canal e cadastrar um telefone brasileiro válido. Os segredos devem ficar
+somente em `geral/.env` ou nas variáveis do ambiente de hospedagem, nunca no Git.
+
+O processamento de confirmações e lembretes roda em segundo plano a cada 15
+minutos quando iniciado por `python run.py`; também pode ser acionado
+manualmente com `flask --app run processar-notificacoes`. Em produção, configure
+SMTP e os canais desejados no ambiente e valide cadastro, login, consultas,
+vacinas, notificações e restauração dos backups antes de liberar o site.
 
 Crie uma conta de tutor no formulário de cadastro. Após entrar, os cadastros de
 pets ficam disponíveis na página "Meus Pets". Para acessar as funções de
@@ -166,7 +193,7 @@ OpenStreetMap/Nominatim.
 
 Em "Configurações", é possível alternar entre os modos claro e escuro. A
 preferência fica salva no navegador e é aplicada nas páginas do PETisko nesse
-dispositivo.
+dispositivo. Os demais dados e preferências são salvos na conta do tutor.
 
 Para editar visualmente o código em desenvolvimento, inicie o Flask com o
 editor local habilitado no PowerShell:

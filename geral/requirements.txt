@@ -7,3 +7,4 @@ python-dotenv
 mysql-connector-python
 psycopg[binary]
 gunicorn
+pywebpush>=2.0,<3.0

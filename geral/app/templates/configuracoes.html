@@ -93,22 +93,23 @@
             <h2 class="text-center fw-bold mb-2 text-dark" style="font-size: 1.8rem;">Configurações da Conta</h2>
             <p class="text-center text-muted mb-4" style="font-size: 0.9rem;">Gerencie suas preferências e canais de comunicação</p>
 
-            <form id="configuracoesForm">
+            <section class="mb-4" aria-labelledby="aparenciaTitulo">
+                <div class="section-title" id="aparenciaTitulo">
+                    <i class="bi bi-moon-stars-fill me-2 text-warning"></i>Aparência
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="modoTelaEscura">
+                    <label class="form-check-label fw-semibold text-dark" for="modoTelaEscura">
+                        Ativar modo de tela escura
+                    </label>
+                    <div class="form-text text-muted">
+                        A preferência será salva neste dispositivo e aplicada em todas as páginas do PETisko.
+                    </div>
+                </div>
+            </section>
 
-                <section class="mb-4" aria-labelledby="aparenciaTitulo">
-                    <div class="section-title" id="aparenciaTitulo">
-                        <i class="bi bi-moon-stars-fill me-2 text-warning"></i>Aparência
-                    </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="modoTelaEscura">
-                        <label class="form-check-label fw-semibold text-dark" for="modoTelaEscura">
-                            Ativar modo de tela escura
-                        </label>
-                        <div class="form-text text-muted">
-                            A preferência será salva neste dispositivo e aplicada em todas as páginas do PETisko.
-                        </div>
-                    </div>
-                </section>
+            <div id="configuracoesFeedback" class="alert alert-info" role="status" aria-live="polite" hidden></div>
+            <form id="configuracoesForm">
                 
                 <!-- Seção 1: Canais de Notificação -->
                 <div class="mb-4">
@@ -116,21 +117,24 @@
                     <p class="text-muted small mb-3">Escolha de que forma deseja receber lembretes de vacinas, consultas e alertas de animais perdidos:</p>
                     
                     <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="prefPush" checked>
+                        <input class="form-check-input" type="checkbox" id="prefPush" disabled>
                         <label class="form-check-label fw-semibold text-dark" for="prefPush">Notificações Push (Navegador / Celular)</label>
-                        <div class="form-text text-muted">Receba alertas instantâneos na barra de notificações do seu dispositivo.</div>
+                        <div class="form-text text-muted">Receba alertas no navegador e nos dispositivos inscritos.</div>
+                        <div class="form-text text-warning" id="prefPushStatus" role="status"></div>
                     </div>
 
                     <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="prefEmail" checked>
+                        <input class="form-check-input" type="checkbox" id="prefEmail" disabled>
                         <label class="form-check-label fw-semibold text-dark" for="prefEmail">E-mail de Notificações</label>
-                        <div class="form-text text-muted">Envios automáticos e resumos gerados por <strong>petiskosuporte@gmail.com</strong>.</div>
+                        <div class="form-text text-muted">Receba confirmações e lembretes de consultas e vacinas no e-mail da sua conta.</div>
+                        <div class="form-text text-warning" id="prefEmailStatus" role="status"></div>
                     </div>
 
                     <div class="form-check form-switch mb-3">
-                        <input class="form-check-input" type="checkbox" id="prefWhatsapp" checked>
+                        <input class="form-check-input" type="checkbox" id="prefWhatsapp" disabled>
                         <label class="form-check-label fw-semibold text-dark" for="prefWhatsapp">WhatsApp</label>
-                        <div class="form-text text-muted">Lembretes diretos no número cadastrado <strong>(65) 99329-0444</strong>.</div>
+                        <div class="form-text text-muted">Lembretes enviados para o telefone cadastrado, mediante seu consentimento.</div>
+                        <div class="form-text text-warning" id="prefWhatsappStatus" role="status"></div>
                     </div>
                 </div>
 
@@ -141,22 +145,22 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label for="configNome" class="form-label">Nome Completo</label>
-                            <input type="text" class="form-control" id="configNome" value="Helena Jolie Schneider Silva">
+                            <input type="text" class="form-control" id="configNome" autocomplete="name" required disabled>
                         </div>
                         <div class="col-md-6">
                             <label for="configEmail" class="form-label">E-mail Principal</label>
-                            <input type="email" class="form-control" id="configEmail" value="helena@exemplo.com">
+                            <input type="email" class="form-control" id="configEmail" autocomplete="email" required disabled>
                         </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="configTel" class="form-label">Telefone / WhatsApp</label>
-                            <input type="text" class="form-control" id="configTel" value="(65) 99329-0444">
+                            <input type="tel" class="form-control" id="configTel" autocomplete="tel" disabled>
                         </div>
                         <div class="col-md-6">
                             <label for="configCidade" class="form-label">Região / Cidade</label>
-                            <input type="text" class="form-control" id="configCidade" value="Ponta Grossa - PR">
+                            <input type="text" class="form-control" id="configCidade" autocomplete="address-level2" disabled>
                         </div>
                     </div>
                 </div>
@@ -166,24 +170,23 @@
                     <div class="section-title"><i class="bi bi-shield-lock-fill me-2 text-warning"></i>Segurança</div>
                     <div class="mb-3">
                         <label for="senhaAtual" class="form-label">Senha Atual</label>
-                        <input type="password" class="form-control" id="senhaAtual" placeholder="••••••••">
+                        <input type="password" class="form-control" id="senhaAtual" autocomplete="current-password" disabled>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="novaSenha" class="form-label">Nova Senha</label>
-                            <input type="password" class="form-control" id="novaSenha" placeholder="Mínimo de 6 caracteres">
+                            <input type="password" class="form-control" id="novaSenha" minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres" disabled>
                         </div>
                         <div class="col-md-6">
                             <label for="confirmaSenha" class="form-label">Confirmar Nova Senha</label>
-                            <input type="password" class="form-control" id="confirmaSenha" placeholder="Repita a nova senha">
+                            <input type="password" class="form-control" id="confirmaSenha" minlength="6" autocomplete="new-password" placeholder="Repita a nova senha" disabled>
                         </div>
                     </div>
                 </div>
 
                 <!-- Botão de Salvar -->
-                <div id="configuracoesFeedback" class="alert alert-info" role="status" aria-live="polite" hidden></div>
                 <div class="text-center">
-                    <button type="submit" class="btn btn-custom">Salvar Alterações</button>
+                    <button id="configuracoesSalvar" type="submit" class="btn btn-custom" disabled>Salvar Alterações</button>
                 </div>
             </form>
 
@@ -195,14 +198,7 @@
 
     <!-- Bootstrap 5 JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.getElementById("configuracoesForm").addEventListener("submit", (event) => {
-            event.preventDefault();
-            const feedback = document.getElementById("configuracoesFeedback");
-            feedback.textContent =
-                "Esta tela é demonstrativa: notificações, dados pessoais e senha ainda não são salvos. O modo escuro é salvo neste dispositivo.";
-            feedback.hidden = false;
-        });
-    </script>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/configuracoes.js') }}"></script>
 </body>
 </html>

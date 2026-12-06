@@ -155,7 +155,23 @@
     }
 
     function initializeGlobalSearch() {
-        const icons = document.querySelectorAll("i.bi-search.fs-5");
+        const icons = Array.from(
+            document.querySelectorAll("i.bi-search.fs-5")
+        ).filter((icon) => (
+            !icon.closest(".site-global-search")
+            && !icon.closest(".input-group")
+        ));
+
+        if (!icons.length) {
+            document.querySelectorAll("[data-page-shortcuts]").forEach((shortcuts) => {
+                const icon = document.createElement("i");
+                icon.className = "bi bi-search fs-5";
+                icon.setAttribute("aria-hidden", "true");
+                shortcuts.prepend(icon);
+                icons.push(icon);
+            });
+        }
+
         icons.forEach((icon) => {
             if (icon.closest(".site-global-search") || icon.closest(".input-group")) {
                 return;

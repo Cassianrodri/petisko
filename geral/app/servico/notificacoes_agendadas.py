@@ -6,8 +6,10 @@ from sqlalchemy import or_
 
 from app.extt import db
 from app.modelo.notificacao import Notificacao
+from app.modelo.notificacao_entrega import NotificacaoEntrega
 from app.modelo.usuario import Usuario
 from app.servico.email_notificacoes import enviar_email_notificacao
+from app.servico.notificacoes_canais import enviar_canais_notificacao
 
 
 def registrar_agendamento(
@@ -57,6 +59,11 @@ def registrar_agendamento(
     ):
         return notificacao
 
+    if notificacao.id is not None:
+        NotificacaoEntrega.query.filter_by(
+            notificacao_id=notificacao.id
+        ).delete(synchronize_session=False)
+
     notificacao.titulo = titulo
     notificacao.mensagem = mensagem
     notificacao.evento_em = evento_em
@@ -85,6 +92,8 @@ def cancelar_agendamento(origem):
 
 def enviar_confirmacao(notificacao):
     if not notificacao or notificacao.email_confirmacao_enviado_em:
+        if notificacao:
+            enviar_canais_notificacao(notificacao, "confirmacao")
         return True
 
     agora = datetime.utcnow()
@@ -98,6 +107,10 @@ def enviar_confirmacao(notificacao):
             notificacao.id,
         )
         return False
+
+    if not usuario.pref_email:
+        enviar_canais_notificacao(notificacao, "confirmacao")
+        return True
 
     lembrete = (
         "\n\nVocê receberá um lembrete por e-mail um dia antes."
@@ -115,10 +128,12 @@ def enviar_confirmacao(notificacao):
             "Falha ao enviar confirmação de agendamento para notificação %s.",
             notificacao.id,
         )
+        enviar_canais_notificacao(notificacao, "confirmacao")
         return False
 
     notificacao.email_confirmacao_enviado_em = datetime.utcnow()
     db.session.commit()
+    enviar_canais_notificacao(notificacao, "confirmacao")
     return True
 
 
@@ -135,6 +150,15 @@ def processar_lembretes_agendados(agora=None):
     ).all()
     for notificacao in tentativas_pendentes:
         enviar_confirmacao(notificacao)
+
+    agendamentos_ativos = Notificacao.query.filter(
+        Notificacao.origem.isnot(None),
+        Notificacao.evento_em > agora,
+    ).all()
+    for notificacao in agendamentos_ativos:
+        enviar_canais_notificacao(notificacao, "confirmacao")
+        if notificacao.data_lembrete and notificacao.data_lembrete <= agora:
+            enviar_canais_notificacao(notificacao, "lembrete")
 
     lembretes = Notificacao.query.filter(
         Notificacao.origem.isnot(None),
@@ -158,6 +182,8 @@ def processar_lembretes_agendados(agora=None):
             continue
         notificacao.email_lembrete_tentado_em = agora
         db.session.commit()
+        if not usuario.pref_email:
+            continue
         try:
             enviar_email_notificacao(
                 usuario.email,

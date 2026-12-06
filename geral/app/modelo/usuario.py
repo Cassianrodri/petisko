@@ -15,7 +15,27 @@ class Usuario(db.Model):
 
     telefone = db.Column(db.String(20), nullable=True)
 
+    cidade = db.Column(db.String(120), nullable=True)
+
     cpf = db.Column(db.String(14), unique=True, nullable=True)
+
+    pref_email = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=True,
+    )
+
+    pref_push = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+    )
+
+    pref_whatsapp = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+    )
 
     tipo = db.Column(
         db.Enum("tutor", "petshop", "administrador"),
