@@ -37,13 +37,7 @@ def cadastrar_usuario():
     cpf = dados.get("cpf")
     telefone = dados.get("telefone")
     if tipo != "tutor":
-<<<<<<< HEAD
         return jsonify({"erro": "Tipo de conta inválido"}), 400
-=======
-        return jsonify({
-            "erro": "Tipo de conta inválido"
-        }), 400
->>>>>>> 33462d3 (q)
 
     email = email.strip().lower()
     if telefone is not None and not isinstance(telefone, str):

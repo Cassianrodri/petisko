@@ -9,10 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
 from app.modelo.petshop import PetShop
-<<<<<<< HEAD
-=======
 from app.modelo.usuario import Usuario
->>>>>>> 33462d3 (q)
 from app.uti.validators import validar_telefone
 
 
