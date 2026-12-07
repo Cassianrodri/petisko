@@ -20,13 +20,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extt import db
 from app.modelo.usuario import Usuario
-<<<<<<< HEAD
 from app.modelo.push_subscription import PushSubscription
 from app.modelo.token_recuperacao_senha import TokenRecuperacaoSenha
 from app.servico.email import SMTPNaoConfigurado, enviar_email, smtp_configurado
 from app.servico.notificacoes_canais import canais_disponiveis
-=======
->>>>>>> 33462d3 (q)
 from app.seguranca.permissoes import (
     ADMIN_EMAIL,
     ADMIN_IDENTITY,
@@ -38,13 +35,6 @@ from app.uti.validators import (
     validar_cpf,
     validar_telefone,
 )
-
-<<<<<<< HEAD
-=======
-auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
-
->>>>>>> 33462d3 (q)
-
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 TEMPO_EXPIRACAO_RECUPERACAO = timedelta(minutes=30)
@@ -544,11 +534,7 @@ def atualizar_perfil():
 
     if cpf and Usuario.query.filter(
         Usuario.cpf.in_((cpf, formatar_cpf(cpf))),
-<<<<<<< HEAD
         Usuario.id != usuario.id,
-=======
-        Usuario.id != usuario.id
->>>>>>> 33462d3 (q)
     ).first():
         return jsonify({"erro": "CPF já cadastrado"}), 409
 

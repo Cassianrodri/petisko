@@ -36,7 +36,7 @@ feed de animais perdidos atualizam automaticamente a cada 30 segundos enquanto
 a página estiver aberta.
 
 O cadastro público cria somente contas de tutor. O administrador do PETisko
-usa o e-mail `petiskosuporte@gmail.com` e uma senha configurada fora do código
+usa o e-mail `petiskosuport@gmail.com` e uma senha configurada fora do código
 na variável `PETISKO_ADMIN_PASSWORD`; essa sessão não cria uma conta no banco
 nem fica salva em `localStorage`. Em desenvolvimento, configure a variável em
 `geral/.env` e mantenha esse arquivo fora do Git. O cadastro e a manutenção de
