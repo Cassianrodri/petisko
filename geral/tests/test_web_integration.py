@@ -296,6 +296,20 @@ class WebIntegrationTests(unittest.TestCase):
             b"api/pets/${encodeURIComponent(petId)}/foto",
             pet_registration_page.data,
         )
+        self.assertIn(b"Microchip (opcional)", pet_registration_page.data)
+        self.assertIn(
+            b"Se o pet n\xc3\xa3o tiver microchip, deixe este campo em branco.",
+            pet_registration_page.data,
+        )
+        self.assertIn(b'id="animalSemMicrochip"', pet_registration_page.data)
+        self.assertIn(
+            b"O animal n\xc3\xa3o tem microchip",
+            pet_registration_page.data,
+        )
+        self.assertIn(
+            b"microchipPet.disabled = event.currentTarget.checked",
+            pet_registration_page.data,
+        )
         my_pets_page = self.client.get("/meuspets.html")
         self.assertIn(b"api/pets/", my_pets_page.data)
         self.assertIn(b"requestBlob", my_pets_page.data)
@@ -644,9 +658,22 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(create_pet.get_json()["pet"]["cor"], "Rajada")
         self.assertEqual(create_pet.get_json()["pet"]["microchip"], "BR123456")
 
+        create_pet_without_microchip = self.client.post(
+            "/api/pets",
+            headers=headers,
+            json={"nome": "Bidu", "especie": "Cachorro"},
+        )
+        self.assertEqual(create_pet_without_microchip.status_code, 201)
+        self.assertIsNone(
+            create_pet_without_microchip.get_json()["pet"]["microchip"]
+        )
+
         pets = self.client.get("/api/pets", headers=headers)
         self.assertEqual(pets.status_code, 200)
-        self.assertEqual([pet["nome"] for pet in pets.get_json()], ["Luna"])
+        self.assertEqual(
+            [pet["nome"] for pet in pets.get_json()],
+            ["Luna", "Bidu"],
+        )
 
     def test_admin_login_uses_config_and_never_creates_a_database_user(self):
         wrong_password = self.client.post(

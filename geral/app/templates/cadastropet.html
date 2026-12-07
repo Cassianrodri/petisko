@@ -119,8 +119,13 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="microchipPet" class="form-label">Microchip</label>
-                    <input type="text" class="form-control" id="microchipPet" maxlength="50">
+                    <label for="microchipPet" class="form-label">Microchip (opcional)</label>
+                    <input type="text" class="form-control" id="microchipPet" placeholder="Número do microchip, se houver" maxlength="50">
+                    <small class="text-muted">Se o pet não tiver microchip, deixe este campo em branco.</small>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="animalSemMicrochip">
+                        <label class="form-check-label" for="animalSemMicrochip">O animal não tem microchip</label>
+                    </div>
                 </div>
 
                 <div class="row g-3 mb-4">
@@ -165,6 +170,14 @@
 
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
     <script>
+        const microchipPet = document.getElementById("microchipPet");
+        document.getElementById("animalSemMicrochip").addEventListener("change", (event) => {
+            microchipPet.disabled = event.currentTarget.checked;
+            if (microchipPet.disabled) {
+                microchipPet.value = "";
+            }
+        });
+
         document.getElementById("cadastroPetForm").addEventListener("submit", async (event) => {
             event.preventDefault();
             const feedback = document.getElementById("petFeedback");
