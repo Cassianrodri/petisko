@@ -36,7 +36,7 @@ feed de animais perdidos atualizam automaticamente a cada 30 segundos enquanto
 a página estiver aberta.
 
 O cadastro público cria somente contas de tutor. O administrador do PETisko
-usa o e-mail `petiskosuport@gmail.com` e uma senha configurada fora do código
+usa o e-mail `petiskosuporte@gmail.com` e uma senha configurada fora do código
 na variável `PETISKO_ADMIN_PASSWORD`; essa sessão não cria uma conta no banco
 nem fica salva em `localStorage`. Em desenvolvimento, configure a variável em
 `geral/.env` e mantenha esse arquivo fora do Git. O cadastro e a manutenção de
@@ -50,7 +50,7 @@ veterinário/clínica veterinária. O mapa permite filtrar os estabelecimentos p
 categoria; os locais já existentes são classificados como pet shops.
 
 O formulário de suporte envia a mensagem pelo servidor diretamente para
-`petiskosuport@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
+`petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
 para `geral/.env` e preencha `SMTP_PASSWORD` com uma senha de app da conta Gmail:
 
 ```text
@@ -59,8 +59,8 @@ SMTP_PORT=587
 SMTP_USERNAME=helenajoliess@gmail.com
 SMTP_PASSWORD=senha-de-app-do-gmail
 SMTP_FROM_EMAIL=helenajoliess@gmail.com
-SUPPORT_EMAIL=petiskosuport@gmail.com
-PETISKO_ADMIN_EMAIL=petiskosuport@gmail.com
+SUPPORT_EMAIL=petiskosuporte@gmail.com
+PETISKO_ADMIN_EMAIL=petiskosuporte@gmail.com
 PETISKO_ADMIN_PASSWORD=<senha definida somente no servidor>
 ```
 
@@ -129,7 +129,7 @@ WHATSAPP_TEMPLATE_NAME=petisko_notificacao
 WHATSAPP_TEMPLATE_LANGUAGE=pt_BR
 WHATSAPP_GRAPH_API_VERSION=v22.0
 PETISKO_ADMIN_PASSWORD=<senha administrativa configurada localmente>
-PETISKO_ADMIN_EMAIL=petiskosuport@gmail.com
+PETISKO_ADMIN_EMAIL=petiskosuporte@gmail.com
 ```
 
 `CORS_ORIGINS` aceita uma lista de origens HTTPS separadas por vírgula. Em

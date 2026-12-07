@@ -178,18 +178,18 @@ class Config:
     SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL") or SMTP_USERNAME
     SUPPORT_EMAIL = os.getenv(
         "SUPPORT_EMAIL",
-        "petiskosuport@gmail.com",
+        "petiskosuporte@gmail.com",
     )
     PETISKO_ADMIN_EMAIL = os.getenv(
         "PETISKO_ADMIN_EMAIL",
-        "petiskosuport@gmail.com",
+        "petiskosuporte@gmail.com",
     ).strip().lower()
     PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
     VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY")
     VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY")
     VAPID_SUBJECT = os.getenv(
         "VAPID_SUBJECT",
-        "mailto:petiskosuport@gmail.com",
+        "mailto:petiskosuporte@gmail.com",
     )
     WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
     WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")

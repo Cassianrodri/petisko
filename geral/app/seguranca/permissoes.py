@@ -10,7 +10,7 @@ from app.modelo.usuario import Usuario
 
 ADMIN_EMAIL = os.getenv(
     "PETISKO_ADMIN_EMAIL",
-    "petiskosuport@gmail.com",
+    "petiskosuporte@gmail.com",
 ).strip().lower()
 ADMIN_IDENTITY = "petisko-admin"
 
