@@ -1343,7 +1343,7 @@ class WebIntegrationTests(unittest.TestCase):
             self.assertEqual(PetShop.query.count(), 0)
 
         catalogo = self.client.get("/api/petshops/mapa").get_json()
-        self.assertEqual(len(catalogo), 20)
+        self.assertEqual(len(catalogo), 40)
         self.assertEqual(
             {item["nome_fantasia"] for item in catalogo},
             {
@@ -1367,18 +1367,38 @@ class WebIntegrationTests(unittest.TestCase):
                 "Clínica Vet Bem-Estar",
                 "VetEquilíbrio Clínica Veterinária",
                 "Clínica Veterinária Amparo Pet",
+                "Reino das Patas",
+                "Vila dos Bichos Pet Store",
+                "Estação Pet & Jardim",
+                "Pelos & Plumas",
+                "Clubinho do Pet",
+                "Império Canino & Felino",
+                "Laço de Fita Pet Boutique",
+                "Ponto do Focinho",
+                "Casa do Mascote",
+                "Ninho & Patinha",
+                "Clínica Veterinária Santa Clara",
+                "VetSul Clínica & Cirurgia",
+                "Consultório Veterinário Gato & Cão",
+                "Instituto Veterinário Araucária",
+                "Clínica Vet Nova Rússia",
+                "VetNorte Saúde Animal",
+                "Clínica Veterinária Integrar",
+                "ProntoVet Atendimento Animal",
+                "Clínica Vet Pata Amiga",
+                "VetEssence Clínica & Oftalmologia",
             },
         )
         self.assertEqual(
             sum(item["tipo_estabelecimento"] == "petshop" for item in catalogo),
-            10,
+            20,
         )
         self.assertEqual(
             sum(
                 item["tipo_estabelecimento"] == "veterinario"
                 for item in catalogo
             ),
-            10,
+            20,
         )
         self.assertTrue(all(item["ativo"] for item in catalogo))
         self.assertTrue(
