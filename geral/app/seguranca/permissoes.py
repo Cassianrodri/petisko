@@ -7,7 +7,7 @@ from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from app.extt import db
 from app.modelo.usuario import Usuario
 
-ADMIN_EMAIL = "petiskosuporte@gmail.com"
+ADMIN_EMAIL = "petiskosuport@gmail.com"
 ADMIN_IDENTITY = "petisko-admin"
 
 
