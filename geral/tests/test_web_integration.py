@@ -1403,6 +1403,13 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertTrue(all(item["ativo"] for item in catalogo))
         self.assertTrue(
             all(
+                isinstance(item["horario_funcionamento"], str)
+                and item["horario_funcionamento"].strip()
+                for item in catalogo
+            )
+        )
+        self.assertTrue(
+            all(
                 item["latitude"] is not None and item["longitude"] is not None
                 for item in catalogo
             )
