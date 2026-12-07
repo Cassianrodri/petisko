@@ -46,10 +46,11 @@ editar os dados, o status no mapa, o horário e a localização, além de exclui
 um pet shop. A foto atual é mantida durante a edição.
 
 O catálogo fixo de estabelecimentos fica em `app/catalogo_estabelecimentos.py`
-e é combinado com os registros do banco na API pública do mapa. Esses locais
-devem ser alterados no código e publicados; eles não são gravados nem editados
-pelo formulário administrativo. Os horários do catálogo são demonstrativos e
-não foram confirmados com os estabelecimentos.
+e é combinado com os registros do banco na API pública do mapa. A administração
+pode editar esses locais em "Meus Pets" > "Editar estabelecimentos do código";
+as alterações ficam como sobrescritas no banco e não modificam o arquivo fonte.
+Os horários do catálogo são demonstrativos e não foram confirmados com os
+estabelecimentos.
 
 Ao cadastrar um local pela administração, escolha se ele é um pet shop ou um
 veterinário/clínica veterinária. O mapa permite filtrar os estabelecimentos por

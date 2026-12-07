@@ -8,6 +8,9 @@ from .extt import db, migrate, jwt, cors
 from app.modelo.usuario import Usuario
 from app.modelo.pet import Pet
 from app.modelo.petshop import PetShop
+from app.modelo.catalogo_estabelecimento_override import (
+    CatalogoEstabelecimentoOverride,
+)
 from app.modelo.animal_perdido import AnimalPerdido
 from app.modelo.denuncia_animal_perdido import DenunciaAnimalPerdido
 from app.modelo.vacina import Vacina

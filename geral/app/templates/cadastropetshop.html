@@ -110,7 +110,15 @@
                     <input class="form-control" id="fotoPetshopArquivo" type="file" accept="image/jpeg,image/png,image/webp">
                     <small class="form-text text-muted">Opcional. Envie uma imagem JPG, PNG ou WEBP de até 5 MB.</small>
                     <small id="fotoPetshopEdicaoInfo" class="form-text text-muted" hidden>A foto atual será mantida durante a edição.</small>
+                    <div id="fotoPetshopUrlGrupo" class="mt-2" hidden>
+                        <label class="form-label" for="fotoPetshopUrl">URL pública da foto</label>
+                        <input class="form-control" id="fotoPetshopUrl" type="url" maxlength="255" placeholder="https://exemplo.com/foto.jpg">
+                        <small class="form-text text-muted">Use um endereço público direto da imagem.</small>
+                    </div>
                 </div>
+                <p id="edicaoCatalogoInfo" class="alert alert-info" hidden>
+                    Esta alteração será salva no banco como uma sobrescrita; o arquivo do catálogo no código não será modificado.
+                </p>
                 <div id="statusPetshopEdicao" class="form-check mb-3" hidden>
                     <input class="form-check-input" id="ativoPetshop" type="checkbox">
                     <label class="form-check-label" for="ativoPetshop">Exibir estabelecimento no mapa</label>
@@ -155,7 +163,9 @@
         let horariosPetshopEditor = PETiskoHoursEditor.criar(
             document.getElementById("horariosPetshopEditor")
         );
-        const petshopIdEdicao = new URLSearchParams(window.location.search).get("editar");
+        const parametrosEdicao = new URLSearchParams(window.location.search);
+        const petshopIdEdicao = parametrosEdicao.get("editar");
+        const catalogoIdEdicao = parametrosEdicao.get("editar_catalogo");
         const cepInput = document.getElementById("cep");
         const buscarCepBotao = document.getElementById("buscarCep");
         const latitudeInput = document.getElementById("latitudePetshop");
@@ -188,10 +198,22 @@
                 }
                 formularioCadastroPetshop.hidden = false;
                 feedbackCadastroPetshop.hidden = true;
-                if (petshopIdEdicao) {
-                    if (!/^[1-9]\d*$/.test(petshopIdEdicao)) {
-                        throw new Error("Identificador de pet shop inválido.");
-                    }
+                if (petshopIdEdicao && catalogoIdEdicao) {
+                    throw new Error("Escolha apenas um tipo de estabelecimento para editar.");
+                }
+                if (
+                    petshopIdEdicao
+                    && !/^[1-9]\d*$/.test(petshopIdEdicao)
+                ) {
+                    throw new Error("Identificador de pet shop inválido.");
+                }
+                if (
+                    catalogoIdEdicao
+                    && !/^catalogo-[a-z0-9-]+$/.test(catalogoIdEdicao)
+                ) {
+                    throw new Error("Identificador do catálogo inválido.");
+                }
+                if (petshopIdEdicao || catalogoIdEdicao) {
                     await carregarPetshopParaEdicao();
                 }
                 if (mapaLocalizacao) {
@@ -231,9 +253,10 @@
         verificarAcessoAdministrador();
 
         async function carregarPetshopParaEdicao() {
-            const petshop = await PETiskoAPI.request(
-                `/api/petshops/${encodeURIComponent(petshopIdEdicao)}`
-            );
+            const caminho = catalogoIdEdicao
+                ? `/api/petshops/catalogo/${encodeURIComponent(catalogoIdEdicao)}`
+                : `/api/petshops/${encodeURIComponent(petshopIdEdicao)}`;
+            const petshop = await PETiskoAPI.request(caminho);
             const campos = {
                 nomeFantasia: petshop.nome_fantasia,
                 tipoEstabelecimento: petshop.tipo_estabelecimento || "petshop",
@@ -261,6 +284,14 @@
             document.getElementById("statusPetshopEdicao").hidden = false;
             document.getElementById("fotoPetshopArquivo").disabled = true;
             document.getElementById("fotoPetshopEdicaoInfo").hidden = false;
+            document.getElementById("fotoPetshopUrlGrupo").hidden =
+                !catalogoIdEdicao;
+            document.getElementById("fotoPetshopUrl").value =
+                catalogoIdEdicao && /^https?:\/\//i.test(petshop.foto || "")
+                    ? petshop.foto
+                    : "";
+            document.getElementById("edicaoCatalogoInfo").hidden =
+                !catalogoIdEdicao;
             document.querySelector("h1").textContent = "Editar estabelecimento";
             document.querySelector("#cadastroPetshopForm button[type='submit']").textContent =
                 "Salvar alterações";
@@ -459,7 +490,11 @@
             }
         });
 
-        if (!petshopIdEdicao && cepInput.value.replace(/\D/g, "").length === 8) {
+        if (
+            !petshopIdEdicao
+            && !catalogoIdEdicao
+            && cepInput.value.replace(/\D/g, "").length === 8
+        ) {
             buscarEnderecoPorCep();
         }
 
@@ -517,16 +552,28 @@
                     latitude: latitude.value || null,
                     longitude: longitude.value || null
                 };
-                if (petshopIdEdicao) {
+                if (petshopIdEdicao || catalogoIdEdicao) {
                     dadosPetshop.ativo = document.getElementById("ativoPetshop").checked;
+                    if (catalogoIdEdicao) {
+                        dadosPetshop.foto =
+                            document.getElementById("fotoPetshopUrl").value.trim()
+                            || null;
+                    }
+                    const caminho = catalogoIdEdicao
+                        ? `/api/petshops/catalogo/${encodeURIComponent(catalogoIdEdicao)}`
+                        : `/api/petshops/${encodeURIComponent(petshopIdEdicao)}`;
                     await PETiskoAPI.request(
-                        `/api/petshops/${encodeURIComponent(petshopIdEdicao)}`,
+                        caminho,
                         {
                             method: "PUT",
                             body: JSON.stringify(dadosPetshop)
                         }
                     );
-                    PETiskoAPI.showMessage(feedback, "Pet shop atualizado com sucesso.", "success");
+                    PETiskoAPI.showMessage(
+                        feedback,
+                        "Estabelecimento atualizado com sucesso.",
+                        "success"
+                    );
                 } else {
                     const dadosFormulario = new FormData();
                     Object.entries(dadosPetshop).forEach(([campo, valor]) => {

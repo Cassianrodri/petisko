@@ -16,7 +16,11 @@ from flask_jwt_extended import create_access_token
 from werkzeug.security import generate_password_hash
 
 from app import create_app
+from app.catalogo_estabelecimentos import CATALOGO_ESTABELECIMENTOS
 from app.extt import db
+from app.modelo.catalogo_estabelecimento_override import (
+    CatalogoEstabelecimentoOverride,
+)
 from app.modelo.pet import Pet
 from app.modelo.petshop import PetShop
 from app.modelo.notificacao import Notificacao
@@ -1417,6 +1421,102 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertTrue(
             all("cnpj" not in item and "email" not in item for item in catalogo)
         )
+
+    def test_only_admin_can_read_or_edit_code_catalog(self):
+        catalogo_id = "catalogo-focinho-companhia"
+        pagina_gerenciamento = self.client.get("/meuspets.html")
+        self.assertIn(
+            b'href="/catalogoestabelecimentos.html"',
+            pagina_gerenciamento.data,
+        )
+        self.assertEqual(
+            self.client.get("/catalogoestabelecimentos.html").status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get("/api/petshops/catalogo").status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/petshops/catalogo/{catalogo_id}",
+                json={"nome_fantasia": "Nome alterado"},
+            ).status_code,
+            401,
+        )
+
+        tutor_headers = self.criar_conta("tutor-catalogo@example.com")
+        self.assertEqual(
+            self.client.get(
+                "/api/petshops/catalogo",
+                headers=tutor_headers,
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.put(
+                f"/api/petshops/catalogo/{catalogo_id}",
+                headers=tutor_headers,
+                json={"nome_fantasia": "Nome alterado"},
+            ).status_code,
+            403,
+        )
+
+    def test_admin_edits_code_catalog_through_database_override(self):
+        admin_headers = self.criar_admin()
+        original = next(
+            item
+            for item in CATALOGO_ESTABELECIMENTOS
+            if item["id"] == "catalogo-focinho-companhia"
+        )
+        editar_url = f"/api/petshops/catalogo/{original['id']}"
+        catalogo_admin = self.client.get(
+            "/api/petshops/catalogo",
+            headers=admin_headers,
+        )
+        self.assertEqual(catalogo_admin.status_code, 200)
+        self.assertEqual(len(catalogo_admin.get_json()), 40)
+
+        foto_invalida = self.client.put(
+            editar_url,
+            headers=admin_headers,
+            json={"foto": "javascript:alert(1)"},
+        )
+        self.assertEqual(foto_invalida.status_code, 400)
+
+        editado = self.client.put(
+            editar_url,
+            headers=admin_headers,
+            json={"nome_fantasia": "Focinho Editado"},
+        )
+        self.assertEqual(editado.status_code, 200)
+        self.assertTrue(editado.get_json()["estabelecimento"]["tem_sobrescrita"])
+
+        mapa = self.client.get("/api/petshops/mapa").get_json()
+        estabelecimento_mapa = next(
+            item for item in mapa if item["id"] == original["id"]
+        )
+        self.assertEqual(estabelecimento_mapa["nome_fantasia"], "Focinho Editado")
+        self.assertNotIn("cnpj", estabelecimento_mapa)
+        self.assertNotIn("email", estabelecimento_mapa)
+
+        with self.app.app_context():
+            self.assertEqual(PetShop.query.count(), 0)
+            self.assertEqual(
+                CatalogoEstabelecimentoOverride.query.count(),
+                1,
+            )
+        self.assertEqual(original["nome_fantasia"], "Focinho & Companhia")
+
+        restaurado = self.client.put(
+            editar_url,
+            headers=admin_headers,
+            json={"nome_fantasia": original["nome_fantasia"]},
+        )
+        self.assertEqual(restaurado.status_code, 200)
+        self.assertFalse(restaurado.get_json()["estabelecimento"]["tem_sobrescrita"])
+        with self.app.app_context():
+            self.assertEqual(CatalogoEstabelecimentoOverride.query.count(), 0)
 
     def test_petshop_registration_requires_map_location(self):
         headers = self.criar_admin()

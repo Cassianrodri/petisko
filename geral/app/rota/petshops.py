@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from flask import Blueprint, request, jsonify
@@ -9,6 +10,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
 from app.catalogo_estabelecimentos import CATALOGO_ESTABELECIMENTOS
+from app.modelo.catalogo_estabelecimento_override import (
+    CatalogoEstabelecimentoOverride,
+)
 from app.modelo.petshop import PetShop
 from app.modelo.usuario import Usuario
 from app.uti.validators import validar_telefone
@@ -30,6 +34,148 @@ FORMATOS_FOTO = {
     ),
 }
 TIPOS_ESTABELECIMENTO = ("petshop", "veterinario")
+CAMPOS_CATALOGO_EDITAVEIS = {
+    "nome_fantasia",
+    "tipo_estabelecimento",
+    "razao_social",
+    "cnpj",
+    "telefone",
+    "email",
+    "endereco",
+    "numero",
+    "bairro",
+    "cidade",
+    "estado",
+    "cep",
+    "latitude",
+    "longitude",
+    "descricao",
+    "horario_funcionamento",
+    "foto",
+    "ativo",
+}
+
+
+def _catalogo_por_id(catalogo_id):
+    return next(
+        (
+            estabelecimento
+            for estabelecimento in CATALOGO_ESTABELECIMENTOS
+            if estabelecimento["id"] == catalogo_id
+        ),
+        None,
+    )
+
+
+def _sobrescritas_catalogo():
+    return {
+        sobrescrita.catalogo_id: sobrescrita.dados
+        for sobrescrita in CatalogoEstabelecimentoOverride.query.all()
+    }
+
+
+def _catalogo_efetivo():
+    sobrescritas = _sobrescritas_catalogo()
+    return [
+        {
+            **estabelecimento,
+            **sobrescritas.get(estabelecimento["id"], {}),
+            "id": estabelecimento["id"],
+        }
+        for estabelecimento in CATALOGO_ESTABELECIMENTOS
+    ]
+
+
+def _serializar_catalogo_admin(estabelecimento, tem_sobrescrita):
+    return {
+        **estabelecimento,
+        "origem": "codigo",
+        "tem_sobrescrita": tem_sobrescrita,
+    }
+
+
+def _validar_sobrescrita_catalogo(estabelecimento, atual, dados):
+    if not isinstance(dados, dict) or not dados:
+        return None, "Dados não enviados"
+
+    campos_desconhecidos = set(dados) - CAMPOS_CATALOGO_EDITAVEIS
+    if campos_desconhecidos:
+        return None, "A solicitação contém campos não editáveis"
+
+    efetivo = {**estabelecimento, **(atual.dados if atual else {})}
+    alteracoes = {}
+    limites = {
+        "nome_fantasia": 150,
+        "razao_social": 200,
+        "cnpj": 18,
+        "telefone": 20,
+        "email": 120,
+        "endereco": 255,
+        "numero": 20,
+        "bairro": 100,
+        "cidade": 100,
+        "estado": 2,
+        "cep": 10,
+        "descricao": 5000,
+        "horario_funcionamento": 2000,
+        "foto": 255,
+    }
+    obrigatorios = {"nome_fantasia", "endereco", "cidade", "estado"}
+
+    for campo, valor in dados.items():
+        if campo == "tipo_estabelecimento":
+            if valor not in TIPOS_ESTABELECIMENTO:
+                return None, "O tipo deve ser petshop ou veterinario"
+            alteracoes[campo] = valor
+            continue
+
+        if campo == "ativo":
+            if not isinstance(valor, bool):
+                return None, "O campo ativo deve ser verdadeiro ou falso"
+            alteracoes[campo] = valor
+            continue
+
+        if campo in ("latitude", "longitude"):
+            continue
+
+        if campo not in limites:
+            return None, f"Campo inválido: {campo}"
+        if valor is not None and not isinstance(valor, str):
+            return None, f"Campo inválido: {campo}"
+
+        valor = valor.strip() if valor else None
+        if campo in obrigatorios and not valor:
+            return None, f"O campo {campo} é obrigatório"
+        if valor and len(valor) > limites[campo]:
+            return None, f"O campo {campo} excede o limite permitido"
+        if campo == "telefone" and valor and not validar_telefone(valor):
+            return None, "Informe um telefone brasileiro válido com DDD"
+        if campo == "estado" and valor and len(valor) != 2:
+            return None, "O estado deve conter 2 letras"
+        if campo == "foto" and valor:
+            foto_url = urlparse(valor)
+            if foto_url.scheme not in ("http", "https") or not foto_url.netloc:
+                return None, "A foto deve usar uma URL pública HTTP ou HTTPS"
+        alteracoes[campo] = valor
+
+    if "latitude" in dados or "longitude" in dados:
+        localizacao = {
+            "latitude": dados.get("latitude", efetivo["latitude"]),
+            "longitude": dados.get("longitude", efetivo["longitude"]),
+        }
+        latitude, longitude, erro = validar_localizacao(localizacao)
+        if erro:
+            return None, erro
+        alteracoes["latitude"] = latitude
+        alteracoes["longitude"] = longitude
+
+    novo_efetivo = {**efetivo, **alteracoes}
+    diferencas = {
+        campo: novo_efetivo[campo]
+        for campo in CAMPOS_CATALOGO_EDITAVEIS
+        if novo_efetivo[campo] != estabelecimento[campo]
+    }
+    return diferencas, None
 
 
 def foto_petshop_url(petshop):
@@ -310,10 +456,11 @@ def listar_petshops_para_mapa():
             "foto": petshop["foto"],
             "latitude": petshop["latitude"],
             "longitude": petshop["longitude"],
+            "descricao": petshop["descricao"],
             "horario_funcionamento": petshop["horario_funcionamento"],
             "ativo": petshop["ativo"],
         }
-        for petshop in CATALOGO_ESTABELECIMENTOS
+        for petshop in _catalogo_efetivo()
         if petshop["ativo"]
     ]
     petshops_persistidos = [
@@ -333,6 +480,7 @@ def listar_petshops_para_mapa():
             if petshop.latitude is not None else None,
             "longitude": float(petshop.longitude)
             if petshop.longitude is not None else None,
+            "descricao": petshop.descricao,
             "horario_funcionamento": petshop.horario_funcionamento,
             "ativo": True,
         }
@@ -354,6 +502,95 @@ def buscar_meus_petshops():
         transformar_petshop(petshop)
         for petshop in petshops
     ]), 200
+
+
+@petshops_bp.route("/catalogo", methods=["GET"])
+@exigir_tipo("admin")
+def listar_catalogo_para_administracao():
+    sobrescritas = _sobrescritas_catalogo()
+    return jsonify([
+        _serializar_catalogo_admin(
+            {
+                **estabelecimento,
+                **sobrescritas.get(estabelecimento["id"], {}),
+                "id": estabelecimento["id"],
+            },
+            estabelecimento["id"] in sobrescritas,
+        )
+        for estabelecimento in CATALOGO_ESTABELECIMENTOS
+    ]), 200
+
+
+@petshops_bp.route("/catalogo/<string:catalogo_id>", methods=["GET"])
+@exigir_tipo("admin")
+def buscar_estabelecimento_catalogo(catalogo_id):
+    estabelecimento = _catalogo_por_id(catalogo_id)
+    if not estabelecimento:
+        return jsonify({"erro": "Estabelecimento do catálogo não encontrado"}), 404
+
+    sobrescrita = db.session.get(
+        CatalogoEstabelecimentoOverride,
+        catalogo_id,
+    )
+    efetivo = {
+        **estabelecimento,
+        **(sobrescrita.dados if sobrescrita else {}),
+        "id": estabelecimento["id"],
+    }
+    return jsonify(_serializar_catalogo_admin(
+        efetivo,
+        sobrescrita is not None,
+    )), 200
+
+
+@petshops_bp.route(
+    "/catalogo/<string:catalogo_id>",
+    methods=["PUT"],
+)
+@exigir_tipo("admin")
+def editar_estabelecimento_catalogo(catalogo_id):
+    estabelecimento = _catalogo_por_id(catalogo_id)
+    if not estabelecimento:
+        return jsonify({"erro": "Estabelecimento do catálogo não encontrado"}), 404
+
+    sobrescrita = db.session.get(
+        CatalogoEstabelecimentoOverride,
+        catalogo_id,
+    )
+    dados = request.get_json(silent=True)
+    diferencas, erro = _validar_sobrescrita_catalogo(
+        estabelecimento,
+        sobrescrita,
+        dados,
+    )
+    if erro:
+        return jsonify({"erro": erro}), 400
+
+    if diferencas:
+        if sobrescrita is None:
+            sobrescrita = CatalogoEstabelecimentoOverride(
+                catalogo_id=catalogo_id,
+                dados=diferencas,
+            )
+            db.session.add(sobrescrita)
+        else:
+            sobrescrita.dados = diferencas
+    elif sobrescrita is not None:
+        db.session.delete(sobrescrita)
+
+    db.session.commit()
+    efetivo = {
+        **estabelecimento,
+        **diferencas,
+        "id": estabelecimento["id"],
+    }
+    return jsonify({
+        "mensagem": "Estabelecimento atualizado com sucesso",
+        "estabelecimento": _serializar_catalogo_admin(
+            efetivo,
+            bool(diferencas),
+        ),
+    }), 200
 
 
 @petshops_bp.route("/me", methods=["GET"])

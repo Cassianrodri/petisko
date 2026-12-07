@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de estabelecimentos - PETisko</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+    <header class="bg-white border-bottom py-3 px-3">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a href="/meuspets.html" class="text-dark">Voltar</a>
+            {% include "_logo_site.inc" %}
+        </div>
+    </header>
+    <main class="container py-4">
+        <section class="mx-auto" style="max-width: 900px;">
+            <h1 class="h3 mb-2">Estabelecimentos do catálogo</h1>
+            <p class="text-muted">
+                As alterações são salvas no banco como sobrescritas; o arquivo do catálogo
+                no código não é modificado.
+            </p>
+            <div id="catalogoFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+            <div id="listaCatalogo" class="d-grid gap-3" aria-live="polite"></div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        const catalogoFeedback = document.getElementById("catalogoFeedback");
+        const listaCatalogo = document.getElementById("listaCatalogo");
+
+        function renderizarEstabelecimento(estabelecimento) {
+            const card = document.createElement("article");
+            card.className = "card shadow-sm";
+            const corpo = document.createElement("div");
+            corpo.className = "card-body d-flex flex-wrap justify-content-between align-items-center gap-3";
+
+            const informacoes = document.createElement("div");
+            const nome = document.createElement("h2");
+            nome.className = "h5 mb-1";
+            nome.textContent = estabelecimento.nome_fantasia;
+            const endereco = document.createElement("p");
+            endereco.className = "text-muted mb-2";
+            endereco.textContent = [
+                estabelecimento.endereco,
+                estabelecimento.numero,
+                estabelecimento.bairro,
+                `${estabelecimento.cidade}/${estabelecimento.estado}`
+            ].filter(Boolean).join(", ");
+            const status = document.createElement("span");
+            status.className = estabelecimento.tem_sobrescrita
+                ? "badge text-bg-primary"
+                : "badge text-bg-secondary";
+            status.textContent = estabelecimento.tem_sobrescrita
+                ? "Alterações salvas no banco"
+                : "Usando valores do código";
+            informacoes.append(nome, endereco, status);
+
+            const editar = document.createElement("a");
+            editar.className = "btn btn-outline-primary btn-sm";
+            editar.href = `/cadastropetshop.html?editar_catalogo=${encodeURIComponent(estabelecimento.id)}`;
+            editar.textContent = "Editar estabelecimento";
+
+            corpo.append(informacoes, editar);
+            card.append(corpo);
+            listaCatalogo.append(card);
+        }
+
+        async function carregarCatalogo() {
+            try {
+                if (!PETiskoAPI.hasAccessToken()) {
+                    PETiskoAPI.showLoginRequired(
+                        catalogoFeedback,
+                        "Entre como administrador para editar o catálogo."
+                    );
+                    return;
+                }
+
+                const usuario = await PETiskoAPI.request("/api/auth/perfil");
+                if (usuario.tipo !== "admin") {
+                    PETiskoAPI.showMessage(
+                        catalogoFeedback,
+                        "Somente a administração pode editar o catálogo."
+                    );
+                    return;
+                }
+
+                const estabelecimentos = await PETiskoAPI.request(
+                    "/api/petshops/catalogo"
+                );
+                estabelecimentos.forEach(renderizarEstabelecimento);
+            } catch (error) {
+                PETiskoAPI.showMessage(catalogoFeedback, error.message);
+            }
+        }
+
+        carregarCatalogo();
+    </script>
+</body>
+</html>
