@@ -1,5 +1,6 @@
 
 from functools import wraps
+import os
 
 from flask import jsonify
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
@@ -7,7 +8,10 @@ from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from app.extt import db
 from app.modelo.usuario import Usuario
 
-ADMIN_EMAIL = "petiskosuport@gmail.com"
+ADMIN_EMAIL = os.getenv(
+    "PETISKO_ADMIN_EMAIL",
+    "petiskosuport@gmail.com",
+).strip().lower()
 ADMIN_IDENTITY = "petisko-admin"
 
 

@@ -50,7 +50,7 @@ veterinário/clínica veterinária. O mapa permite filtrar os estabelecimentos p
 categoria; os locais já existentes são classificados como pet shops.
 
 O formulário de suporte envia a mensagem pelo servidor diretamente para
-`petiskosuporte@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
+`petiskosuport@gmail.com`. Para habilitar o envio, copie `geral/.env.example`
 para `geral/.env` e preencha `SMTP_PASSWORD` com uma senha de app da conta Gmail:
 
 ```text
@@ -59,7 +59,8 @@ SMTP_PORT=587
 SMTP_USERNAME=helenajoliess@gmail.com
 SMTP_PASSWORD=senha-de-app-do-gmail
 SMTP_FROM_EMAIL=helenajoliess@gmail.com
-SUPPORT_EMAIL=petiskosuporte@gmail.com
+SUPPORT_EMAIL=petiskosuport@gmail.com
+PETISKO_ADMIN_EMAIL=petiskosuport@gmail.com
 PETISKO_ADMIN_PASSWORD=<senha definida somente no servidor>
 ```
 
@@ -128,6 +129,7 @@ WHATSAPP_TEMPLATE_NAME=petisko_notificacao
 WHATSAPP_TEMPLATE_LANGUAGE=pt_BR
 WHATSAPP_GRAPH_API_VERSION=v22.0
 PETISKO_ADMIN_PASSWORD=<senha administrativa configurada localmente>
+PETISKO_ADMIN_EMAIL=petiskosuport@gmail.com
 ```
 
 `CORS_ORIGINS` aceita uma lista de origens HTTPS separadas por vírgula. Em
