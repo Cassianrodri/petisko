@@ -45,6 +45,11 @@ podendo consultar o mapa. Em "Meus Pets" da conta administrativa, é possível
 editar os dados, o status no mapa, o horário e a localização, além de excluir
 um pet shop. A foto atual é mantida durante a edição.
 
+O catálogo fixo de estabelecimentos fica em `app/catalogo_estabelecimentos.py`
+e é combinado com os registros do banco na API pública do mapa. Esses locais
+devem ser alterados no código e publicados; eles não são gravados nem editados
+pelo formulário administrativo.
+
 Ao cadastrar um local pela administração, escolha se ele é um pet shop ou um
 veterinário/clínica veterinária. O mapa permite filtrar os estabelecimentos por
 categoria; os locais já existentes são classificados como pet shops.

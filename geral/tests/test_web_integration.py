@@ -122,6 +122,15 @@ class WebIntegrationTests(unittest.TestCase):
             "Authorization": f"Bearer {login.get_json()['access_token']}"
         }
 
+    def petshops_persistidos_no_mapa(self):
+        response = self.client.get("/api/petshops/mapa")
+        self.assertEqual(response.status_code, 200)
+        return [
+            petshop
+            for petshop in response.get_json()
+            if isinstance(petshop["id"], int)
+        ]
+
     def test_run_script_listens_on_network_interface_and_configured_port(self):
         with (
             patch.dict(os.environ, {"PORT": "8080", "FLASK_DEBUG": "0"}),
@@ -1329,6 +1338,59 @@ class WebIntegrationTests(unittest.TestCase):
             403,
         )
 
+    def test_code_establishment_catalog_is_available_without_database_rows(self):
+        with self.app.app_context():
+            self.assertEqual(PetShop.query.count(), 0)
+
+        catalogo = self.client.get("/api/petshops/mapa").get_json()
+        self.assertEqual(len(catalogo), 20)
+        self.assertEqual(
+            {item["nome_fantasia"] for item in catalogo},
+            {
+                "Focinho & Companhia",
+                "Patinhas de Ouro Pet Shop",
+                "Mundo dos Bigodes",
+                "Cantinho do AuAu",
+                "Bichinho Chic",
+                "Planeta das Patas",
+                "Recanto Canino",
+                "Doce Pelagem",
+                "Amigo Fiel Pet Center",
+                "Toca do Rabicho",
+                "Clínica Veterinária Vida Animal",
+                "Hospital Vet São Francisco",
+                "VetCare Diagnósticos & Clínica",
+                "Consultório Vet Felis & Canis",
+                "Clínica Veterinária Saúde & Patas",
+                "Centro Veterinário Harmonia",
+                "VetPrime Medicina Animal",
+                "Clínica Vet Bem-Estar",
+                "VetEquilíbrio Clínica Veterinária",
+                "Clínica Veterinária Amparo Pet",
+            },
+        )
+        self.assertEqual(
+            sum(item["tipo_estabelecimento"] == "petshop" for item in catalogo),
+            10,
+        )
+        self.assertEqual(
+            sum(
+                item["tipo_estabelecimento"] == "veterinario"
+                for item in catalogo
+            ),
+            10,
+        )
+        self.assertTrue(all(item["ativo"] for item in catalogo))
+        self.assertTrue(
+            all(
+                item["latitude"] is not None and item["longitude"] is not None
+                for item in catalogo
+            )
+        )
+        self.assertTrue(
+            all("cnpj" not in item and "email" not in item for item in catalogo)
+        )
+
     def test_petshop_registration_requires_map_location(self):
         headers = self.criar_admin()
         response = self.client.post(
@@ -1344,7 +1406,7 @@ class WebIntegrationTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("localização", response.get_json()["erro"])
-        self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
+        self.assertEqual(self.petshops_persistidos_no_mapa(), [])
 
     def test_petshop_registration_and_updates_validate_phone_numbers(self):
         headers = self.criar_admin()
@@ -1416,8 +1478,14 @@ class WebIntegrationTests(unittest.TestCase):
                 self.assertEqual(foto.mimetype, "image/png")
                 self.assertEqual(foto.data, imagem)
 
-            petshops_mapa = self.client.get("/api/petshops/mapa").get_json()
-            self.assertEqual(petshops_mapa[0]["foto"], foto_url)
+            petshop_mapa = next(
+                petshop
+                for petshop in self.client.get(
+                    "/api/petshops/mapa"
+                ).get_json()
+                if petshop["id"] == petshop_id
+            )
+            self.assertEqual(petshop_mapa["foto"], foto_url)
 
             imagem_invalida = self.client.post(
                 "/api/petshops",
@@ -1471,7 +1539,7 @@ class WebIntegrationTests(unittest.TestCase):
             db.session.commit()
             petshop_id = petshop.id
 
-        unlocated = self.client.get("/api/petshops/mapa").get_json()
+        unlocated = self.petshops_persistidos_no_mapa()
         self.assertEqual(len(unlocated), 1)
         self.assertIsNone(unlocated[0]["latitude"])
         self.assertIsNone(unlocated[0]["longitude"])
@@ -1483,7 +1551,7 @@ class WebIntegrationTests(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        map_petshops = self.client.get("/api/petshops/mapa").get_json()
+        map_petshops = self.petshops_persistidos_no_mapa()
         self.assertEqual([shop["id"] for shop in map_petshops], [petshop_id])
 
     def test_public_registrations_are_shared_with_other_clients(self):
@@ -1502,7 +1570,13 @@ class WebIntegrationTests(unittest.TestCase):
             },
         )
         self.assertEqual(petshop_response.status_code, 201)
-        petshops = public_client.get("/api/petshops/mapa").get_json()
+        petshops = [
+            petshop
+            for petshop in public_client.get(
+                "/api/petshops/mapa"
+            ).get_json()
+            if petshop["id"] == petshop_response.get_json()["petshop"]["id"]
+        ]
         self.assertEqual(
             [petshop["nome_fantasia"] for petshop in petshops],
             ["Pet Shop Compartilhado"],
@@ -2920,20 +2994,26 @@ class WebIntegrationTests(unittest.TestCase):
             403,
         )
 
-        petshops_map = self.client.get("/api/petshops/mapa")
-        self.assertEqual(petshops_map.status_code, 200)
-        self.assertEqual(petshops_map.get_json()[0]["cep"], "01001-000")
+        petshop_id = petshop.get_json()["petshop"]["id"]
+        petshop_mapa = next(
+            item
+            for item in self.client.get(
+                "/api/petshops/mapa"
+            ).get_json()
+            if item["id"] == petshop_id
+        )
+        self.assertEqual(petshop_mapa["cep"], "01001-000")
         self.assertEqual(
-            petshops_map.get_json()[0]["tipo_estabelecimento"],
+            petshop_mapa["tipo_estabelecimento"],
             "petshop",
         )
-        self.assertTrue(petshops_map.get_json()[0]["ativo"])
+        self.assertTrue(petshop_mapa["ativo"])
         self.assertEqual(
-            petshops_map.get_json()[0]["horario_funcionamento"],
+            petshop_mapa["horario_funcionamento"],
             horario_atualizado,
         )
-        self.assertNotIn("email", petshops_map.get_json()[0])
-        self.assertNotIn("cnpj", petshops_map.get_json()[0])
+        self.assertNotIn("email", petshop_mapa)
+        self.assertNotIn("cnpj", petshop_mapa)
         map_page = self.client.get("/mapa.html")
         self.assertIn(b"maplibreDisponivel", map_page.data)
         self.assertIn(b"carregarPetshops();", map_page.data)
@@ -2996,7 +3076,13 @@ class WebIntegrationTests(unittest.TestCase):
             "veterinario",
         )
         public_map = self.client.get("/api/petshops/mapa").get_json()
-        self.assertEqual(public_map[0]["tipo_estabelecimento"], "veterinario")
+        public_petshop = next(
+            item for item in public_map if item["id"] == local_id
+        )
+        self.assertEqual(
+            public_petshop["tipo_estabelecimento"],
+            "veterinario",
+        )
 
         updated = self.client.put(
             f"/api/petshops/{local_id}",

@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.seguranca.permissoes import exigir_tipo
 from app.extt import db
+from app.catalogo_estabelecimentos import CATALOGO_ESTABELECIMENTOS
 from app.modelo.petshop import PetShop
 from app.modelo.usuario import Usuario
 from app.uti.validators import validar_telefone
@@ -288,13 +289,34 @@ def listar_petshops():
 
 @petshops_bp.route("/mapa", methods=["GET"])
 def listar_petshops_para_mapa():
-    petshops = PetShop.query.filter_by(
+    petshops_banco = PetShop.query.filter_by(
         ativo=True
     ).order_by(
         PetShop.nome_fantasia.asc()
     ).all()
 
-    return jsonify([
+    petshops_catalogo = [
+        {
+            "id": petshop["id"],
+            "nome_fantasia": petshop["nome_fantasia"],
+            "tipo_estabelecimento": petshop["tipo_estabelecimento"],
+            "telefone": petshop["telefone"],
+            "endereco": petshop["endereco"],
+            "numero": petshop["numero"],
+            "bairro": petshop["bairro"],
+            "cidade": petshop["cidade"],
+            "estado": petshop["estado"],
+            "cep": petshop["cep"],
+            "foto": petshop["foto"],
+            "latitude": petshop["latitude"],
+            "longitude": petshop["longitude"],
+            "horario_funcionamento": petshop["horario_funcionamento"],
+            "ativo": petshop["ativo"],
+        }
+        for petshop in CATALOGO_ESTABELECIMENTOS
+        if petshop["ativo"]
+    ]
+    petshops_persistidos = [
         {
             "id": petshop.id,
             "nome_fantasia": petshop.nome_fantasia,
@@ -314,8 +336,12 @@ def listar_petshops_para_mapa():
             "horario_funcionamento": petshop.horario_funcionamento,
             "ativo": True,
         }
-        for petshop in petshops
-    ]), 200
+        for petshop in petshops_banco
+    ]
+
+    petshops = petshops_catalogo + petshops_persistidos
+    petshops.sort(key=lambda petshop: petshop["nome_fantasia"].casefold())
+    return jsonify(petshops), 200
 
 
 @petshops_bp.route("/meus", methods=["GET"])
