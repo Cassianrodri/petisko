@@ -332,6 +332,10 @@ class WebIntegrationTests(unittest.TestCase):
         support_page = self.client.get("/suporte.html")
         self.assertIn(b'fetch(\'/api/suporte\'', support_page.data)
         self.assertNotIn(b"formsubmit.co", support_page.data)
+        self.assertIn(
+            "Não foi possível enviar sua mensagem agora.".encode(),
+            support_page.data,
+        )
         with patch.dict(
             self.app.config,
             {"SUPPORT_EMAIL": "support@example.test"},

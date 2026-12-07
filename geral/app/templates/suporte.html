@@ -222,6 +222,7 @@
             const assunto = document.getElementById('assuntoSuporte').value;
             const mensagem = document.getElementById('mensagemSuporte').value.trim();
             const website = document.getElementById('siteSuporte').value;
+            let falhaConfiguracaoEmail = false;
 
             btn.disabled = true;
             btn.textContent = 'Enviando...';
@@ -244,6 +245,7 @@
                 });
                 const resultado = await resposta.json().catch(() => ({}));
                 if (!resposta.ok) {
+                    falhaConfiguracaoEmail = resposta.status === 503;
                     throw new Error(
                         resultado.erro || 'Não foi possível enviar sua mensagem.'
                     );
@@ -259,7 +261,10 @@
                 const mailtoUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
 
                 alerta.className = 'alert alert-warning';
-                alerta.textContent = `${erro.message} Você também pode usar o e-mail de suporte: `;
+                const mensagemErro = falhaConfiguracaoEmail
+                    ? 'Não foi possível enviar sua mensagem agora.'
+                    : erro.message;
+                alerta.textContent = `${mensagemErro} Você também pode usar o e-mail de suporte: `;
                 const linkEmail = document.createElement('a');
                 linkEmail.href = mailtoUrl;
                 linkEmail.className = 'btn btn-sm btn-dark ms-2';
