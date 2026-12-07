@@ -112,7 +112,7 @@ class WebIntegrationTests(unittest.TestCase):
         login = self.client.post(
             "/api/auth/login",
             json={
-                "email": "petiskosuport@gmail.com",
+                "email": "petiskosuporte@gmail.com",
                 "senha": "senha-admin-teste",
             },
         )
@@ -609,7 +609,7 @@ class WebIntegrationTests(unittest.TestCase):
         wrong_password = self.client.post(
             "/api/auth/login",
             json={
-                "email": "petiskosuport@gmail.com",
+                "email": "petiskosuporte@gmail.com",
                 "senha": "senha-incorreta",
             },
         )
@@ -624,14 +624,14 @@ class WebIntegrationTests(unittest.TestCase):
         with self.app.app_context():
             self.assertIsNone(
                 Usuario.query.filter_by(
-                    email="petiskosuport@gmail.com"
+                    email="petiskosuporte@gmail.com"
                 ).first()
             )
 
         login = self.client.post(
             "/api/auth/login",
             json={
-                "email": "petiskosuport@gmail.com",
+                "email": "petiskosuporte@gmail.com",
                 "senha": "senha-admin-teste",
             },
         )
@@ -662,7 +662,7 @@ class WebIntegrationTests(unittest.TestCase):
 
         registration = {
             "nome": "Conta administrativa",
-            "email": "petiskosuport@gmail.com",
+            "email": "petiskosuporte@gmail.com",
             "senha": "senha-admin-teste",
         }
         self.assertEqual(
