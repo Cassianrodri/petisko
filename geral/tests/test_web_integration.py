@@ -3229,6 +3229,41 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(invalid_type.status_code, 400)
 
+    def test_admin_can_delete_petshop_from_database_and_public_map(self):
+        admin_headers = self.criar_admin()
+        registration = self.client.post(
+            "/api/petshops",
+            headers=admin_headers,
+            json={
+                "nome_fantasia": "Pet Shop para excluir",
+                "endereco": "Rua das Flores, 10",
+                "cidade": "São Paulo",
+                "estado": "SP",
+                "latitude": -23.5505,
+                "longitude": -46.6333,
+            },
+        )
+        self.assertEqual(registration.status_code, 201)
+        petshop_id = registration.get_json()["petshop"]["id"]
+        tutor_headers = self.criar_conta("tutor-sem-permissao-excluir@example.com")
+
+        forbidden = self.client.delete(
+            f"/api/petshops/{petshop_id}",
+            headers=tutor_headers,
+        )
+        self.assertEqual(forbidden.status_code, 403)
+
+        deleted = self.client.delete(
+            f"/api/petshops/{petshop_id}",
+            headers=admin_headers,
+        )
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(
+            self.client.get("/api/petshops/meus", headers=admin_headers).get_json(),
+            [],
+        )
+        self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
+
     def test_pet_deletion_is_owner_only_and_cleans_related_records(self):
         owner_headers = self.criar_conta("tutor-dono-pet@example.com")
         other_headers = self.criar_conta("outro-tutor-pet@example.com")
