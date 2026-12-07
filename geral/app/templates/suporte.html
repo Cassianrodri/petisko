@@ -222,7 +222,6 @@
             const assunto = document.getElementById('assuntoSuporte').value;
             const mensagem = document.getElementById('mensagemSuporte').value.trim();
             const website = document.getElementById('siteSuporte').value;
-            let falhaConfiguracaoEmail = false;
 
             btn.disabled = true;
             btn.textContent = 'Enviando...';
@@ -245,7 +244,6 @@
                 });
                 const resultado = await resposta.json().catch(() => ({}));
                 if (!resposta.ok) {
-                    falhaConfiguracaoEmail = resposta.status === 503;
                     throw new Error(
                         resultado.erro || 'Não foi possível enviar sua mensagem.'
                     );
@@ -254,17 +252,17 @@
                 alerta.className = 'alert alert-success';
                 alerta.textContent = resultado.mensagem;
                 form.reset();
-            } catch (erro) {
+            } catch {
                 const corpoMailto = encodeURIComponent(
                     `Nome: ${nome}\nE-mail: ${email}\n\nMensagem:\n${mensagem}`
                 );
                 const mailtoUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
 
                 alerta.className = 'alert alert-warning';
-                const mensagemErro = falhaConfiguracaoEmail
-                    ? 'Não foi possível enviar sua mensagem agora.'
-                    : erro.message;
-                alerta.textContent = `${mensagemErro} Você também pode usar o e-mail de suporte: `;
+                const avisoErro = document.createElement('span');
+                avisoErro.className = 'visually-hidden';
+                avisoErro.textContent = 'Não foi possível enviar sua mensagem pelo formulário.';
+                alerta.replaceChildren(avisoErro);
                 const linkEmail = document.createElement('a');
                 linkEmail.href = mailtoUrl;
                 linkEmail.className = 'btn btn-sm btn-dark ms-2';
