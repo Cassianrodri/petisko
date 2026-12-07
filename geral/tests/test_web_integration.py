@@ -281,6 +281,10 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"/static/js/lembretes.js", reminders_page.data)
         self.assertIn(b"Gerenciar lembretes", home_page.data)
         self.assertIn(b"lembretes.html", reminders_page.data)
+        self.assertIn(
+            b"bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js",
+            reminders_page.data,
+        )
 
         registration_page = self.client.get("/cadastro.html")
         self.assertNotIn(b"veterinario", registration_page.data.lower())
@@ -328,6 +332,14 @@ class WebIntegrationTests(unittest.TestCase):
         support_page = self.client.get("/suporte.html")
         self.assertIn(b'fetch(\'/api/suporte\'', support_page.data)
         self.assertNotIn(b"formsubmit.co", support_page.data)
+        with patch.dict(
+            self.app.config,
+            {"SUPPORT_EMAIL": "support@example.test"},
+        ):
+            support_page = self.client.get("/suporte.html")
+        self.assertIn(b'mailto:support@example.test', support_page.data)
+        self.assertIn(b'"support@example.test"', support_page.data)
+        self.assertNotIn(b"mailto:petiskosuporte@gmail.com", support_page.data)
 
         for template in self.app.jinja_env.list_templates():
             if template.endswith(".html") and "/" not in template:

@@ -97,7 +97,10 @@
                     <div class="contact-card text-center">
                         <i class="bi bi-envelope-at fs-3 text-warning"></i>
                         <h6 class="fw-bold mt-2 mb-1">E-mail de Atendimento</h6>
-                        <small class="text-muted d-block">petiskosuporte@gmail.com</small>
+                        <a
+                            class="text-muted d-block"
+                            href="mailto:{{ config['SUPPORT_EMAIL'] }}"
+                        >{{ config['SUPPORT_EMAIL'] }}</a>
                     </div>
                 </div>
                 <div class="col-md-6">
@@ -209,6 +212,7 @@
         document.getElementById('formSuporte').addEventListener('submit', async function(e) {
             e.preventDefault();
 
+            const supportEmail = {{ config['SUPPORT_EMAIL']|tojson }};
             const btn = document.getElementById('btnEnviarSuporte');
             const alerta = document.getElementById('alertaSuporte');
             const form = e.target;
@@ -252,7 +256,7 @@
                 const corpoMailto = encodeURIComponent(
                     `Nome: ${nome}\nE-mail: ${email}\n\nMensagem:\n${mensagem}`
                 );
-                const mailtoUrl = `mailto:petiskosuporte@gmail.com?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
+                const mailtoUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(assunto)}&body=${corpoMailto}`;
 
                 alerta.className = 'alert alert-warning';
                 alerta.textContent = `${erro.message} Você também pode usar o e-mail de suporte: `;
