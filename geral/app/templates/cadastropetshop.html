@@ -55,10 +55,6 @@
                     <input class="form-control" id="nomeFantasia" maxlength="150" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="razaoSocial">Razão social</label>
-                    <input class="form-control" id="razaoSocial" maxlength="200">
-                </div>
-                <div class="mb-3">
                     <label class="form-label" for="cnpj">CNPJ</label>
                     <input class="form-control" id="cnpj" maxlength="18">
                 </div>
@@ -241,7 +237,6 @@
             const campos = {
                 nomeFantasia: petshop.nome_fantasia,
                 tipoEstabelecimento: petshop.tipo_estabelecimento || "petshop",
-                razaoSocial: petshop.razao_social,
                 cnpj: petshop.cnpj,
                 telefone: petshop.telefone,
                 email: petshop.email,
@@ -508,7 +503,6 @@
                 const dadosPetshop = {
                     tipo_estabelecimento: document.getElementById("tipoEstabelecimento").value,
                     nome_fantasia: document.getElementById("nomeFantasia").value,
-                    razao_social: document.getElementById("razaoSocial").value || null,
                     cnpj: document.getElementById("cnpj").value || null,
                     telefone: document.getElementById("telefone").value || null,
                     email: document.getElementById("email").value || null,

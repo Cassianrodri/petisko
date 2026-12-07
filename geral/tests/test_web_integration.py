@@ -227,6 +227,8 @@ class WebIntegrationTests(unittest.TestCase):
                 response.data,
             )
             self.assertIn(b'id="cadastroPetshopForm" hidden', response.data)
+            self.assertNotIn(b"razaoSocial", response.data)
+            self.assertNotIn(b"razao_social", response.data)
             self.assertIn(b"horariosPetshopEditor", response.data)
             self.assertIn(b"hours-editor.js", response.data)
             self.assertNotIn(b"obterLocalizacaoPetshop", response.data)
