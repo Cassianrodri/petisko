@@ -12,20 +12,13 @@ from app.extt import db
 from app.modelo.notificacao import PREFIXO_ORIGEM_LEMBRETE_PERSONALIZADO
 from app.modelo.notificacao_entrega import NotificacaoEntrega
 from app.modelo.push_subscription import PushSubscription
+from app.servico.email import smtp_configurado
 
 
 def canais_disponiveis():
     config = current_app.config
     return {
-        "email": all(
-            config.get(name)
-            for name in (
-                "SMTP_HOST",
-                "SMTP_USERNAME",
-                "SMTP_PASSWORD",
-                "SMTP_FROM_EMAIL",
-            )
-        ),
+        "email": smtp_configurado(),
         "push": bool(
             config.get("VAPID_PUBLIC_KEY")
             and config.get("VAPID_PRIVATE_KEY")
