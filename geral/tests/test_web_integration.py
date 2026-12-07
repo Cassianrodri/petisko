@@ -149,6 +149,17 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn("Nutrição", dicas[0]["titulo"])
         self.assertIn("Chocolate", dicas[0]["conteudo"])
 
+        home_page = self.client.get("/")
+        self.assertEqual(home_page.status_code, 200)
+        dica_ids = {dica["id"] for dica in dicas}
+        homepage_dica_ids = (1, 21, 41, 61, 3, 22, 43, 62)
+        for dica_id in homepage_dica_ids:
+            self.assertIn(dica_id, dica_ids)
+            self.assertIn(
+                f'href="dicas.html?dica={dica_id}"'.encode(),
+                home_page.data,
+            )
+
         tips_page = self.client.get("/dicas.html")
         self.assertEqual(tips_page.status_code, 200)
         self.assertIn(b"/static/data/dicas.json", tips_page.data)
