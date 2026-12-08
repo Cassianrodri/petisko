@@ -2767,6 +2767,83 @@ class WebIntegrationTests(unittest.TestCase):
             False,
         )
 
+    def test_only_admin_can_list_and_dismiss_lost_animal_reports(self):
+        owner_headers = self.criar_conta("dono-denunciado@example.com")
+        pet = self.client.post(
+            "/api/pets",
+            headers=owner_headers,
+            json={"nome": "Luna", "especie": "Gato"},
+        )
+        alert = self.client.post(
+            "/api/animais-perdidos",
+            headers=owner_headers,
+            json={
+                "pet_id": pet.get_json()["pet"]["id"],
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Praça Central",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+            },
+        )
+        alert_id = alert.get_json()["animal_perdido"]["id"]
+        reporter_headers = self.criar_conta("denunciante-admin@example.com")
+        report = self.client.post(
+            f"/api/animais-perdidos/{alert_id}/denuncias",
+            headers=reporter_headers,
+            json={"motivo": "As informações do anúncio não conferem"},
+        )
+        self.assertEqual(report.status_code, 201)
+
+        endpoint = "/api/admin/denuncias"
+        self.assertEqual(self.client.get(endpoint).status_code, 401)
+        self.assertEqual(
+            self.client.get(endpoint, headers=reporter_headers).status_code,
+            403,
+        )
+
+        page = self.client.get("/admin/denuncias")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("Denúncias de anúncios".encode(), page.data)
+
+        admin_headers = self.criar_admin()
+        listed = self.client.get(endpoint, headers=admin_headers)
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.get_json()), 1)
+        self.assertEqual(
+            listed.get_json()[0]["motivo"],
+            "As informações do anúncio não conferem",
+        )
+        self.assertEqual(
+            listed.get_json()[0]["animal"]["id"],
+            alert_id,
+        )
+        self.assertEqual(listed.get_json()[0]["animal"]["nome"], "Luna")
+        self.assertEqual(listed.get_json()[0]["animal"]["especie"], "Gato")
+
+        report_id = listed.get_json()[0]["id"]
+        self.assertEqual(
+            self.client.delete(
+                f"{endpoint}/{report_id}",
+                headers=reporter_headers,
+            ).status_code,
+            403,
+        )
+        dismissed = self.client.delete(
+            f"{endpoint}/{report_id}",
+            headers=admin_headers,
+        )
+        self.assertEqual(dismissed.status_code, 200)
+        self.assertEqual(self.client.get(endpoint, headers=admin_headers).get_json(), [])
+
+    def test_admin_report_link_is_in_feed_navigation_not_map(self):
+        home_page = self.client.get("/")
+        lost_animals_page = self.client.get("/animaisperdidos.html")
+        map_page = self.client.get("/mapa.html")
+
+        self.assertIn(b"data-admin-denuncias", home_page.data)
+        self.assertIn(b"data-admin-denuncias", lost_animals_page.data)
+        self.assertNotIn(b"data-admin-denuncias", map_page.data)
+
     def test_only_owner_or_admin_can_delete_lost_animal_alerts(self):
         def publicar_alerta(email, nome_pet):
             headers = self.criar_conta(email)

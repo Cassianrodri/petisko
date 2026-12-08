@@ -35,6 +35,7 @@ from app.rota.vacinas import vacinas_bp
 from app.rota.notificacoes import notificacoes_bp
 from app.rota.alergias import alergias_bp
 from app.rota.suporte import suporte_bp
+from app.rota.admin import admin_bp
 from app.servico.notificacoes_agendadas import processar_lembretes_agendados
 
 def create_app():
@@ -77,6 +78,7 @@ def create_app():
     app.register_blueprint(notificacoes_bp)
     app.register_blueprint(alergias_bp)
     app.register_blueprint(suporte_bp)
+    app.register_blueprint(admin_bp)
     if app.config["LAYOUT_EDITOR_ENABLED"]:
         from app.rota.dev_layout_editor import dev_layout_editor_bp
 

@@ -205,6 +205,19 @@ logoutLinks.forEach((link) => {
     link.hidden = !hasSavedToken;
 });
 
+const adminDenunciasLink = document.querySelector("[data-admin-denuncias]");
+if (adminDenunciasLink && hasSavedToken) {
+    window.PETiskoAPI.request("/api/auth/perfil")
+        .then((usuario) => {
+            adminDenunciasLink.hidden = usuario.tipo !== "admin";
+        })
+        .catch((error) => {
+            if (error.status !== 401 && error.status !== 403) {
+                console.error("Não foi possível verificar o acesso administrativo.", error);
+            }
+        });
+}
+
 document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) {
         return;

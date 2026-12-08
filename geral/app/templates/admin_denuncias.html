@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Denúncias de anúncios - PETisko</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body class="bg-light">
+    <header class="bg-white border-bottom py-2 px-3">
+        <div class="container d-flex align-items-center justify-content-between">
+            {% include "_logo_site.inc" %}
+            <a class="btn btn-outline-secondary btn-sm" href="/mapa.html">Voltar ao mapa</a>
+        </div>
+    </header>
+    <main id="painelDenuncias" class="container py-4" hidden>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Denúncias de anúncios</h1>
+                <p class="text-muted mb-0">Revise os relatos enviados pelos tutores.</p>
+            </div>
+            <button id="atualizarDenuncias" class="btn btn-outline-dark" type="button">Atualizar</button>
+        </div>
+        <div id="denunciasFeedback" class="alert" role="status" aria-live="polite" hidden></div>
+        <div id="listaDenuncias" class="d-grid gap-3"></div>
+    </main>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script>
+        const painel = document.getElementById("painelDenuncias");
+        const lista = document.getElementById("listaDenuncias");
+        const feedback = document.getElementById("denunciasFeedback");
+        const botaoAtualizar = document.getElementById("atualizarDenuncias");
+
+        function adicionarTexto(container, label, value) {
+            if (!value) return;
+            const linha = document.createElement("p");
+            linha.className = "mb-1";
+            const titulo = document.createElement("strong");
+            titulo.textContent = `${label}: `;
+            linha.append(titulo, document.createTextNode(value));
+            container.append(linha);
+        }
+
+        function criarCard(denuncia) {
+            const card = document.createElement("article");
+            card.className = "card shadow-sm";
+            const corpo = document.createElement("div");
+            corpo.className = "card-body";
+
+            const titulo = document.createElement("h2");
+            titulo.className = "h5";
+            titulo.textContent = `Anúncio #${denuncia.animal.id} — ${denuncia.animal.nome}`;
+            corpo.append(titulo);
+            adicionarTexto(
+                corpo,
+                "Tipo",
+                denuncia.animal.status === "encontrado" ? "Encontrado" : "Perdido"
+            );
+            adicionarTexto(
+                corpo,
+                "Local",
+                `${denuncia.animal.local}, ${denuncia.animal.cidade}/${denuncia.animal.estado}`
+            );
+            adicionarTexto(corpo, "Espécie", denuncia.animal.especie);
+            adicionarTexto(corpo, "Descrição", denuncia.animal.descricao);
+            adicionarTexto(corpo, "Contato do anúncio", denuncia.animal.contato);
+            adicionarTexto(
+                corpo,
+                "Responsável",
+                `${denuncia.animal.responsavel}${denuncia.animal.email_responsavel
+                    ? ` (${denuncia.animal.email_responsavel})`
+                    : ""}`
+            );
+
+            const separador = document.createElement("hr");
+            corpo.append(separador);
+            adicionarTexto(corpo, "Motivo da denúncia", denuncia.motivo);
+            adicionarTexto(corpo, "Denunciante", denuncia.denunciante);
+            adicionarTexto(
+                corpo,
+                "Recebida em",
+                new Date(denuncia.criado_em).toLocaleString("pt-BR")
+            );
+
+            const acoes = document.createElement("div");
+            acoes.className = "d-flex flex-wrap gap-2 mt-3";
+            const abrir = document.createElement("a");
+            abrir.className = "btn btn-outline-primary btn-sm";
+            abrir.href = `/animaisperdidos.html#anuncio-${encodeURIComponent(denuncia.animal.id)}`;
+            abrir.textContent = "Abrir anúncio";
+            acoes.append(abrir);
+
+            const dispensar = document.createElement("button");
+            dispensar.type = "button";
+            dispensar.className = "btn btn-outline-secondary btn-sm";
+            dispensar.textContent = "Dispensar denúncia";
+            dispensar.addEventListener("click", async () => {
+                dispensar.disabled = true;
+                try {
+                    await PETiskoAPI.request(
+                        `/api/admin/denuncias/${encodeURIComponent(denuncia.id)}`,
+                        { method: "DELETE" }
+                    );
+                    await carregarDenuncias();
+                } catch (error) {
+                    PETiskoAPI.showMessage(feedback, error.message);
+                    dispensar.disabled = false;
+                }
+            });
+            acoes.append(dispensar);
+
+            const removerAnuncio = document.createElement("button");
+            removerAnuncio.type = "button";
+            removerAnuncio.className = "btn btn-danger btn-sm";
+            removerAnuncio.textContent = "Excluir anúncio";
+            removerAnuncio.addEventListener("click", async () => {
+                if (!window.confirm("Deseja excluir este anúncio e suas denúncias?")) {
+                    return;
+                }
+                removerAnuncio.disabled = true;
+                try {
+                    await PETiskoAPI.request(
+                        `/api/animais-perdidos/${encodeURIComponent(denuncia.animal.id)}`,
+                        { method: "DELETE" }
+                    );
+                    await carregarDenuncias();
+                } catch (error) {
+                    PETiskoAPI.showMessage(feedback, error.message);
+                    removerAnuncio.disabled = false;
+                }
+            });
+            acoes.append(removerAnuncio);
+            corpo.append(acoes);
+            card.append(corpo);
+            return card;
+        }
+
+        async function carregarDenuncias() {
+            botaoAtualizar.disabled = true;
+            feedback.hidden = true;
+            try {
+                const denuncias = await PETiskoAPI.request("/api/admin/denuncias");
+                lista.replaceChildren();
+                if (denuncias.length === 0) {
+                    const vazio = document.createElement("p");
+                    vazio.className = "alert alert-info";
+                    vazio.textContent = "Não há denúncias pendentes.";
+                    lista.append(vazio);
+                } else {
+                    denuncias.forEach((denuncia) => lista.append(criarCard(denuncia)));
+                }
+            } catch (error) {
+                PETiskoAPI.showMessage(feedback, error.message);
+            } finally {
+                botaoAtualizar.disabled = false;
+            }
+        }
+
+        botaoAtualizar.addEventListener("click", carregarDenuncias);
+
+        async function iniciarPainel() {
+            if (!PETiskoAPI.hasAccessToken()) {
+                window.location.replace("/login.html");
+                return;
+            }
+            try {
+                const usuario = await PETiskoAPI.request("/api/auth/perfil");
+                if (usuario.tipo !== "admin") {
+                    window.location.replace("/");
+                    return;
+                }
+                painel.hidden = false;
+                await carregarDenuncias();
+            } catch (error) {
+                if (error.status === 401) {
+                    window.location.replace("/login.html");
+                    return;
+                }
+                if (error.status === 403) {
+                    window.location.replace("/");
+                    return;
+                }
+                painel.hidden = false;
+                PETiskoAPI.showMessage(feedback, error.message);
+            }
+        }
+
+        iniciarPainel();
+    </script>
+</body>
+</html>
