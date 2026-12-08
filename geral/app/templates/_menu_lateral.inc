@@ -14,9 +14,6 @@
             <a href="meuspets.html" class="list-group-item list-group-item-action{% if active_page == 'meuspets' %} fw-bold active{% endif %}">meus pets</a>
             <a href="mapa.html" class="list-group-item list-group-item-action{% if active_page == 'mapa' %} fw-bold active{% endif %}">pet shops perto de mim</a>
             <a href="animaisperdidos.html" class="list-group-item list-group-item-action{% if active_page == 'animaisperdidos' %} fw-bold active{% endif %}">animais perdidos</a>
-            {% if active_page in ["index", "animaisperdidos"] %}
-            <a href="/admin/denuncias" data-admin-denuncias class="list-group-item list-group-item-action" hidden>denúncias do feed</a>
-            {% endif %}
             <a href="dicas.html" class="list-group-item list-group-item-action{% if active_page == 'dicas' %} fw-bold active{% endif %}">dicas para tutores</a>
             <a href="perfil.html" class="list-group-item list-group-item-action{% if active_page == 'perfil' %} fw-bold active{% endif %}">perfil</a>
             <a href="configuracoes.html" class="list-group-item list-group-item-action{% if active_page == 'configuracoes' %} fw-bold active{% endif %}">configurações</a>
