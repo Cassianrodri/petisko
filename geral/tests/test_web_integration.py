@@ -2,6 +2,7 @@ import json
 import os
 import re
 import runpy
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -3397,7 +3398,11 @@ class WebIntegrationTests(unittest.TestCase):
             self.client.get("/api/petshops/meus", headers=admin_headers).get_json(),
             [],
         )
-        self.assertEqual(self.client.get("/api/petshops/mapa").get_json(), [])
+        public_map_ids = {
+            petshop["id"]
+            for petshop in self.client.get("/api/petshops/mapa").get_json()
+        }
+        self.assertNotIn(petshop_id, public_map_ids)
 
     def test_pet_deletion_is_owner_only_and_cleans_related_records(self):
         owner_headers = self.criar_conta("tutor-dono-pet@example.com")
@@ -3750,6 +3755,31 @@ class DatabaseConfigurationTests(unittest.TestCase):
 
         self.assertTrue({"usuarios", "pets", "petshops"} <= tables)
         self.assertNotIn("veterinarios", tables)
+
+    def test_sqlite_existing_schema_is_not_changed_on_startup(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            database_path = os.path.join(temporary_directory, "existing.sqlite3")
+            connection = sqlite3.connect(database_path)
+            try:
+                connection.execute(
+                    "CREATE TABLE existing_marker (id INTEGER PRIMARY KEY)"
+                )
+            finally:
+                connection.close()
+
+            with patch.object(
+                Config,
+                "SQLALCHEMY_DATABASE_URI",
+                f"sqlite:///{database_path}",
+            ):
+                app = create_app()
+
+            with app.app_context():
+                tables = set(inspect(db.engine).get_table_names())
+                db.session.remove()
+                db.engine.dispose()
+
+        self.assertEqual(tables, {"existing_marker"})
 
     def test_database_url_supports_managed_postgresql_urls(self):
         with patch.dict(

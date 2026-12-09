@@ -1,8 +1,9 @@
 # Banco de dados e execução
 
 Em desenvolvimento, o site usa SQLite automaticamente. O arquivo persistente é
-criado em `app/instance/petisko.sqlite3` e as tabelas são inicializadas ao
-iniciar o Flask. Para executar localmente, entre na pasta `geral` e rode:
+criado em `app/instance/petisko.sqlite3`; as tabelas são inicializadas
+automaticamente somente quando esse banco está vazio. Para executar localmente,
+entre na pasta `geral` e rode:
 
 ```bash
 pip install -r requirements.txt
@@ -11,8 +12,8 @@ python run.py
 ```
 
 Execute `flask --app run db upgrade` também após instalar atualizações que
-incluam migrações. A inicialização automática cria tabelas ausentes, mas não
-atualiza a estrutura de tabelas existentes.
+incluam migrações. Bancos existentes não são alterados automaticamente ao
+iniciar o Flask.
 
 No computador que está executando o servidor, acesse `http://127.0.0.1:5000`.
 Para abrir o site em outro computador conectado à mesma rede Wi-Fi/rede local:

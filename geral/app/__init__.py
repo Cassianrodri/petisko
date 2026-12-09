@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 
 from flask import Flask, abort, jsonify, render_template, send_from_directory
+from sqlalchemy import inspect
 from config import Config, validate_production_config
 from .extt import db, migrate, jwt, cors
 
@@ -64,7 +65,8 @@ def create_app():
         and "db" not in sys.argv[1:]
     ):
         with app.app_context():
-            db.create_all()
+            if not inspect(db.engine).get_table_names():
+                db.create_all()
 
     app.register_blueprint(usuario_bp)
     app.register_blueprint(auth_bp)
