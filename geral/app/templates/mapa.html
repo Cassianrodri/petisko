@@ -329,6 +329,7 @@
                 && (
                     /^https?:\/\//i.test(petshop.foto)
                     || /^\/api\/petshops\/\d+\/foto$/.test(petshop.foto)
+                    || petshop.foto.startsWith("/static/images/estabelecimentos/")
                 );
             foto.hidden = !fotoValida;
             placeholder.hidden = fotoValida;
@@ -663,6 +664,7 @@
                         && (
                             /^https?:\/\//i.test(petshop.foto)
                             || /^\/api\/petshops\/\d+\/foto$/.test(petshop.foto)
+                    || petshop.foto.startsWith("/static/images/estabelecimentos/")
                         )
                     ) {
                         const foto = document.createElement("img");

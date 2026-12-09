@@ -28,7 +28,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1633622,
         "descricao": "Pet shop com banho e tosa, rações, acessórios e linha completa de higiene para cães e gatos.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-2.jpg",
         "ativo": True,
     },
     {
@@ -49,7 +49,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1218542,
         "descricao": "Estética canina e felina com banho relaxante, tosa na tesoura e venda de petiscos naturais.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-3.jpg",
         "ativo": True,
     },
     {
@@ -70,7 +70,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1611261,
         "descricao": "Loja especializada em artigos para gatos, arranhadores, brinquedos interativos e rações super premium.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-4.jpg",
         "ativo": True,
     },
     {
@@ -91,7 +91,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1575761,
         "descricao": "Entrega rápida de rações, medicamentos básicos, caminhas e coleiras com atendimento acolhedor.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-6.jpg",
         "ativo": True,
     },
     {
@@ -112,7 +112,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1577002,
         "descricao": "Boutique pet com roupinhas, laços, bandanas, perfumes suaves e banho perfumado.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-2.jpg",
         "ativo": True,
     },
     {
@@ -133,7 +133,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1791269,
         "descricao": "Amplo espaço com variedade de rações, aquarismo, gaiolas e serviço de táxi dog.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-3.jpg",
         "ativo": True,
     },
     {
@@ -154,7 +154,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1522613,
         "descricao": "Banho e tosa com agendamento prévio, hidratação de pelagem e linha de cuidados diários.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-4.jpg",
         "ativo": True,
     },
     {
@@ -175,7 +175,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1607573,
         "descricao": "Especializada em tosa higiênica, desembaraçamento de pelos longos e acessórios confortáveis.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-6.jpg",
         "ativo": True,
     },
     {
@@ -196,7 +196,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.154814,
         "descricao": "Pet center completo com nutrição animal, brinquedos resistentes e opções para cães de grande porte.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-2.jpg",
         "ativo": True,
     },
     {
@@ -217,7 +217,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1574481,
         "descricao": "Pet shop de bairro com foco em atendimento próximo, rações selecionadas e itens de higiene.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-3.jpg",
         "ativo": True,
     },
     {
@@ -238,7 +238,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1634487,
         "descricao": "Consultas clínicas, vacinação importada e nacional, check-up preventivo e orientação nutricional.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-1.jpg",
         "ativo": True,
     },
     {
@@ -259,7 +259,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1673275,
         "descricao": "Atendimento clínico e cirúrgico, internação monitorada, exames laboratoriais e suporte de emergência.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-3.jpg",
         "ativo": True,
     },
     {
@@ -280,7 +280,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1879094,
         "descricao": "Clínica veterinária com foco em diagnóstico por imagem, ultrassonografia, cardiologia e vacinas.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-4.jpg",
         "ativo": True,
     },
     {
@@ -301,7 +301,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1218287,
         "descricao": "Atendimento individualizado para cães e gatos, acompanhamento de filhotes e idosos e vacinação.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-5.jpg",
         "ativo": True,
     },
     {
@@ -322,7 +322,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1605694,
         "descricao": "Consultas de rotina, odontologia veterinária, profilaxia dentária e controle de parasitas.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-1.jpg",
         "ativo": True,
     },
     {
@@ -343,7 +343,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1612658,
         "descricao": "Clínica veterinária multidisciplinar com consultas, curativos, coleta de exames e carteirinha digital.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-3.jpg",
         "ativo": True,
     },
     {
@@ -364,7 +364,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.2317755,
         "descricao": "Atendimento clínico geral, cirurgias eletivas, vacinação e acompanhamento pós-operatório.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-4.jpg",
         "ativo": True,
     },
     {
@@ -385,7 +385,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1625142,
         "descricao": "Cuidados preventivos, clínica médica de pequenos animais e orientação de manejo domiciliar.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-5.jpg",
         "ativo": True,
     },
     {
@@ -406,7 +406,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1601522,
         "descricao": "Consultas clínicas, dermatologia veterinária para alergias de pele e planos de vacinação.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-1.jpg",
         "ativo": True,
     },
     {
@@ -427,7 +427,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1590139,
         "descricao": "Atendimento clínico, vacinas anuais, exames de rotina e suporte para pets resgatados.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-3.jpg",
         "ativo": True,
     },
     {
@@ -448,7 +448,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1611,
         "descricao": "Loja completa com banho, tosa higiênica, rações super premium e brinquedos educativos.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-4.jpg",
         "ativo": True,
     },
     {
@@ -469,7 +469,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1518,
         "descricao": "Banho terapêutico, tosa na tesoura, acessórios personalizados e entrega em domicílio.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-6.jpg",
         "ativo": True,
     },
     {
@@ -490,7 +490,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.151,
         "descricao": "Rações em pacotes fechados e a granel, antipulgas, comedouros e itens para aves e roedores.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-2.jpg",
         "ativo": True,
     },
     {
@@ -511,7 +511,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1245,
         "descricao": "Espaço acolhedor com estética animal sem estresse, hidratação de pelagem e petiscos naturais.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-3.jpg",
         "ativo": True,
     },
     {
@@ -532,7 +532,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.127,
         "descricao": "Creche diária para cães de pequeno porte, banho e tosa e boutique com coleiras e guias.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-4.jpg",
         "ativo": True,
     },
     {
@@ -553,7 +553,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.159,
         "descricao": "Grande variedade de rações medicamentosas, areias higiênicas e caixas de transporte.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-6.jpg",
         "ativo": True,
     },
     {
@@ -574,7 +574,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1623,
         "descricao": "Especializada em penteados, tosa bebê, perfumaria hipoalergênica e roupinhas sazonais.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-2.jpg",
         "ativo": True,
     },
     {
@@ -595,7 +595,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1115,
         "descricao": "Atendimento rápido no balcão e delivery, linha completa de higiene dental e vermífugos.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-3.jpg",
         "ativo": True,
     },
     {
@@ -616,7 +616,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.159,
         "descricao": "Pet shop tradicional com banho, tosa, caminhas ortopédicas e acessórios para passeio.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-4.jpg",
         "ativo": True,
     },
     {
@@ -637,7 +637,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.13,
         "descricao": "Loja de bairro com foco em gatos e cães pequenos, fontes bebedouro e arranhadores.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/petshop-6.jpg",
         "ativo": True,
     },
     {
@@ -658,7 +658,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.167,
         "descricao": "Consultas clínicas, vacinação anual, microchipagem e emissão de atestados de viagem.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-4.jpg",
         "ativo": True,
     },
     {
@@ -679,7 +679,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.162,
         "descricao": "Clínica veterinária com centro cirúrgico equipado, anestesia inalatória e internação dia.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-5.jpg",
         "ativo": True,
     },
     {
@@ -700,7 +700,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.16,
         "descricao": "Consultório com sala de espera separada para felinos, consultas preventivas e exames de sangue.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-1.jpg",
         "ativo": True,
     },
     {
@@ -721,7 +721,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.16,
         "descricao": "Especialidades veterinárias em ortopedia, fisioterapia animal, acupuntura e reabilitação.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-3.jpg",
         "ativo": True,
     },
     {
@@ -742,7 +742,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.172,
         "descricao": "Atendimento clínico geral, controle de endoparasitas, curativos e acompanhamento geriátrico.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-4.jpg",
         "ativo": True,
     },
     {
@@ -763,7 +763,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.154,
         "descricao": "Laboratório próprio de análises clínicas veterinárias, hemograma rápido e consultas de rotina.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-5.jpg",
         "ativo": True,
     },
     {
@@ -784,7 +784,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.161,
         "descricao": "Nutrição clínica veterinária, endocrinologia, protocolos de vacinação e orientação comportamental.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-1.jpg",
         "ativo": True,
     },
     {
@@ -805,7 +805,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.13,
         "descricao": "Plantão clínico e cirúrgico, fluidoterapia, oxigenoterapia e exames de raio-X digital.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-3.jpg",
         "ativo": True,
     },
     {
@@ -826,7 +826,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.161,
         "descricao": "Consultas acessíveis, castração agendada, vacinas polivalentes e acompanhamento pós-cirúrgico.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-4.jpg",
         "ativo": True,
     },
     {
@@ -847,7 +847,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.163,
         "descricao": "Clínica geral com atendimento especializado em oftalmologia veterinária e dermatologia.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "/static/images/estabelecimentos/vet-5.jpg",
         "ativo": True,
     },
 ]

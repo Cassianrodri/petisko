@@ -287,7 +287,7 @@
             document.getElementById("fotoPetshopUrlGrupo").hidden =
                 !catalogoIdEdicao;
             document.getElementById("fotoPetshopUrl").value =
-                catalogoIdEdicao && /^https?:\/\//i.test(petshop.foto || "")
+                catalogoIdEdicao && /^(https?:\/\/|\/static\/images\/estabelecimentos\/)/i.test(petshop.foto || "")
                     ? petshop.foto
                     : "";
             document.getElementById("edicaoCatalogoInfo").hidden =

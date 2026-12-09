@@ -154,7 +154,13 @@ def _validar_sobrescrita_catalogo(estabelecimento, atual, dados):
             return None, "O estado deve conter 2 letras"
         if campo == "foto" and valor:
             foto_url = urlparse(valor)
-            if foto_url.scheme not in ("http", "https") or not foto_url.netloc:
+            foto_local = (
+                valor.startswith("/static/images/estabelecimentos/")
+                and ".." not in valor
+            )
+            if not foto_local and (
+                foto_url.scheme not in ("http", "https") or not foto_url.netloc
+            ):
                 return None, "A foto deve usar uma URL pública HTTP ou HTTPS"
         alteracoes[campo] = valor
 
