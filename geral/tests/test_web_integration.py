@@ -1531,6 +1531,16 @@ class WebIntegrationTests(unittest.TestCase):
             foto and foto.startswith("https://upload.wikimedia.org/")
             for foto in fotos_petshops
         ))
+        fotos_veterinarios = [
+            estabelecimento["foto"]
+            for estabelecimento in catalogo_admin.get_json()
+            if estabelecimento["tipo_estabelecimento"] == "veterinario"
+        ]
+        self.assertEqual(len(fotos_veterinarios), 20)
+        self.assertTrue(all(
+            foto and foto.startswith("https://upload.wikimedia.org/")
+            for foto in fotos_veterinarios
+        ))
 
         foto_invalida = self.client.put(
             editar_url,

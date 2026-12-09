@@ -238,7 +238,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1634487,
         "descricao": "Consultas clínicas, vacinação importada e nacional, check-up preventivo e orientação nutricional.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/4/47/Humanimals_vet_South_Dunedin%2C_15_Jan_2026.jpg",
         "ativo": True,
     },
     {
@@ -259,7 +259,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1673275,
         "descricao": "Atendimento clínico e cirúrgico, internação monitorada, exames laboratoriais e suporte de emergência.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/e/e0/Big_dog_gets_a_veterinary_exam_at_Guantanamo_-b.jpg",
         "ativo": True,
     },
     {
@@ -280,7 +280,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1879094,
         "descricao": "Clínica veterinária com foco em diagnóstico por imagem, ultrassonografia, cardiologia e vacinas.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Robyn_Miller%2C_a_Department_of_Defense_Military_Working_Dog_Veterinary_Service_health_technician%2C_takes_the_pulse_of_Robin%2C_a_military_working_dog%2C_during_a_Magnetic_Resonance_Imagin_-_DPLA_-_55cd2f6f550875410219276e262120b7.jpeg",
         "ativo": True,
     },
     {
@@ -301,7 +301,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1218287,
         "descricao": "Atendimento individualizado para cães e gatos, acompanhamento de filhotes e idosos e vacinação.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Cat_at_Guantanamo_gets_a_veterinary_exam_-a.jpg",
         "ativo": True,
     },
     {
@@ -322,7 +322,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1605694,
         "descricao": "Consultas de rotina, odontologia veterinária, profilaxia dentária e controle de parasitas.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/a/af/Animal_House_Saber_Nations_Veterinary_Clinic_140225-F-YU668-037.jpg",
         "ativo": True,
     },
     {
@@ -343,7 +343,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1612658,
         "descricao": "Clínica veterinária multidisciplinar com consultas, curativos, coleta de exames e carteirinha digital.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Veterinary_Office_with_dog.JPG",
         "ativo": True,
     },
     {
@@ -364,7 +364,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.2317755,
         "descricao": "Atendimento clínico geral, cirurgias eletivas, vacinação e acompanhamento pós-operatório.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Doggie_doctor%2C_Cherry_Point_veterinary_clinic_provides_animal_care_services_DVIDS334180.jpg",
         "ativo": True,
     },
     {
@@ -385,7 +385,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1625142,
         "descricao": "Cuidados preventivos, clínica médica de pequenos animais e orientação de manejo domiciliar.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/5/56/Stray_cat_at_Guantanamo_gets_a_veterinary_exam_-a.jpg",
         "ativo": True,
     },
     {
@@ -406,7 +406,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1601522,
         "descricao": "Consultas clínicas, dermatologia veterinária para alergias de pele e planos de vacinação.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/8/86/Camp_Leatherneck_Veterinary_Clinic_110527-F-DT527-038.jpg",
         "ativo": True,
     },
     {
@@ -427,7 +427,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1590139,
         "descricao": "Atendimento clínico, vacinas anuais, exames de rotina e suporte para pets resgatados.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Stray_mom_cat_gets_a_veterinary_exam_at_West_Point.jpg",
         "ativo": True,
     },
     {
@@ -658,7 +658,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.167,
         "descricao": "Consultas clínicas, vacinação anual, microchipagem e emissão de atestados de viagem.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/1/15/Continuing_Promise_2024_personnel_provide_veterinary_assistance_at_join_event_in_Col%C3%B3n%2C_Panama_%288607959%29.jpg",
         "ativo": True,
     },
     {
@@ -679,7 +679,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.162,
         "descricao": "Clínica veterinária com centro cirúrgico equipado, anestesia inalatória e internação dia.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/5/57/Camp_Leatherneck_Veterinary_Clinic_110527-F-DT527-063.jpg",
         "ativo": True,
     },
     {
@@ -700,7 +700,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.16,
         "descricao": "Consultório com sala de espera separada para felinos, consultas preventivas e exames de sangue.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/0/08/Cat_at_Guantanamo_gets_a_veterinary_exam_-c.jpg",
         "ativo": True,
     },
     {
@@ -721,7 +721,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.16,
         "descricao": "Especialidades veterinárias em ortopedia, fisioterapia animal, acupuntura e reabilitação.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/9/90/Continuing_Promise_2024_personnel_provide_veterinary_assistance_at_join_event_in_Col%C3%B3n%2C_Panama_%288607962%29.jpg",
         "ativo": True,
     },
     {
@@ -742,7 +742,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.172,
         "descricao": "Atendimento clínico geral, controle de endoparasitas, curativos e acompanhamento geriátrico.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/3/32/Kitten_check_up_at_Guantanamo.jpg",
         "ativo": True,
     },
     {
@@ -763,7 +763,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.154,
         "descricao": "Laboratório próprio de análises clínicas veterinárias, hemograma rápido e consultas de rotina.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Animal_house%2C_Saber_Nations%27_Veterinary_Clinic_140225-F-YU668-018.jpg",
         "ativo": True,
     },
     {
@@ -784,7 +784,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.161,
         "descricao": "Nutrição clínica veterinária, endocrinologia, protocolos de vacinação e orientação comportamental.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/6/61/Guantanamo_dog_handler_comforts_his_partner_during_a_veterinary_exam.jpg",
         "ativo": True,
     },
     {
@@ -805,7 +805,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.13,
         "descricao": "Plantão clínico e cirúrgico, fluidoterapia, oxigenoterapia e exames de raio-X digital.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Continuing_Promise_2024_personnel_provide_veterinary_assistance_at_join_event_in_Col%C3%B3n%2C_Panama_%288607965%29.jpg",
         "ativo": True,
     },
     {
@@ -826,7 +826,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.161,
         "descricao": "Consultas acessíveis, castração agendada, vacinas polivalentes e acompanhamento pós-cirúrgico.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/2/27/Military_Working_Dog_exam_%286515565%29.jpg",
         "ativo": True,
     },
     {
@@ -847,7 +847,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.163,
         "descricao": "Clínica geral com atendimento especializado em oftalmologia veterinária e dermatologia.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/3/36/Continuing_Promise_2024_personnel_provide_veterinary_assistance_at_join_event_in_Col%C3%B3n%2C_Panama_%288607966%29.jpg",
         "ativo": True,
     },
 ]
