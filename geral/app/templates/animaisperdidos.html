@@ -599,32 +599,56 @@
                         ? "Denúncia enviada"
                         : "Denunciar anúncio";
                     denunciar.disabled = Boolean(alerta.ja_denunciado);
-                    denunciar.addEventListener("click", async () => {
-                        const motivo = window.prompt(
-                            "Por que você está denunciando este anúncio?"
-                        );
-                        if (!motivo || !motivo.trim()) {
+                    denunciar.addEventListener("click", () => {
+                        if (body.querySelector(".form-denuncia")) {
                             return;
                         }
-                        denunciar.disabled = true;
-                        try {
-                            await PETiskoAPI.request(
-                                `/api/animais-perdidos/${encodeURIComponent(alerta.id)}/denuncias`,
-                                {
-                                    method: "POST",
-                                    body: JSON.stringify({ motivo })
-                                }
-                            );
-                            alerta.ja_denunciado = true;
-                            denunciar.textContent = "Denúncia enviada";
-                        } catch (error) {
-                            PETiskoAPI.showMessage(
-                                document.getElementById("alertasAtualizacaoFeedback"),
-                                error.message
-                            );
-                        } finally {
-                            denunciar.disabled = Boolean(alerta.ja_denunciado);
-                        }
+                        const formulario = document.createElement("div");
+                        formulario.className = "form-denuncia mt-2";
+                        const campo = document.createElement("textarea");
+                        campo.className = "form-control mb-2";
+                        campo.rows = 3;
+                        campo.maxLength = 1000;
+                        campo.placeholder = "Por que você está denunciando este anúncio?";
+                        const enviar = document.createElement("button");
+                        enviar.type = "button";
+                        enviar.className = "btn btn-warning btn-sm me-2";
+                        enviar.textContent = "Enviar denúncia";
+                        enviar.addEventListener("click", async () => {
+                            const motivo = campo.value.trim();
+                            if (!motivo) {
+                                campo.focus();
+                                return;
+                            }
+                            enviar.disabled = true;
+                            try {
+                                await PETiskoAPI.request(
+                                    `/api/animais-perdidos/${encodeURIComponent(alerta.id)}/denuncias`,
+                                    {
+                                        method: "POST",
+                                        body: JSON.stringify({ motivo })
+                                    }
+                                );
+                                alerta.ja_denunciado = true;
+                                denunciar.textContent = "Denúncia enviada";
+                                denunciar.disabled = true;
+                                formulario.remove();
+                            } catch (error) {
+                                enviar.disabled = false;
+                                PETiskoAPI.showMessage(
+                                    document.getElementById("alertasAtualizacaoFeedback"),
+                                    error.message
+                                );
+                            }
+                        });
+                        const cancelar = document.createElement("button");
+                        cancelar.type = "button";
+                        cancelar.className = "btn btn-outline-secondary btn-sm";
+                        cancelar.textContent = "Cancelar";
+                        cancelar.addEventListener("click", () => formulario.remove());
+                        formulario.append(campo, enviar, cancelar);
+                        body.append(formulario);
+                        campo.focus();
                     });
                     body.append(denunciar);
                 }
