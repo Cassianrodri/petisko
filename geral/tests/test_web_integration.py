@@ -2835,14 +2835,28 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(dismissed.status_code, 200)
         self.assertEqual(self.client.get(endpoint, headers=admin_headers).get_json(), [])
 
-    def test_admin_report_link_is_in_feed_navigation_not_map(self):
-        home_page = self.client.get("/")
-        lost_animals_page = self.client.get("/animaisperdidos.html")
-        map_page = self.client.get("/mapa.html")
+    def test_admin_report_link_is_available_in_shared_navigation(self):
+        pages = (
+            "/",
+            "/animaisperdidos.html",
+            "/mapa.html",
+            "/meuspets.html",
+            "/dicas.html",
+            "/suporte.html",
+            "/catalogoestabelecimentos.html",
+            "/admin/denuncias",
+        )
+        for path in pages:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.data.count(b"data-admin-denuncias"),
+                    1,
+                )
 
-        self.assertIn(b"data-admin-denuncias", home_page.data)
-        self.assertIn(b"data-admin-denuncias", lost_animals_page.data)
-        self.assertNotIn(b"data-admin-denuncias", map_page.data)
+        report_page = self.client.get("/admin/denuncias")
+        self.assertIn(b"data-bs-target=\"#menuLateral\"", report_page.data)
 
     def test_only_owner_or_admin_can_delete_lost_animal_alerts(self):
         def publicar_alerta(email, nome_pet):
