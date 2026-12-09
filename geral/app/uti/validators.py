@@ -77,5 +77,5 @@ def validar_telefone(telefone):
 
     numero = digitos[2:]
     if len(numero) == 9:
-        return numero[0] == "9" and numero[1] in "6789"
-    return numero[0] in "2345"
+        return numero[0] == "9"
+    return numero[0] in "23459"

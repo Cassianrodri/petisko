@@ -2948,6 +2948,7 @@ class WebIntegrationTests(unittest.TestCase):
                 "local_desaparecimento": "Rua das Flores",
                 "cidade": "Ponta Grossa",
                 "estado": "PR",
+                "contato": "4290000000",
             },
         )
 
@@ -2956,8 +2957,30 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertEqual(animal["pet_nome"], "Pipoca")
         self.assertEqual(animal["pet_especie"], "Gato")
         self.assertEqual(animal["pet_cor"], "Branca")
+        self.assertEqual(animal["contato"], "4290000000")
         with self.app.app_context():
             self.assertEqual(Pet.query.count(), 1)
+
+        formatted_response = self.client.post(
+            "/api/animais-perdidos",
+            headers=headers,
+            json={
+                "pet": {
+                    "nome": "Frajola",
+                    "especie": "Gato",
+                },
+                "data_desaparecimento": "2026-10-28 15:30:00",
+                "local_desaparecimento": "Rua das Flores",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "contato": "(42)90000-0000",
+            },
+        )
+        self.assertEqual(formatted_response.status_code, 201)
+        self.assertEqual(
+            formatted_response.get_json()["animal_perdido"]["contato"],
+            "(42)90000-0000",
+        )
 
         invalid_response = self.client.post(
             "/api/animais-perdidos",
@@ -2971,7 +2994,7 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(invalid_response.status_code, 400)
         with self.app.app_context():
-            self.assertEqual(Pet.query.count(), 1)
+            self.assertEqual(Pet.query.count(), 2)
 
         forbidden_response = self.client.post(
             "/api/auth/cadastro",
@@ -2984,7 +3007,7 @@ class WebIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(forbidden_response.status_code, 400)
         with self.app.app_context():
-            self.assertEqual(Pet.query.count(), 1)
+            self.assertEqual(Pet.query.count(), 2)
 
     def test_veterinarian_account_pages_and_routes_are_removed(self):
         registration = {
