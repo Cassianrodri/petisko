@@ -28,7 +28,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1633622,
         "descricao": "Pet shop com banho e tosa, rações, acessórios e linha completa de higiene para cães e gatos.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/b/b6/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_01.jpg",
         "ativo": True,
     },
     {
@@ -49,7 +49,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1218542,
         "descricao": "Estética canina e felina com banho relaxante, tosa na tesoura e venda de petiscos naturais.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/a/a8/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_02.jpg",
         "ativo": True,
     },
     {
@@ -70,7 +70,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1611261,
         "descricao": "Loja especializada em artigos para gatos, arranhadores, brinquedos interativos e rações super premium.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/7/71/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_03.jpg",
         "ativo": True,
     },
     {
@@ -91,7 +91,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1575761,
         "descricao": "Entrega rápida de rações, medicamentos básicos, caminhas e coleiras com atendimento acolhedor.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/a/ab/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_04.jpg",
         "ativo": True,
     },
     {
@@ -112,7 +112,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1577002,
         "descricao": "Boutique pet com roupinhas, laços, bandanas, perfumes suaves e banho perfumado.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/1/10/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_05.jpg",
         "ativo": True,
     },
     {
@@ -133,7 +133,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1791269,
         "descricao": "Amplo espaço com variedade de rações, aquarismo, gaiolas e serviço de táxi dog.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/4/4b/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_01.jpg",
         "ativo": True,
     },
     {
@@ -154,7 +154,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1522613,
         "descricao": "Banho e tosa com agendamento prévio, hidratação de pelagem e linha de cuidados diários.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/8/8e/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_02.jpg",
         "ativo": True,
     },
     {
@@ -175,7 +175,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1607573,
         "descricao": "Especializada em tosa higiênica, desembaraçamento de pelos longos e acessórios confortáveis.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/8/83/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_03.jpg",
         "ativo": True,
     },
     {
@@ -196,7 +196,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.154814,
         "descricao": "Pet center completo com nutrição animal, brinquedos resistentes e opções para cães de grande porte.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/3/31/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_04.jpg",
         "ativo": True,
     },
     {
@@ -217,7 +217,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1574481,
         "descricao": "Pet shop de bairro com foco em atendimento próximo, rações selecionadas e itens de higiene.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/f/fd/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_06.jpg",
         "ativo": True,
     },
     {
@@ -448,7 +448,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1611,
         "descricao": "Loja completa com banho, tosa higiênica, rações super premium e brinquedos educativos.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/b/b6/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_01.jpg",
         "ativo": True,
     },
     {
@@ -469,7 +469,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1518,
         "descricao": "Banho terapêutico, tosa na tesoura, acessórios personalizados e entrega em domicílio.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/a/a8/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_02.jpg",
         "ativo": True,
     },
     {
@@ -490,7 +490,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.151,
         "descricao": "Rações em pacotes fechados e a granel, antipulgas, comedouros e itens para aves e roedores.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/7/71/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_03.jpg",
         "ativo": True,
     },
     {
@@ -511,7 +511,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1245,
         "descricao": "Espaço acolhedor com estética animal sem estresse, hidratação de pelagem e petiscos naturais.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/a/ab/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_04.jpg",
         "ativo": True,
     },
     {
@@ -532,7 +532,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.127,
         "descricao": "Creche diária para cães de pequeno porte, banho e tosa e boutique com coleiras e guias.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/1/10/HK_%E4%B8%8A%E7%92%B0_Sheung_Wan_%E5%AE%89%E5%92%8C%E9%87%8C_On_Wo_Lane_%E4%B9%9D%E5%A6%82%E5%9D%8A_Kau_Yu_Fong_pet_shop_cat_watching_window_February_2025_R12S_05.jpg",
         "ativo": True,
     },
     {
@@ -553,7 +553,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.159,
         "descricao": "Grande variedade de rações medicamentosas, areias higiênicas e caixas de transporte.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/4/4b/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_01.jpg",
         "ativo": True,
     },
     {
@@ -574,7 +574,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1623,
         "descricao": "Especializada em penteados, tosa bebê, perfumaria hipoalergênica e roupinhas sazonais.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/8/8e/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_02.jpg",
         "ativo": True,
     },
     {
@@ -595,7 +595,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.1115,
         "descricao": "Atendimento rápido no balcão e delivery, linha completa de higiene dental e vermífugos.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/8/83/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_03.jpg",
         "ativo": True,
     },
     {
@@ -616,7 +616,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.159,
         "descricao": "Pet shop tradicional com banho, tosa, caminhas ortopédicas e acessórios para passeio.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/3/31/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_04.jpg",
         "ativo": True,
     },
     {
@@ -637,7 +637,7 @@ CATALOGO_ESTABELECIMENTOS = [
         "longitude": -50.13,
         "descricao": "Loja de bairro com foco em gatos e cães pequenos, fontes bebedouro e arranhadores.",
         "horario_funcionamento": HORARIO_DEMONSTRACAO,
-        "foto": None,
+        "foto": "https://upload.wikimedia.org/wikipedia/commons/f/fd/GD_%E5%BB%A3%E6%9D%B1_Guangdong_%E5%BB%A3%E5%B7%9E_Guangzhou_%E6%82%85%E5%8C%AF%E5%9F%8E_Yue_City_Shopping_Mall_shop_%E5%AF%B5%E8%83%96%E8%83%96_pet_%E5%95%A1%E8%89%B2_brown_%E9%9B%AA%E7%B4%8D%E7%91%9E_dog_Schnauzer_June_2025_R12S_06.jpg",
         "ativo": True,
     },
     {
