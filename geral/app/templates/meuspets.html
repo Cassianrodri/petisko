@@ -265,6 +265,9 @@
             const name = document.createElement("h5");
             name.className = "fw-bold text-dark mb-1";
             name.textContent = petshop.nome_fantasia;
+            const tipoEstabelecimento = petshop.tipo_estabelecimento === "veterinario"
+                ? "veterinário"
+                : "pet shop";
             const address = document.createElement("p");
             address.className = "text-muted mb-2";
             address.textContent = `${petshop.endereco}, ${petshop.cidade}/${petshop.estado}`;
@@ -273,7 +276,9 @@
             const editar = document.createElement("a");
             editar.className = "btn btn-outline-primary btn-sm";
             editar.href = `/cadastropetshop.html?editar=${encodeURIComponent(petshop.id)}`;
-            editar.textContent = "Editar pet shop";
+            editar.textContent = tipoEstabelecimento === "veterinário"
+                ? "Editar veterinário"
+                : "Editar pet shop";
             actions.append(editar);
             const editorHorario = document.createElement("details");
             editorHorario.className = "mb-3";
@@ -328,7 +333,7 @@
                 locationStatus.textContent = Number.isFinite(petshop.latitude)
                     && Number.isFinite(petshop.longitude)
                     ? "Localização cadastrada. Ajuste o marcador para apontar o local exato."
-                    : "Sem localização cadastrada: este pet shop não aparece no mapa.";
+                    : "Sem localização cadastrada: este estabelecimento não aparece no mapa.";
             };
             atualizarStatusLocalizacao();
             const buscarCep = document.createElement("form");
@@ -502,8 +507,10 @@
             buscarCep.append(cepInput, botaoCep);
             botoesMapa.append(ajustarMapa, salvarPonto);
             const excluir = criarBotaoExcluir(
-                "Excluir pet shop",
-                `Excluir ${petshop.nome_fantasia}? O estabelecimento deixará de aparecer no mapa.`,
+                tipoEstabelecimento === "veterinário"
+                    ? "Excluir veterinário"
+                    : "Excluir pet shop",
+                `Excluir ${petshop.nome_fantasia} definitivamente? O estabelecimento deixará de aparecer no mapa.`,
                 async () => {
                     await PETiskoAPI.request(`/api/petshops/${encodeURIComponent(petshop.id)}`, {
                         method: "DELETE"
@@ -512,7 +519,11 @@
                     linkCadastrarPetshop.textContent = meusPetshops.children.length
                         ? "Cadastrar outro pet shop"
                         : "Cadastrar pet shop";
-                    PETiskoAPI.showMessage(petsFeedback, "Cadastro de pet shop excluído.", "success");
+                    PETiskoAPI.showMessage(
+                        petsFeedback,
+                        `${tipoEstabelecimento} excluído definitivamente.`,
+                        "success"
+                    );
                 }
             );
             actions.append(excluir);
@@ -553,7 +564,7 @@
                 if (usuario.tipo === "admin") {
                     areaTutor.hidden = true;
                     areaAdministrador.hidden = false;
-                    tituloMeusPets.textContent = "Gerenciar Pet Shops";
+                    tituloMeusPets.textContent = "Gerenciar estabelecimentos";
                     await carregarMeusPetshops();
                     return;
                 }

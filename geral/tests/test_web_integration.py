@@ -1478,6 +1478,10 @@ class WebIntegrationTests(unittest.TestCase):
             self.client.get("/catalogoestabelecimentos.html").status_code,
             200,
         )
+        self.assertIn(
+            b"Excluir definitivamente",
+            self.client.get("/catalogoestabelecimentos.html").data,
+        )
         self.assertEqual(
             self.client.get("/api/petshops/catalogo").status_code,
             401,
@@ -1486,6 +1490,12 @@ class WebIntegrationTests(unittest.TestCase):
             self.client.put(
                 f"/api/petshops/catalogo/{catalogo_id}",
                 json={"nome_fantasia": "Nome alterado"},
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.delete(
+                f"/api/petshops/catalogo/{catalogo_id}",
             ).status_code,
             401,
         )
@@ -1503,6 +1513,13 @@ class WebIntegrationTests(unittest.TestCase):
                 f"/api/petshops/catalogo/{catalogo_id}",
                 headers=tutor_headers,
                 json={"nome_fantasia": "Nome alterado"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.delete(
+                f"/api/petshops/catalogo/{catalogo_id}",
+                headers=tutor_headers,
             ).status_code,
             403,
         )
@@ -1583,6 +1600,103 @@ class WebIntegrationTests(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(CatalogoEstabelecimentoOverride.query.count(), 0)
 
+        excluido = self.client.delete(editar_url, headers=admin_headers)
+        self.assertEqual(excluido.status_code, 200)
+        self.assertEqual(
+            self.client.get("/api/petshops/catalogo", headers=admin_headers).status_code,
+            200,
+        )
+        self.assertNotIn(
+            original["id"],
+            {
+                item["id"]
+                for item in self.client.get(
+                    "/api/petshops/catalogo",
+                    headers=admin_headers,
+                ).get_json()
+            },
+        )
+        self.assertEqual(
+            self.client.get(editar_url, headers=admin_headers).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.put(
+                editar_url,
+                headers=admin_headers,
+                json={"nome_fantasia": "Não deve reaparecer"},
+            ).status_code,
+            404,
+        )
+        self.assertNotIn(
+            original["id"],
+            {item["id"] for item in self.client.get("/api/petshops/mapa").get_json()},
+        )
+        with self.app.app_context():
+            override_exclusao = db.session.get(
+                CatalogoEstabelecimentoOverride,
+                original["id"],
+            )
+            self.assertEqual(override_exclusao.dados, {"_excluido": True})
+
+        veterinario_id = "catalogo-vida-animal"
+        exclusao_veterinario = self.client.delete(
+            f"/api/petshops/catalogo/{veterinario_id}",
+            headers=admin_headers,
+        )
+        self.assertEqual(exclusao_veterinario.status_code, 200)
+        self.assertNotIn(
+            veterinario_id,
+            {
+                item["id"]
+                for item in self.client.get("/api/petshops/mapa").get_json()
+            },
+        )
+
+    def test_admin_can_delete_database_veterinarian(self):
+        headers = self.criar_admin()
+        cadastro = self.client.post(
+            "/api/petshops",
+            headers=headers,
+            json={
+                "nome_fantasia": "Clínica para exclusão",
+                "tipo_estabelecimento": "veterinario",
+                "endereco": "Rua Um, 10",
+                "cidade": "Ponta Grossa",
+                "estado": "PR",
+                "latitude": -25.095,
+                "longitude": -50.161,
+            },
+        )
+        self.assertEqual(cadastro.status_code, 201)
+        petshop_id = cadastro.get_json()["petshop"]["id"]
+
+        excluido = self.client.delete(
+            f"/api/petshops/{petshop_id}",
+            headers=headers,
+        )
+        self.assertEqual(excluido.status_code, 200)
+        self.assertEqual(
+            self.client.get(
+                "/api/petshops/meus",
+                headers=headers,
+            ).get_json(),
+            [],
+        )
+        self.assertEqual(
+            self.client.get(
+                f"/api/petshops/{petshop_id}",
+                headers=headers,
+            ).status_code,
+            404,
+        )
+        self.assertNotIn(
+            petshop_id,
+            {
+                item["id"]
+                for item in self.client.get("/api/petshops/mapa").get_json()
+            },
+        )
     def test_petshop_registration_requires_map_location(self):
         headers = self.criar_admin()
         response = self.client.post(
@@ -3339,6 +3453,8 @@ class WebIntegrationTests(unittest.TestCase):
         self.assertIn(b"Ajustar ponto no mapa", my_pets_page.data)
         self.assertIn(b"Editar pet shop", my_pets_page.data)
         self.assertIn(b"Excluir pet shop", my_pets_page.data)
+        self.assertIn(b"Editar veterin\xc3\xa1rio", my_pets_page.data)
+        self.assertIn(b"Excluir veterin\xc3\xa1rio", my_pets_page.data)
         self.assertNotIn(b"navigator.geolocation", my_pets_page.data)
         edit_page = self.client.get(
             f"/cadastropetshop.html?editar={petshop.get_json()['petshop']['id']}"

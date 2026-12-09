@@ -30,8 +30,8 @@
         <section class="mx-auto" style="max-width: 900px;">
             <h1 class="h3 mb-2">Estabelecimentos do catálogo</h1>
             <p class="text-muted">
-                As alterações são salvas no banco como sobrescritas; o arquivo do catálogo
-                no código não é modificado.
+                Alterações e exclusões são persistidas no banco. Estabelecimentos excluídos
+                não voltarão a aparecer após novos deploys.
             </p>
             <div id="catalogoFeedback" class="alert" role="status" aria-live="polite" hidden></div>
             <div id="listaCatalogo" class="d-grid gap-3" aria-live="polite"></div>
@@ -73,9 +73,40 @@
             const editar = document.createElement("a");
             editar.className = "btn btn-outline-primary btn-sm";
             editar.href = `/cadastropetshop.html?editar_catalogo=${encodeURIComponent(estabelecimento.id)}`;
-            editar.textContent = "Editar estabelecimento";
+            editar.textContent = "Editar";
 
-            corpo.append(informacoes, editar);
+            const excluir = document.createElement("button");
+            excluir.className = "btn btn-outline-danger btn-sm";
+            excluir.type = "button";
+            excluir.textContent = "Excluir definitivamente";
+            excluir.addEventListener("click", async () => {
+                if (!window.confirm(
+                    `Excluir ${estabelecimento.nome_fantasia} definitivamente? ` +
+                    "O registro será ocultado e não voltará após um deploy."
+                )) {
+                    return;
+                }
+
+                excluir.disabled = true;
+                try {
+                    await PETiskoAPI.request(
+                        `/api/petshops/catalogo/${encodeURIComponent(estabelecimento.id)}`,
+                        { method: "DELETE" }
+                    );
+                    card.remove();
+                    PETiskoAPI.showMessage(
+                        catalogoFeedback,
+                        "Estabelecimento excluído definitivamente.",
+                        "success"
+                    );
+                } catch (error) {
+                    PETiskoAPI.showMessage(catalogoFeedback, error.message);
+                } finally {
+                    excluir.disabled = false;
+                }
+            });
+
+            corpo.append(informacoes, editar, excluir);
             card.append(corpo);
             listaCatalogo.append(card);
         }

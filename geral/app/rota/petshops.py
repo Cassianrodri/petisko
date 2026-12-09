@@ -34,6 +34,7 @@ FORMATOS_FOTO = {
     ),
 }
 TIPOS_ESTABELECIMENTO = ("petshop", "veterinario")
+CHAVE_CATALOGO_EXCLUIDO = "_excluido"
 CAMPOS_CATALOGO_EDITAVEIS = {
     "nome_fantasia",
     "tipo_estabelecimento",
@@ -74,6 +75,13 @@ def _sobrescritas_catalogo():
     }
 
 
+def _catalogo_esta_excluido(dados):
+    return (
+        isinstance(dados, dict)
+        and dados.get(CHAVE_CATALOGO_EXCLUIDO) is True
+    )
+
+
 def _catalogo_efetivo():
     sobrescritas = _sobrescritas_catalogo()
     return [
@@ -83,6 +91,9 @@ def _catalogo_efetivo():
             "id": estabelecimento["id"],
         }
         for estabelecimento in CATALOGO_ESTABELECIMENTOS
+        if not _catalogo_esta_excluido(
+            sobrescritas.get(estabelecimento["id"])
+        )
     ]
 
 
@@ -518,6 +529,9 @@ def listar_catalogo_para_administracao():
             estabelecimento["id"] in sobrescritas,
         )
         for estabelecimento in CATALOGO_ESTABELECIMENTOS
+        if not _catalogo_esta_excluido(
+            sobrescritas.get(estabelecimento["id"])
+        )
     ]), 200
 
 
@@ -532,6 +546,9 @@ def buscar_estabelecimento_catalogo(catalogo_id):
         CatalogoEstabelecimentoOverride,
         catalogo_id,
     )
+    if sobrescrita and _catalogo_esta_excluido(sobrescrita.dados):
+        return jsonify({"erro": "Estabelecimento do catálogo não encontrado"}), 404
+
     efetivo = {
         **estabelecimento,
         **(sobrescrita.dados if sobrescrita else {}),
@@ -557,6 +574,9 @@ def editar_estabelecimento_catalogo(catalogo_id):
         CatalogoEstabelecimentoOverride,
         catalogo_id,
     )
+    if sobrescrita and _catalogo_esta_excluido(sobrescrita.dados):
+        return jsonify({"erro": "Estabelecimento do catálogo não encontrado"}), 404
+
     dados = request.get_json(silent=True)
     diferencas, erro = _validar_sobrescrita_catalogo(
         estabelecimento,
@@ -590,6 +610,38 @@ def editar_estabelecimento_catalogo(catalogo_id):
             efetivo,
             bool(diferencas),
         ),
+    }), 200
+
+
+@petshops_bp.route(
+    "/catalogo/<string:catalogo_id>",
+    methods=["DELETE"],
+)
+@exigir_tipo("admin")
+def excluir_estabelecimento_catalogo(catalogo_id):
+    estabelecimento = _catalogo_por_id(catalogo_id)
+    if not estabelecimento:
+        return jsonify({"erro": "Estabelecimento do catálogo não encontrado"}), 404
+
+    sobrescrita = db.session.get(
+        CatalogoEstabelecimentoOverride,
+        catalogo_id,
+    )
+    if sobrescrita and _catalogo_esta_excluido(sobrescrita.dados):
+        return jsonify({"erro": "Estabelecimento do catálogo não encontrado"}), 404
+
+    if sobrescrita is None:
+        sobrescrita = CatalogoEstabelecimentoOverride(
+            catalogo_id=catalogo_id,
+            dados={CHAVE_CATALOGO_EXCLUIDO: True},
+        )
+        db.session.add(sobrescrita)
+    else:
+        sobrescrita.dados = {CHAVE_CATALOGO_EXCLUIDO: True}
+
+    db.session.commit()
+    return jsonify({
+        "mensagem": "Estabelecimento removido permanentemente do catálogo"
     }), 200
 
 
