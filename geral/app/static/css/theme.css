@@ -1,4 +1,4 @@
-@import url("layout-overrides.css");
+@import url("layout-overrides.css") (min-width: 768px);
 
 body {
     background-image: url("../images/pet-pattern.png");
@@ -289,6 +289,25 @@ html[data-bs-theme="dark"] .notification-item:hover {
     .site-brand-link {
         width: 6rem;
         height: 2.75rem;
+    }
+
+    body > header .container-fluid,
+    body > header .container {
+        flex-wrap: wrap;
+        row-gap: 0.5rem;
+    }
+
+    body > header nav[data-page-shortcuts] {
+        gap: 0.75rem !important;
+    }
+
+    .site-global-search {
+        width: 130px;
+        min-width: 0;
+    }
+
+    body > header .fw-bold.fs-5 {
+        font-size: 1rem !important;
     }
 }
 
